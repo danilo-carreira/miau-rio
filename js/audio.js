@@ -25,19 +25,19 @@ export const sfx = {
 };
 G.sfx = sfx;
 export const tocar = n => { if (ac) { const f = 440 * 2 ** ((n - 69) / 12); tone(f, f, now(), .7, 'triangle', .26); tone(f * 2, f * 2, now(), .4, 'sine', .08); } };
-const PROG = { casa: [[48, [64, 67, 71, 76]], [53, [65, 69, 72, 76]], [50, [62, 65, 69, 72]], [55, [62, 65, 71, 74]]], mar: [[50, [62, 69, 73, 78]], [55, [62, 66, 71, 78]], [47, [62, 66, 69, 74]], [52, [59, 64, 67, 74]]], dia: [[50, [65, 69, 72, 76]], [55, [65, 69, 71, 76]], [48, [64, 67, 71, 74]], [57, [61, 67, 70, 76]]], noite: [[53, [64, 67, 69, 72]], [52, [62, 67, 71, 74]], [50, [60, 65, 69, 72]], [55, [62, 65, 69, 71]]], festa: [[57, [64, 69, 72]], [50, [62, 65, 69]], [52, [62, 68, 71]], [57, [64, 69, 72]]], acao: [[52, [59, 64, 67]], [48, [60, 64, 67]], [50, [62, 66, 69]], [47, [59, 63, 66, 69]]] };
+const PROG = { rock: [[52, [64, 67, 71]], [55, [62, 67, 71]], [57, [64, 69, 72]], [50, [62, 66, 69]]], forro: [[55, [62, 67, 71]], [48, [60, 64, 67]], [50, [62, 66, 69]], [55, [62, 67, 71]]], ninar: [[48, [64, 67, 72]], [53, [65, 69, 72]], [55, [62, 67, 71]], [48, [64, 67, 72]]], casa: [[48, [64, 67, 71, 76]], [53, [65, 69, 72, 76]], [50, [62, 65, 69, 72]], [55, [62, 65, 71, 74]]], mar: [[50, [62, 69, 73, 78]], [55, [62, 66, 71, 78]], [47, [62, 66, 69, 74]], [52, [59, 64, 67, 74]]], dia: [[50, [65, 69, 72, 76]], [55, [65, 69, 71, 76]], [48, [64, 67, 71, 74]], [57, [61, 67, 70, 76]]], noite: [[53, [64, 67, 69, 72]], [52, [62, 67, 71, 74]], [50, [60, 65, 69, 72]], [55, [62, 65, 69, 71]]], festa: [[57, [64, 69, 72]], [50, [62, 65, 69]], [52, [62, 68, 71]], [57, [64, 69, 72]]], acao: [[52, [59, 64, 67]], [48, [60, 64, 67]], [50, [62, 66, 69]], [47, [59, 63, 66, 69]]] };
 const SC = { dia: [72, 74, 76, 79, 81, 84, 86, 88], noite: [72, 74, 76, 79, 81, 84, 86, 88], festa: [69, 72, 74, 76, 79, 81, 84, 88], acao: [71, 74, 76, 79, 81, 83, 86, 88] };
-const GT = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0], BPM = { dia: 118, noite: 92, festa: 132, acao: 140, casa: 88, mar: 76 };
+const GT = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0], BPM = { rock: 138, forro: 126, ninar: 64, dia: 118, noite: 92, festa: 132, acao: 140, casa: 88, mar: 76 };
 let motif = [];
 function tick() {
   if (!ac || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime + .05;
   while (next < ac.currentTime + .18) {
-    const m = snd.mood, s16 = 60 / BPM[m] / 4, i = step % 16, bar = Math.floor(step / 16) % 4, [b, ch] = PROG[m][bar], t = next;
+    const m = G.save.disco && (snd.mood === 'dia' || snd.mood === 'noite') ? G.save.disco : snd.mood, calmo = m === 'noite' || m === 'ninar', bate = m === 'festa' || m === 'acao' || m === 'rock' || m === 'forro', s16 = 60 / BPM[m] / 4, i = step % 16, bar = Math.floor(step / 16) % 4, [b, ch] = PROG[m][bar], t = next;
     if (i % 8 === 0) tone(mtof(b - 12 + (i ? 7 : 0)), mtof(b - 12 + (i ? 7 : 0)), t, s16 * 5, 'triangle', .34, mus); if (i === 6 || i === 14) tone(mtof(b - 5), mtof(b - 5), t, s16 * 2, 'triangle', .22, mus);
-    if (GT[i]) ch.forEach((n, k) => tone(mtof(n), mtof(n), t + k * .007, s16 * 2.6, 'triangle', .085, mus, .004));
-    if (m !== 'noite') noise(t, .035, 7500, 1, i % 4 === 2 ? .11 : .05, 'highpass', mus); else if (i % 4 === 2) noise(t, .04, 6500, 1, .05, 'highpass', mus);
-    if (m === 'festa' || m === 'acao') { if (i % 8 === 4) tone(110, 58, t, .3, 'sine', .55, mus); if (i % 8 === 0) tone(90, 52, t, .16, 'sine', .3, mus); if ([0, 3, 6, 8, 10, 13].includes(i)) noise(t, .04, 3100, 6, .3, 'bandpass', mus); } else if (i === 4 || i === 12) noise(t, .03, 2300, 5, .15, 'bandpass', mus);
-    if (step % 64 === 0) { motif = []; for (let k = 0; k < 16; k++) motif.push(Math.random() < (m === 'noite' ? .28 : .42) ? pick([-2, -1, -1, 0, 1, 1, 2]) : null); }
+    if (GT[i]) ch.forEach((n, k) => tone(mtof(n), mtof(n), t + k * .007, s16 * 2.6, m === 'rock' ? 'sawtooth' : 'triangle', m === 'rock' ? .045 : .085, mus, .004));
+    if (!calmo) noise(t, .035, 7500, 1, i % 4 === 2 ? .11 : .05, 'highpass', mus); else if (i % 4 === 2) noise(t, .04, 6500, 1, .05, 'highpass', mus);
+    if (bate) { if (i % 8 === 4) tone(110, 58, t, .3, 'sine', .55, mus); if (i % 8 === 0) tone(90, 52, t, .16, 'sine', .3, mus); if ([0, 3, 6, 8, 10, 13].includes(i)) noise(t, .04, 3100, 6, .3, 'bandpass', mus); } else if (i === 4 || i === 12) noise(t, .03, 2300, 5, .15, 'bandpass', mus);
+    if (step % 64 === 0) { motif = []; for (let k = 0; k < 16; k++) motif.push(Math.random() < (calmo ? .28 : .42) ? pick([-2, -1, -1, 0, 1, 1, 2]) : null); }
     if (Math.floor(step / 64) % 2 === 0 || m === 'acao') { const q = motif[i]; if (q !== null && q !== undefined && !(bar === 3 && i > 9)) { mel = clamp(mel + q, 0, 7); const f = mtof((SC[m] || SC.noite)[mel]); tone(f, f, t, s16 * 3, 'sine', .13, mus, .02); tone(f * 2, f * 2, t, s16 * 1.6, 'sine', .025, mus, .02); } }
     step++; next += s16;
   }

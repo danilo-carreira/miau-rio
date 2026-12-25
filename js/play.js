@@ -29,7 +29,7 @@ const thanks = ['Você é demais!', 'Que coragem!', 'Isso merece até um gibi!',
 export function endMission(txt, fish = 30, medal) {
   const m = G.mission; if (!m) return; m.clean && m.clean(); G.mission = null; setTarget(null); G.pose = 'viva'; setTimeout(() => { if (G.pose === 'viva') G.pose = null; }, 1600); setFace('feliz', 2.4); G.sfx.vence(); confetti(pl.p, 60); G.save.miss++; addFish(fish); m.npc.cd = medal ? 2 : 40; if (medal) { const s = G.save.medals, rk = { bronze: 1, prata: 2, ouro: 3 }; if ((rk[s[m.k]] || 0) < rk[medal]) s[m.k] = medal; G.prize(m.k, medal); } G.did(medal ? 'jogo' : 'miss'); store(); snd.mood = 'dia'; G.ui.win(m, txt || pick(thanks), fish, medal); G.evT = Math.max(G.evT, 14);
 }
-export function quitMission() { const m = G.mission; if (!m) return; m.clean && m.clean(); G.mission = null; setTarget(null); snd.mood = 'dia'; G.pose = null; G.cam.over = null; m.npc.cd = 8; G.ui.toast('Aventura guardada para depois.', 'balao'); }
+export function quitMission() { const m = G.mission; if (!m) return; m.clean && m.clean(); G.mission = null; G.longe = 0; setTarget(null); snd.mood = 'dia'; G.pose = null; G.cam.over = null; m.npc.cd = 8; G.ui.toast('Aventura guardada para depois.', 'balao'); }
 const ITEM = [['um coco gelado', 'coco', '#6fbf4a'], ['um bolo de fubá', 'bolo', '#ffd98c'], ['um rádio antigo', 'radio', '#e8433f'], ['uma carta de amor', 'carta', '#fff6e2'], ['um pastel gigante', 'pastel', '#f2b25c'], ['uma melancia', 'melancia', '#3f9e58']];
 export const M = {
   gato(n) {
@@ -120,10 +120,19 @@ export function evStop() { const e = G.ev; if (!e) return; e.E.end && e.E.end();
 export function rollEvent(id) { if (id) { evBegin(id, EV[id]); return; } const b = BAR[G.save.barao]; if (b && G.save.cats.length >= b.at && pl.p.y < 20) { startBarao(G.save.barao); return; } const o = Object.entries(EV).filter(([k, e]) => !evLast.includes(k) && (!e.ok || e.ok())); let s = 0; o.forEach(([, e]) => s += e.w); let r = Math.random() * s; for (const [k, e] of o) { r -= e.w; if (r <= 0) { evLast.push(k); if (evLast.length > 6) evLast.shift(); evBegin(k, e); return; } } }
 export { startBarao, EV };
 
+// quem sai do lugar da brincadeira: o relógio para; se não voltar em 10 segundos, ela fica guardada
+let alvo = null, raio = 0, longeT = 0;
+export function longe(m, dt) {
+  const g = G.target; if (G.emCasa()) return true; if (G.drive || pl.st === 'asa' || !m.area && !g) { longeT = G.longe = 0; return false; }
+  if (!m.area) { if (!alvo || alvo.m !== m || Math.hypot(g.x - alvo.x, g.z - alvo.z) > 8) raio = Math.max(70, near(g.x, g.z) + 50); alvo = { m, x: g.x, z: g.z }; }
+  const [x, z, r] = m.area || [g.x, g.z, raio]; if (near(x, z) < r) { longeT = G.longe = 0; return false; }
+  if (!longeT) { G.sfx.ops(); G.ui.caption('Você saiu da brincadeira! O relógio parou. Volte pela seta.'); } longeT += dt; G.longe = Math.ceil(10 - longeT); if (longeT >= 10) { longeT = G.longe = 0; quitMission(); } return true;
+}
+
 export function updatePlay(dt) {
   if (G.fadeGray) { U.uGray.value = Math.max(0, U.uGray.value - dt * 1.4); if (!U.uGray.value) G.fadeGray = 0; }
   for (const n of npcs) { const d = near(n.x, n.z); n.m.visible = d < 110; n.cd -= dt; n.b.visible = n.m.visible && n.cd <= 0 && !G.mission; n.b.position.y = n.y + 2.4 + Math.sin(G.t * 4) * .14; n.b.rotation.y = G.t * 2; if (d < 5 && !(G.mission && G.mission.busy)) n.m.rotation.y += angDiff(n.m.rotation.y, Math.atan2(pl.p.x - n.x, pl.p.z - n.z)) * Math.min(1, dt * 6); if (G.mode === 'jogo' && d < 3.2 && Math.abs(pl.p.y - n.y) < 4 && n.cd <= 0 && !G.mission && pl.st === 'livre') offer('Falar', 'balao', .2, () => talk(n)); }
-  if (G.mode === 'jogo') { if (G.mission) G.mission.upd(dt); if (G.ev) { if (G.ev.f && G.ev.f(dt)) evStop(); } else if (!(G.mission && (G.mission.busy || G.mission.clock)) && pl.st !== 'carona' && !G.drive && !G.emCasa() && G.save.tut > 2) { G.evT -= dt; if (G.evT < 0) rollEvent(); } }
+  if (G.mode === 'jogo') { if (G.mission && !longe(G.mission, dt)) G.mission.upd(dt); if (G.ev) { if (G.ev.f && G.ev.f(dt)) evStop(); } else if (!(G.mission && (G.mission.busy || G.mission.clock)) && pl.st !== 'carona' && !G.drive && !G.emCasa() && G.save.tut > 2) { G.evT -= dt; if (G.evT < 0) rollEvent(); } }
   if (G.hint) { G.hint.t -= dt; if (G.hint.t < 0 || near(G.hint.x, G.hint.z) < 6) G.hint = null; }
   const g = G.target || G.evTarget || G.hint; beacon.visible = !!g && G.mode === 'jogo' && near(g.x, g.z) > 3; if (g) { const y = g.y !== undefined ? g.y : gy(g.x, g.z); beacon.position.set(g.x, y, g.z); mark.position.y = 3.4 + Math.sin(G.t * 5) * .3; mark.rotation.y = G.t * 2; mark.scale.setScalar(clamp(near(g.x, g.z) / 22, 1, 4)); }
 }

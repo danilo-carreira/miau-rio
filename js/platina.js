@@ -3,7 +3,8 @@ import { G, store } from './state.js';
 import { CATS, rioN } from './content.js';
 import { GAMES, nivel } from './games.js';
 import { VEH } from './chars.js';
-import { REGIONS } from './world.js';
+import { REGIONS, NOVOS } from './world.js';
+import { GIBIS, PROD, TIPOS } from './lojas.js';
 import { MOVEIS, amigos } from './casa.js';
 import { BICHOS } from './mar.js';
 import { BAUS } from './ilha.js';
@@ -12,7 +13,7 @@ import { confetti } from './fx.js';
 import { pl } from './player.js';
 import { open as folha, el, mk, ic } from './ui.js';
 const s = () => G.save, m = k => (s().marcas[k] || []).length, dif = k => (s().marcas.dif || []).includes(k) ? 1 : 0, ct = k => s().cont[k] || 0, med = q => GAMES.filter(j => q ? s().medals[j.k] === q : s().medals[j.k]).length, casa = () => s().casa.tem.filter(k => k in MOVEIS).length;
-export const LUGARES = [...REGIONS.map(r => r[0]), 'Praia das Ondas', 'Arcos do Bonde', 'Mar', 'Fossa do Gato', 'Ponte Rio-Niterói', 'Praia de Icaraí', 'Niterói'];
+export const LUGARES = [...REGIONS.map(r => r[0]), ...NOVOS, 'Praia das Ondas', 'Arcos do Bonde', 'Mar', 'Fossa do Gato', 'Ponte Rio-Niterói', 'Praia de Icaraí', 'Niterói'];
 const nit = () => CATS.filter(c => c.nit && s().cats.includes(c.id)).length, lug = () => LUGARES.filter(l => s().vis.includes(l)).length, VT = Object.keys(VEH).length + 1;
 // [grupo, texto, meta, quanto já tem, peixinhos]
 const LISTA = [
@@ -22,7 +23,8 @@ const LISTA = [
   ['Ilha dos dinos', 'Pise na Ilha dos Dinossauros', 1, () => s().vis.includes('Ilha dos Dinossauros') ? 1 : 0, 20], ['Ilha dos dinos', 'Faça um dinossauro rugir', 1, () => dif('dino'), 10], ['Ilha dos dinos', 'Monte no tricerátopo', 1, () => (s().marcas.veic || []).includes('trice') ? 1 : 0, 20], ['Ilha dos dinos', 'Voe no pterodáctilo', 1, () => dif('ptero'), 20], ['Ilha dos dinos', `Abra os ${BAUS.length} baús do tesouro`, BAUS.length, () => m('tes'), 80],
   ['Brincadeiras', 'Ganhe medalha em 6 brincadeiras', 6, () => med(), 20], ['Brincadeiras', 'Jogue todas as brincadeiras', GAMES.length, () => med(), 50], ['Brincadeiras', 'Ganhe 6 medalhas de ouro', 6, () => med('ouro'), 40], ['Brincadeiras', 'Ganhe ouro em tudo', GAMES.length, () => med('ouro'), 120],
   ['Aventuras', 'Complete 5 aventuras', 5, () => s().miss, 20], ['Aventuras', 'Complete 30 aventuras', 30, () => s().miss, 50], ['Aventuras', 'Vença o Barão Atchim 3 vezes', 3, () => s().barao, 50], ['Aventuras', 'Viva 20 surpresas', 20, () => s().ev, 30], ['Aventuras', 'Abra 15 caixas que mexem', 15, () => ct('caixa'), 25],
-  ['Passeios', 'Visite 10 lugares', 10, lug, 20], ['Passeios', 'Visite todos os lugares', LUGARES.length, lug, 70], ['Passeios', 'Dirija todos os veículos', VT, () => m('veic'), 50], ['Passeios', 'Ande de bonde, trem, bondinhos e barca', 5, () => m('carona'), 30], ['Passeios', 'Chegue a Niterói', 1, () => s().vis.includes('Niterói') || s().vis.includes('Praia de Icaraí') ? 1 : 0, 40], ['Passeios', 'Dê uma volta no carrossel de Natal', 1, () => dif('carrossel'), 15],
+  ['Passeios', 'Visite 10 lugares', 10, lug, 20], ['Passeios', 'Visite todos os lugares', LUGARES.length, lug, 70], ['Passeios', 'Dirija todos os veículos', VT, () => m('veic'), 50], ['Passeios', 'Ande de bonde, trem, bondinhos e barca', 5, () => (s().marcas.carona || []).filter(k => k !== 'metro' && k !== 'roda').length, 30], ['Passeios', 'Chegue a Niterói', 1, () => s().vis.includes('Niterói') || s().vis.includes('Praia de Icaraí') ? 1 : 0, 40], ['Passeios', 'Dê uma volta no carrossel de Natal', 1, () => dif('carrossel'), 15],
+  ['Cidade', 'Entre em 5 lojas diferentes', 5, () => m('loja'), 20], ['Cidade', 'Conheça os 12 tipos de loja', 12, () => TIPOS.filter(t => (s().marcas.loja || []).includes(t.n)).length, 50], ['Cidade', 'Prove 8 sabores', 8, () => m('sabor'), 20], ['Cidade', 'Prove todos os sabores', Object.values(PROD).filter(p => p.f).length, () => m('sabor'), 80], ['Cidade', `Leia os ${GIBIS.length} gibis da banca`, GIBIS.length, () => m('gibi'), 30], ['Cidade', 'Assista ao filme do Cine Gatão', 1, () => dif('cine'), 15], ['Cidade', 'Ande de metrô', 1, () => (s().marcas.carona || []).includes('metro') ? 1 : 0, 10], ['Cidade', 'Dê uma volta na roda-gigante', 1, () => (s().marcas.carona || []).includes('roda') ? 1 : 0, 15], ['Cidade', 'Faça 5 gols no Miaucanã', 5, () => ct('gols'), 25],
   ['Estilo', 'Tenha 10 roupas', 10, () => s().own.length, 20], ['Estilo', 'Tenha 25 roupas', 25, () => s().own.length, 60], ['Estilo', 'Pinte um quadro no MAC', 1, () => s().arte ? 1 : 0, 25], ['Estilo', 'Tire 15 fotos', 15, () => ct('foto'), 20], ['Estilo', 'Chegue ao nível 10', 10, () => nivel(s().xp).n, 30], ['Estilo', 'Chegue ao nível 20', 20, () => nivel(s().xp).n, 80],
 ];
 export const feitos = () => LISTA.filter(c => c[3]() >= c[2]).length;

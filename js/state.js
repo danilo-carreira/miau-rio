@@ -1,7 +1,7 @@
 // Estado do jogo e progresso salvo.
 import { T } from './ink.js';
 const KEY = 'miau-rio-1';
-export const blank = () => ({ v: 1, name: '', cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, marcas: {}, cont: {}, arte: 0, plat: [], t: 0 });
+export const blank = () => ({ v: 1, name: '', cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], t: 0 });
 export const G = {
   t: 0, dt: 0, mode: 'capa', freeze: 0, save: blank(),
   pl: { p: new T.Vector3(15, 1.4, 10), v: new T.Vector3(), yaw: Math.PI, on: true, st: 'livre', air: 0, flap: 1, sp: 0, veh: null, ride: null, inv: 0, squash: 0, step: 0 },
@@ -13,14 +13,16 @@ export const G = {
 // marca: coleção de coisas únicas (true na primeira vez) · conta: contadores
 G.marca = (g, id) => { const m = G.save.marcas, a = m[g] || (m[g] = []); if (a.includes(id)) return false; a.push(id); return true; };
 G.conta = (k, q = 1) => { G.save.cont[k] = (G.save.cont[k] || 0) + q; };
+// progresso antigo ganha os campos novos (o Aeromiau virou Aeroporto Santos Miau)
+const traz = s => ({ ...blank(), ...s, look: { ...blank().look, ...s.look }, vis: (s.vis || []).map(v => v === 'Aeromiau' ? 'Aeroporto Santos Miau' : v) });
 let db = null, uid = null, pend = 0;
-export function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) G.save = { ...blank(), ...s, look: { ...blank().look, ...s.look } }; } catch (e) { } }
+export function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) G.save = traz(s); } catch (e) { } }
 export function store() { G.save.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { } if (db && uid && !pend) { pend = setTimeout(async () => { pend = 0; try { await db.doc('data/users/' + uid + '/save').set({ json: JSON.stringify(G.save) }); } catch (e) { } }, 4000); } }
 // guarda também na conta de quem joga, quando a página está publicada e a pessoa entrou
 export async function cloud(onNewer) {
   try { const c = window.claude; if (!c || !c.use) return; const [d, u] = await Promise.all([c.use('db'), c.use('user')]); if (!d || !u) return; const id = await u.id(); if (!id) return;
     const snap = await d.doc('data/users/' + id + '/save').get(); db = d; uid = id; if (!snap.exists) { if (G.save.t) store(); return; }
-    const s = JSON.parse(snap.data().json); if (s && s.v === 1 && (s.cats.length > G.save.cats.length || (s.cats.length === G.save.cats.length && s.t > G.save.t))) { G.save = { ...blank(), ...s, look: { ...blank().look, ...s.look } }; try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { } onNewer && onNewer(); } else if (G.save.t) store();
+    const s = JSON.parse(snap.data().json); if (s && s.v === 1 && (s.cats.length > G.save.cats.length || (s.cats.length === G.save.cats.length && s.t > G.save.t))) { G.save = traz(s); try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { } onNewer && onNewer(); } else if (G.save.t) store();
   } catch (e) { }
 }
 export function wipe() { const n = G.save.name, v = G.save.voz, m = G.save.mus; G.save = { ...blank(), name: n, voz: v, mus: m }; store(); }

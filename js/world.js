@@ -1,14 +1,25 @@
 // O Rio do gibi: relevo, praia, cidade, morros, bondes e colisões.
-import { T, U, Geo, P_HALF, inkMesh, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './ink.js';
+import { T, U, Geo, inkMesh, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './ink.js';
 
 export const CITY = 1.2, PAV = 1.36;
 // o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa
-export const MAPA = { x0: -206, x1: 768, z0: -206, z1: 416 };
+export const MAPA = { x0: -206, x1: 810, z0: -436, z1: 416 };
 export const fora = (x, z, m = 10) => x < MAPA.x0 + m || x > MAPA.x1 - m || z < MAPA.z0 + m || z > MAPA.z1 - m;
 export function borda(p) { if (p.x < -400) return false; const x = clamp(p.x, MAPA.x0, MAPA.x1), z = clamp(p.z, MAPA.z0, MAPA.z1), m = x !== p.x || z !== p.z; p.x = x; p.z = z; return m; } // true quando bateu no fim da página
 export const PONTE = -56, ponteY = x => CITY + .12 + 19 * SS(214, 318, x) * (1 - SS(372, 474, x));
 export const ILHA = { x: -110, z: 330 }, VULCAO = { x: -134, z: 348 }, FOSSA = { x: 140, z: 368 }, CASA = { x: -600, z: 0 };
-export const MOEDAS = [], BLOCOS = [];
+export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [];
+// caminhos que cortam o relevo: [pontos, meia largura]. O chão fica plano em volta deles.
+export const AV = 80, AERO = { x: 140, z: -8 };
+const volta = (cx, cz, rx, rz, n) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.sin(i / n * 6.2832) * rx, cz + Math.cos(i / n * 6.2832) * rz]);
+export const VIAS = {
+  tunel: [[[AV, -64], [AV, -238]], 5.8], floresta: [[[-90, -60], [-99, -80], [-98, -104], [-90, -128], [-85, -160], [-90, -198], [-104, -238]], 4],
+  lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4],
+  mac: [[[498, -56], [528, -56], [528, -44]], 5], parque: [[[661, -44], [661, -60], [692, -76]], 4.4],
+};
+const viaG = new Map(), VC = 16; // só confere os trechos que passam perto
+for (const [P, w] of Object.values(VIAS)) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], m = w + 5; for (let u = Math.floor((Math.min(a, c) - m) / VC); u <= Math.floor((Math.max(a, c) + m) / VC); u++) for (let v = Math.floor((Math.min(b, d) - m) / VC); v <= Math.floor((Math.max(b, d) + m) / VC); v++) { const k = u * 1000 + v; if (!viaG.has(k)) viaG.set(k, []); viaG.get(k).push([a, b, c - a, d - b, w]); } }
+export function via(x, z) { let k = 0; for (const [a, b, c, d, w] of viaG.get(Math.floor(x / VC) * 1000 + Math.floor(z / VC)) || []) { const t = clamp(((x - a) * c + (z - b) * d) / (c * c + d * d), 0, 1), r = Math.hypot(x - a - c * t, z - b - d * t); if (r < w + 5) k = Math.max(k, SS(w + 5, w + .5, r)); } return k; }
 export const shoreZ = x => x < 100 ? 126 : lerp(126, 38, SS(100, 190, x));
 const hs = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
 export function noise(x, z) { const i = Math.floor(x), j = Math.floor(z); let f = x - i, g = z - j; f = f * f * (3 - 2 * f); g = g * g * (3 - 2 * g); return lerp(lerp(hs(i, j), hs(i + 1, j), f), lerp(hs(i, j + 1), hs(i + 1, j + 1), f), g); }
@@ -18,11 +29,12 @@ export const SPOT = {
   praca: { x: 15, z: -1 }, casa: { x: -27, z: -10 }, loja: { x: -18, z: 9 }, galpao: { x: 57, z: -8 }, feira: { x: 15, z: -43 },
   corcovado: { x: -10, z: -160 }, urca: { x: 150, z: 50 }, pao: { x: 186, z: 92 }, morro: { x: 150, z: -125 }, pedra: { x: -188, z: 62 },
   lagoa: { x: -142, z: -8 }, floresta: { x: -140, z: -135 }, ilha: { x: -60, z: 178 }, praia: { x: 0, z: 108 }, arcos: { x: 20, z: -86 },
-  pond: { x: -150, z: -140 }, pier: { x: 44, z: 140 }, pista: { x: 165, z: -18 }, campo: { x: -62, z: 109 }, estacao: { x: -62, z: -92 },
+  pond: { x: -150, z: -140 }, pier: { x: 44, z: 140 }, pista: AERO, campo: { x: -62, z: 109 }, estacao: { x: -62, z: -92 },
 };
 export const TRILHA = [[40, 1.6], [35, 2], [30, 2.45], [25, 2.1], [20, 1.6], [15, 2.1], [9, 2.6]].map(([r, a]) => [-188 + Math.sin(a) * r, 62 + Math.cos(a) * r]);
-export const REGIONS = [['MAC', 492, -120, 32], ['Campo de São Bento', 619, 40, 38], ['Parque da Cidade', 705, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Aeromiau', 165, -20, 34], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -160, 48], ['Morro Colorido', 150, -125, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -140, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
-export function regionAt(x, z) { if (x < -400) return 'Minha casa'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 86) < 13 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -72 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
+export const REGIONS = [['MAC', 492, -120, 32], ['Campo de São Bento', 619, 40, 38], ['Parque da Cidade', 705, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -160, 48], ['Morro Colorido', 150, -125, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -140, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
+export const NOVOS = ['Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
+export function regionAt(x, z) { if (x < -400) return z > 30 ? 'Loja' : 'Minha casa'; if (x > 124 && x < 330 && z > -50 && z < 24) return 'Aeroporto Santos Miau'; if (z < -226 && x < 214) return x > 177 ? 'Porto dos Murais' : Math.abs(x + 58) < 46 && z < -330 ? 'Miaucanã' : x > -112 ? 'Centro' : 'Floresta dos Micos'; if (Math.abs(x - 724) < 21 && Math.abs(z - 61) < 21) return 'Parquinho das Molas'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 86) < 13 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -72 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
 
 const fundo = (x, z) => 62 * SS(206, 325, z) + 42 * (1 - SS(0, 1, Math.hypot(x - 140, z - 368) / 55));
 function niteroi(x, z) {
@@ -30,15 +42,17 @@ function niteroi(x, z) {
   const m = SS(-80, -112, z) * SS(545, 575, x); if (m > 0) h += m * (2 + 9 * noise(x * .035, z * .035) + 2 * noise(x * .11, z * .11));
   h = Math.max(h + mound(x, z, 705, -140, 66, 52, .1), -9 + mound(x, z, 492, -120, 36, 26, .56));
   if (x > 494 && x < 545 && z < -48 && z > -116) { const a = clamp(((530 - x) * 24 + (-62 - z) * 44) / 2512, 0, 1), d = Math.hypot(x - 530 + 24 * a, z + 62 + 44 * a); if (d < 11) h = Math.max(h, lerp(h, lerp(1.2, 17, a), SS(11, 5, d))); } // ladeira do MAC
-  return h - fundo(x, z);
+  const v = via(x, z); if (v) h = lerp(h, CITY, v);
+  return lerp(h, -9, SS(-208, -236, z)) - fundo(x, z);
 }
 export function H(x, z) {
   if (x < -400) return CITY; if (x > 330) return niteroi(x, z);
   const ds = z - (shoreZ(x) - 30);
   let h = ds > 0 ? (ds < 30 ? CITY * (1 - ds / 30) : Math.max(-5, -(ds - 30) * .1)) : CITY;
-  const mf = SS(-72, -104, z) * SS(-62, -92, x);
+  const norte = SS(-206, -232, z), mf = SS(-72, -104, z) * SS(-62, -92, x) * (1 - norte);
   if (mf > 0) h += mf * (3 + 9 * noise(x * .035, z * .035) + 2 * noise(x * .11, z * .11));
-  h += SS(-165, -205, z) * 8 * noise(x * .04 + 5, z * .04);
+  h += SS(-165, -205, z) * (1 - norte) * 8 * noise(x * .04 + 5, z * .04) + norte * SS(-112, -140, x) * (3 + 15 * noise(x * .03 + 9, z * .03));
+  if (z < -118 && z > -204 && x > 40 && x < 120) { const d = Math.abs(x - AV); h += SS(-118, -132, z) * SS(-204, -190, z) * SS(6.4, 11, d) * SS(38, 20, d) * 14; } // o morro por onde passa o túnel
   h = lerp(h, -9, SS(204, 232, x)) - fundo(x, z);
   if (z > 220 && x < 10) { const r = Math.hypot(x - ILHA.x, z - ILHA.z); if (r < 105) { h = Math.max(h, -66 + mound(x, z, ILHA.x, ILHA.z, 105, 70, .42)); if (r < 46) h += (1 - SS(30, 46, r)) * 3 * noise(x * .07, z * .07) + mound(x, z, VULCAO.x, VULCAO.z, 25, 25, .14) - mound(x, z, VULCAO.x, VULCAO.z, 6, 8, .3); } }
   h += mound(x, z, 150, -125, 62, 32, .16) + mound(x, z, -10, -160, 64, 60, .08) + mound(x, z, 150, 50, 31, 22, .28);
@@ -46,7 +60,8 @@ export function H(x, z) {
   const tp = Math.hypot(x - 186, z - 92) / 25; if (tp < 1) h = Math.max(h, -5 + 63 * Math.pow(1 - Math.pow(tp, 2.6), .75));
   const rl = Math.hypot((x + 142) / 40, (z + 8) / 32); if (rl < 1.02) h = lerp(h, -2.4, SS(1.02, .78, rl));
   const rp = Math.hypot(x + 150, z + 140); if (rp < 24) { h = lerp(h, 4.6, SS(24, 15, rp)); h = lerp(h, 2.2, SS(12, 7, rp)); }
-  return h;
+  if (x > 190 && x < 332 && z > -40 && z < 26) h = lerp(h, CITY, SS(330, 326, x) * SS(-39, -35, z) * SS(25, 21, z)); // aterro da pista
+  const v = z < -58 || x < -84 || x > 118 ? via(x, z) : 0; return v ? lerp(h, CITY, v) : h;
 }
 export function waterAt(x, z) { if (Math.hypot(x + 150, z + 140) < 13) return 3.7; return 0; }
 
@@ -63,11 +78,11 @@ export const cylS = (x, z, r, y0, y1, o = {}) => solid({ x, z, r, y0, y1, ...o }
 const near = (x, z) => grid.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) || [];
 function inside(s, x, z, m = 0) { const dx = x - s.x, dz = z - s.z; if (s.r) return dx * dx + dz * dz < (s.r + m) * (s.r + m); return Math.abs(dx * s.c - dz * s.s) < s.hw + m && Math.abs(dx * s.s + dz * s.c) < s.hd + m; }
 const hit = { y: 0, s: null };
-export function ground(x, z, y, step = .65) { hit.y = H(x, z); hit.s = null; for (const s of near(x, z)) { const t = s.f ? s.f(x) : s.y1; if (t <= y + step && t > hit.y && inside(s, x, z, .12)) { hit.y = t; hit.s = s; } } return hit; }
+export function ground(x, z, y, step = .65) { hit.y = H(x, z); hit.s = null; for (const s of near(x, z)) { const t = s.f ? s.f(x) : s.y1; if (!s.copa && t <= y + step && t > hit.y && inside(s, x, z, .12)) { hit.y = t; hit.s = s; } } return hit; }
 export function push(p, r, y, h = 1.4, step = .65) {
   let n = 0;
   for (const s of near(p.x, p.z)) {
-    if (s.f || s.y1 <= y + step || s.y0 >= y + h || !inside(s, p.x, p.z, r)) continue; n++;
+    if (s.f || s.copa || s.y1 <= y + step || s.y0 >= y + h || !inside(s, p.x, p.z, r)) continue; n++;
     const dx = p.x - s.x, dz = p.z - s.z;
     if (s.r) { const d = Math.hypot(dx, dz) || .01, k = (s.r + r) / d; p.x = s.x + dx * k; p.z = s.z + dz * k; }
     else { let a = dx * s.c - dz * s.s, b = dx * s.s + dz * s.c; const qa = s.hw + r - Math.abs(a), qb = s.hd + r - Math.abs(b); if (qa < qb) a += Math.sign(a || 1) * qa; else b += Math.sign(b || 1) * qb; p.x = s.x + a * s.c + b * s.s; p.z = s.z - a * s.s + b * s.c; }
@@ -99,7 +114,7 @@ export function tree(x, z, s = 1, c = pk(['#3fae5d', '#2f9a55', '#5cbd52', '#7cc
   const g = chunk(x, z), y = H(x, z); g.cyl(x, y + 1.1 * s, z, .28 * s, 2.6 * s, '#8a5a3a', { top: .7, seg: 6 });
   g.sph(x, y + 3.2 * s, z, 1.6 * s, 1.3 * s, 1.6 * s, c, { seg: 10, fx: [12, .03] }); g.sph(x + .9 * s, y + 2.7 * s, z + .3 * s, 1. * s, .85 * s, 1. * s, c, { seg: 8, fx: [12, .03] }); g.sph(x - .8 * s, y + 2.8 * s, z - .4 * s, 1.05 * s, .9 * s, 1.05 * s, c, { seg: 8, fx: [12, .03] });
   if (R() < .22) for (let i = 0; i < 6; i++) g.sph(x + Math.sin(i) * 1.45 * s, y + (3 + Math.cos(i * 2.3) * .6) * s, z + Math.cos(i) * 1.45 * s, .17, .17, .17, pk(['#ffb327', '#ff6f91', '#f6e04a']), { seg: 5 });
-  cylS(x, z, .35 * s, y - 1, y + 2 * s);
+  cylS(x, z, .35 * s, y - 1, y + 2 * s); cylS(x, z, 1.5 * s, y + 1.9 * s, y + 4.3 * s, { copa: 1 }); // copa: só a câmera desvia
 }
 export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); g.cone(x, y + 4.98, z, .42, .26, '#3b4457', { seg: 8 }); lamps.push([x, y, z]); cylS(x, z, .18, y, y + 4); }
 export function umbrella(x, z, c, y = H(x, z), r = 1.7) { const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
@@ -116,7 +131,8 @@ export function building(cx, cz, w, d, h, c, face) {
   g.box(0, 1.55, 0, fw + .06, 3.1, .3, pk(['#fff3da', '#ffe1cc', '#dff0ea', '#e6def5'])); g.box(-fw * .22, 1.35, .13, fw * .42, 1.7, .12, '#8fd3ea', { fx: [4] }); g.box(fw * .26, 1.15, .13, 1.3, 2.3, .14, pk(AWN));
   const ac = pk(AWN); g.box(0, 3.05, .95, fw * .92, .12, 2, ac, { rx: .32, fx: [7, 7] }); g.off();
   boxS(cx + fx * (off + .95), cz + fz * (off + .95), Math.abs(fx) > .5 ? 2 : fw * .92, Math.abs(fx) > .5 ? fw * .92 : 2, y + 2.7, y + 3.1, { bounce: 17 });
-  signs.push({ x: cx + fx * (off + .2), y: y + 3.95, z: cz + fz * (off + .2), ry: face, w: Math.min(fw * .8, 6), t: Math.floor(R() * SHOPS.length) });
+  const s = { x: cx + fx * (off + .2), y: y + 3.95, z: cz + fz * (off + .2), ry: face, w: Math.min(fw * .8, 6), t: Math.floor(R() * SHOPS.length) }; signs.push(s);
+  { const lx = fw * .26, k = off + 1.1; LOJAS.push({ x: cx + fx * k + lx * fz, z: cz + fz * k - lx * fx, ry: face, s }); }
   // telhado
   const ty = y + h + .5, k = R();
   if (k < .35) { g.cyl(cx - w * .2, ty + 1.5, cz + d * .1, 1.1, 1.8, '#4d8fd1', { seg: 10 }); g.cyl(cx - w * .2, ty + .3, cz + d * .1, .9, .6, '#6b6f80', { seg: 8 }); cylS(cx - w * .2, cz + d * .1, 1.1, ty, ty + 2.4); }
@@ -130,10 +146,9 @@ export const roofs = [];
 export function buildWorld(mais = []) {
   // relevo por pedaços
   const n = 20, s = CH / n;
-  for (let ci = -3; ci < 11; ci++) for (let cj = -3; cj < 6; cj++) terrainChunk(ci * CH, cj * CH, n, s);
+  for (let ci = -3; ci < 12; ci++) for (let cj = -7; cj < 6; cj++) terrainChunk(ci * CH, cj * CH, n, s);
 
   // ruas e quarteirões
-  const c0 = chunk(0, 0);
   chunk(10, 0).quad(15, CITY + .02, -2, 230, 134, '#6b6e80', { fx: [6] });
   chunk(0, 72).quad(-17, CITY + .02, 72, 262, 16, '#62657a', { fx: [6] });
   chunk(0, 88).quad(-19, CITY + .05, 88, 258, 13, '#fff', { fx: [2] });
@@ -158,19 +173,21 @@ export function buildWorld(mais = []) {
     else { B(0, 8, 27, 10, hh(6, 13), S); B(-8, -8, 11, 11, hh(9, 22), N); B(8, -8, 12, 11, hh(6, 10), N); }
     for (let k = 0; k < 4; k++) { const a = R() < .5; tree(cx + (a ? -13 + R() * 26 : pk([-15.2, 15.2])), cz + (a ? pk([-15.2, 15.2]) : -13 + R() * 26), .72); }
   }));
-  pista(); praca(); casa(); galpao(); feira(); praia(); arcos(); corcovado(); urca(); morro(); lagoa(); floresta(); pedra(); ilha(); extras();
+  praca(); casa(); galpao(); feira(); praia(); arcos(); corcovado(); urca(); morro(); lagoa(); floresta(); pedra(); ilha(); extras();
 
-  mais.forEach(f => f());
+  mais.forEach(f => f()); nomeiaLojas();
   for (const [k, g] of chunks) { const m = g.mesh(); root.add(m); pedacos.push(m); alivia(m.geometry); chunks.delete(k); }
   signMesh(); glowMesh(); halos(); water(); pageEdge();
   return root;
 }
 
+// perto de cada centro, as doze primeiras portas são doze lojas diferentes (a padaria é sempre a mais perto)
+function nomeiaLojas() { const o = [0, 1, 6, 11, 8, 2, 4, 3, 10, 5, 9, 7]; for (const [x, z, f] of [[15, -1, l => l.x < 330 && l.z > -200], [556, 40, l => l.x > 330], [103, -261, l => l.x < 330 && l.z < -200]]) LOJAS.filter(f).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).forEach((l, i) => { l.s.t = o[i % 12]; }); }
 const pedacos = [];
 // depois de subir para a placa de vídeo, a cópia na memória comum pode ir embora
 function larga() { this.array = null; }
-function alivia(g) { if (!g.boundingSphere) g.computeBoundingSphere(); for (const a of Object.values(g.attributes)) a.onUpload(larga); if (g.index) g.index.onUpload(larga); }
-export function recorta(x, z) { for (const m of pedacos) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < 430; } }
+function alivia(g) { if (!g.boundingSphere) g.computeBoundingSphere(); g.computeBoundingBox(); for (const a of Object.values(g.attributes)) a.onUpload(larga); if (g.index) g.index.onUpload(larga); }
+export function recorta(x, z) { for (const m of pedacos) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < (m.geometry.boundingBox.max.y > 42 ? 430 : 300); } }
 function terrainChunk(x0, z0, n, s) {
   const P = [], N = [], C = [], F = [], I = []; const c = new T.Color(), a = new T.Color();
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
@@ -181,10 +198,10 @@ function terrainChunk(x0, z0, n, s) {
     if (h < -6) { c.set('#e6d3a2').lerp(a.set('#8d97b4'), SS(-12, -34, h)).lerp(a.set('#575c80'), SS(-34, -70, h)); if (slope > 1.1) c.multiplyScalar(.82); sand = 1; }
     else if (ri < 70) { if (rv < 25 && h > 7) c.set(slope > .9 ? '#7a5d50' : '#8f7060'); else if (h < 2.6) { c.set('#f6dfa4'); sand = 1; } else c.set('#64b653'); }
     else if (x > 330) { if (x < 504 && z > -30 && z < 132 || h < 0) { c.set('#f6e2b4'); sand = 1; } else if (slope > 1.3) c.set('#b3a08c'); else c.set(Math.hypot(x - 705, z + 140) < 66 ? '#54ab58' : '#7fcb62'); }
-    else if (x > 198 && h < .9 && z < 30) { c.set('#eed9a6'); sand = 1; }
+    else if (x > 198 && h < .9 && z < 30 && z > -206) { c.set('#eed9a6'); sand = 1; }
     else if ((ds > 0 && h < 1.7) || (isl && h < 3.1) || (rl < 1.08 && h < .9)) { c.set('#f8dda0'); sand = 1; if (h < 0) c.lerp(a.set('#7cc9c4'), clamp(-h * .3, 0, .8)); }
     else if (slope > 1.25 && (Math.hypot(x - 186, z - 92) < 27 || Math.hypot(x + 10, z + 160) < 62 && h > 30 || Math.hypot(x + 188, z - 62) < 46)) c.set(slope > 2 ? '#a3907f' : '#b9a48e');
-    else { c.set('#7fcb62'); if (z < -70 && x < -65) c.set('#5fb75a'); if (Math.hypot(x - 150, z + 125) < 60) c.set('#b7cf74'); if (Math.hypot(x + 10, z + 160) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
+    else { c.set('#7fcb62'); if (z < -70 && x < -65) c.set('#5fb75a'); if (Math.hypot(x - 150, z + 125) < 60) c.set('#b7cf74'); if (x > 60 && x < 100 && z < -118 && z > -204 && h > 1.6) c.set('#58ad58'); if (Math.hypot(x + 10, z + 160) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
     C.push(c.r, c.g, c.b); F.push(5, sand, 0, 0);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
@@ -199,7 +216,7 @@ function praca() {
   g.sph(x, y + 2.8, z, .5, .55, .5, '#f6c6a5'); g.sph(x, y + 3.5, z + .1, .42, .38, .4, '#f6c6a5'); g.cone(x - .22, y + 3.9, z + .1, .15, .3, '#f6c6a5', { seg: 4 }); g.cone(x + .22, y + 3.9, z + .1, .15, .3, '#f6c6a5', { seg: 4 });
   cylS(x, z, 4.2, 0, y + .62); cylS(x, z, 1.4, 0, y + 2.3);
   for (let i = 0; i < 8; i++) { const a = i * .785 + .39, bx = x + Math.sin(a) * 9, bz = z + Math.cos(a) * 9; if (i % 2) { g.at(bx, y, bz, a + Math.PI); g.box(0, .5, 0, 2.2, .12, .6, '#d98b4a'); g.box(0, 1, -.3, 2.2, .5, .1, '#d98b4a'); g.box(-.8, .25, 0, .12, .5, .5, '#3b4457'); g.box(.8, .25, 0, .12, .5, .5, '#3b4457'); g.off(); boxS(bx, bz, 2.2, .7, y, y + .55, { ry: a + Math.PI }); } else { g.cyl(bx, y + .3, bz, 1.3, .6, '#f28f79', { seg: 22 }); for (let k = 0; k < 7; k++) g.sph(bx + Math.sin(k) * .7, y + .8, bz + Math.cos(k) * .7, .3, .3, .3, k % 2 ? '#ff6f9f' : '#ffd447', { seg: 6 }); g.sph(bx, y + .75, bz, 1, .4, 1, '#56b65a', { seg: 8 }); cylS(bx, bz, 1.3, y, y + .7); } }
-  for (const [a, b] of [[-12, -12], [12, -12], [12, 12], [-12, 12]]) tree(x + a, z + b, 1.15);
+  for (const [a, b] of [[-12, -12], [12, 12], [-12, 12]]) tree(x + a, z + b, 1.15);
 }
 function casa() {
   const { x, z } = SPOT.casa, g = chunk(x, z), y = PAV;   // casa com cara de gato
@@ -258,7 +275,8 @@ function praia() {
 export const TRAM = [[-92, CITY, -86], [-74, CITY + .3, -86], [-46, 13.3, -86], [84, 13.3, -86], [112, 14.6, -104], [116, 17, -108]];
 function arcos() {
   const mk = () => { const s = new T.Shape(); s.moveTo(-4, 0); s.lineTo(4, 0); s.lineTo(4, 12); s.lineTo(-4, 12); const hole = (w, y0, y1) => { const h = new T.Path(); h.moveTo(-w, y0); h.lineTo(-w, y1); h.absarc(0, y1, w, Math.PI, 0, true); h.lineTo(w, y0); h.lineTo(-w, y0); return h; }; s.holes.push(hole(2.8, .02, 2.6), hole(2.4, 6.6, 8.2)); return new T.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false, curveSegments: 6 }); };
-  for (let x = -42; x <= 80; x += 8) { chunk(x, -86).geom('arco', mk, x, CITY - .1, -87.5, 1, '#fffaf0'); boxS(x - 4, -86, 2.4, 3, 0, 12); }
+  for (let x = -42; x < 78; x += 8) { chunk(x, -86).geom('arco', mk, x, CITY - .1, -87.5, 1, '#fffaf0'); boxS(x - 4, -86, 2.4, 3, 0, 12); }
+  chunk(74, -86).bot(74.6, CITY - .1, -86, 1.2, 12, 3, '#fffaf0'); boxS(74, -86, 2.4, 3, 0, 12); // a avenida passa pelo vão grande
   for (let x = -42; x <= 80; x += 8) { const g = chunk(x, -86); g.box(x, 12.9, -86, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -87.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -84.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -86.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -85.4, 8.1, .08, .12, '#666'); }
   boxS(19, -86, 130, 4, 11.4, 13.15);
   // rampa
@@ -266,11 +284,6 @@ function arcos() {
   // trecho até o morro
   let p = TRAM[3]; for (let i = 1; i <= 10; i++) { const t = i / 10, q = [lerp(84, 114, t), lerp(13.1, 15.8, t), lerp(-86, -106, t)]; const g = chunk(q[0], q[2]), mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2, a = Math.atan2(q[0] - p[0], q[2] - p[2]); g.box(mx, q[1] - .3, mz, 3.6, .5, 4.1, '#f2e4cc', { ry: a }); boxS(mx, mz, 3.6, 4.1, q[1] - .8, q[1] - .05, { ry: -a }); const gy = H(q[0], q[2]); if (i % 3 === 1 && gy < q[1] - 1) g.bot(q[0], gy - 1, q[2], 1.4, q[1] - gy, 1.4, '#fffaf0'); p = q; }
   { const g = chunk(-86, -90); g.box(-86, CITY + .15, -89.5, 9, .3, 2.6, '#f0a31c'); g.box(-86, 4.6, -89.5, 9.4, .2, 3.4, '#e8433f', { fx: [7, 8] }); for (const s of [-4, 4]) g.cyl(-86 + s, 2.8, -90.3, .1, 3.4, '#fff'); signs.push({ x: -86, y: 5.3, z: -88.2, ry: 0, w: 5, t: 15 }); }
-}
-function pista() {
-  const { x, z } = SPOT.pista, g = chunk(x, z), y = CITY; g.quad(x, y + .04, z, 13, 66, '#6b6e80', { fx: [6] }); for (let i = 0; i < 8; i++) g.quad(x, y + .07, z - 28 + i * 8, .5, 4, '#fff'); for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) g.quad(x + i * 2.2, y + .07, z + s * 30, 1.1, 4, '#fff');
-  g.add(P_HALF(), x - 16, y, z + 6, 6, 6, 7, '#5cc6e8', { fx: [7, 8] }); g.box(x - 10, y + 2.2, z + 6, .3, 4.4, 8, '#30262f'); boxS(x - 16, z + 6, 11.5, 13.5, 0, y + 5.6, { bounce: 15 }); signs.push({ x: x - 9.6, y: y + 5.2, z: z + 6, ry: Math.PI / 2, w: 6, t: 19 });
-  g.cyl(x + 9, y + 2.5, z - 20, .08, 5, '#eee'); g.cone(x + 10, y + 4.7, z - 20, .45, 2, '#ff6b4a', { rz: -Math.PI / 2, fx: [7, 1, 3], seg: 8 }); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) g.sph(x + s * 7.2, y + .2, z - 28 + i * 11, .2, .2, .2, '#ffe27a', { seg: 6, fx: [4] });
 }
 export let TRAIN = [];
 function corcovado() {
@@ -301,7 +314,7 @@ function urca() {
 }
 function morro() {
   const { x, z } = SPOT.morro; const cs = ['#ff7a5c', '#ffb327', '#4cc3c9', '#ff7bb0', '#8f7bea', '#7bcf6a', '#ffe06a', '#5aa9ee', '#f59fd0', '#ff9d5c'];
-  const ok = []; for (let ring = 0; ring < 5; ring++) { const r = 19 + ring * 8, m = Math.floor(r * 6.28 / 8.2); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * .4, hx = x + Math.sin(a) * r + (R() - .5) * 2, hz = z + Math.cos(a) * r + (R() - .5) * 2; if (hx > 202 || hz < -202 || R() < .18) continue; let da = Math.atan2(Math.sin(a - 3.5), Math.cos(a - 3.5)); if (Math.abs(da) < 3.6 / r * 1.1) continue; if (Math.abs(Math.atan2(Math.sin(a + 1.12), Math.cos(a + 1.12))) < .2 && ring > 1) continue; ok.push([hx, hz, a]); } }
+  const ok = []; for (let ring = 0; ring < 5; ring++) { const r = 19 + ring * 8, m = Math.floor(r * 6.28 / 8.2); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * .4, hx = x + Math.sin(a) * r + (R() - .5) * 2, hz = z + Math.cos(a) * r + (R() - .5) * 2; if (hx > 202 || hz < -202 || R() < .18) continue; let da = Math.atan2(Math.sin(a - 3.5), Math.cos(a - 3.5)); if (Math.abs(da) < 3.6 / r * 1.1) continue; if (Math.abs(Math.atan2(Math.sin(a + 1.12), Math.cos(a + 1.12))) < .2 && ring > 1) continue; if (hx < 113 && hz < -112) continue; ok.push([hx, hz, a]); } }
   for (const [hx, hz, a] of ok) { const g = chunk(hx, hz), y = H(hx, hz), w = 4.4 + R() * 1.6, d = 4 + R() * 1.4, h = pk([3.1, 3.1, 6.2, 6.2]), c = pk(cs); g.at(hx, y - 2, hz, a); g.bot(0, 0, 0, w, h + 2, d, c); g.box(-.9, 3.6, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1.1, 3.1, d / 2, .95, 2, .12, pk(cs)); if (h > 4) { g.box(-1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); } g.bot(0, h + 2, 0, w + .5, .25, d + .5, '#d9825b'); if (R() < .5) { g.cyl(w * .25, h + 2.9, -d * .2, .6, 1.2, '#4d8fd1', { seg: 8 }); } g.off(); boxS(hx, hz, w, d, y - 3, y + h + .25, { ry: a, roof: 1 }); if (R() < .3) roofs.push({ x: hx, z: hz, y: y + h + .25, w, d }); }
   // escadaria de azulejos, da base ao alto
   const A = 3.5; for (let i = 0; i < 64; i++) { const r = 56 - i * .72, sx = x + Math.sin(A) * r, sz = z + Math.cos(A) * r, y = H(sx, sz) + .22, g = chunk(sx, sz); g.at(sx, y - .5, sz, A); g.box(0, 0, 0, 4, 1, .8, '#fff', { win: [11, .45, .5, i] }); g.off(); }
@@ -316,8 +329,8 @@ function lagoa() {
 }
 export const WFALL = { x: -159, z: -149 };
 function floresta() {
-  let c = 0; for (let i = 0; i < 260 && c < 120; i++) { const x = -204 + R() * 132, z = -204 + R() * 128; if (Math.hypot(x + 150, z + 140) < 19 || Math.hypot(x + 10, z + 160) < 66 || (x > -96 && z > -96) || Math.hypot(x + 108, z + 112) < 9) continue; c++; if (R() < .16) palm(x, z, 7); else tree(x, z, 1.1 + R() * 1, undefined); }
-  for (let i = 0; i < 60; i++) { const x = -200 + R() * 128, z = -200 + R() * 122; if (Math.hypot(x + 150, z + 140) < 13) continue; const g = chunk(x, z), y = H(x, z); if (R() < .6) g.sph(x, y + .2, z, .9, .6, .9, '#3d9e53', { seg: 7, fx: [12, .02] }); else { g.cyl(x, y + .2, z, .12, .6, '#fff3dc', { seg: 6 }); g.half(x, y + .45, z, .45, .4, .45, pk(['#ff5d5d', '#ff9d2e', '#b06bea'])); } }
+  let c = 0; for (let i = 0; i < 260 && c < 120; i++) { const x = -204 + R() * 132, z = -204 + R() * 128; if (Math.hypot(x + 150, z + 140) < 19 || Math.hypot(x + 10, z + 160) < 66 || (x > -96 && z > -96) || Math.hypot(x + 108, z + 112) < 9 || via(x, z) > 0) continue; c++; if (R() < .16) palm(x, z, 7); else tree(x, z, 1.1 + R() * 1, undefined); }
+  for (let i = 0; i < 60; i++) { const x = -200 + R() * 128, z = -200 + R() * 122; if (Math.hypot(x + 150, z + 140) < 13 || via(x, z) > .2) continue; const g = chunk(x, z), y = H(x, z); if (R() < .6) g.sph(x, y + .2, z, .9, .6, .9, '#3d9e53', { seg: 7, fx: [12, .02] }); else { g.cyl(x, y + .2, z, .12, .6, '#fff3dc', { seg: 6 }); g.half(x, y + .45, z, .45, .4, .45, pk(['#ff5d5d', '#ff9d2e', '#b06bea'])); } }
   // cachoeira
   { const g = chunk(-160, -150), x = -161, z = -151; for (const [a, b, r, h] of [[0, 0, 6, 15], [-5, 4, 5, 12], [5, -4, 5, 13], [-6, -5, 6, 10], [9, -7, 4, 8], [-9, 7, 4, 7]]) { g.cyl(x + a, 3 + h / 2, z + b, r, h, '#a3907f', { seg: 7, top: .72, ry: a }); g.half(x + a, 3 + h - .1, z + b, r * .76, 1.2, r * .76, '#5fb75a', { seg: 7 }); cylS(x + a, z + b, r * .86, 0, 3 + h + .6); } }
   // casa na árvore
@@ -337,15 +350,13 @@ function ilha() {
 }
 function extras() {
   // gramado entre a cidade e a lagoa, coqueiros, arbustos
-  for (let i = 0; i < 26; i++) { const x = -99 + R() * 5, z = -60 + R() * 118; if (Math.abs(z + 8) < 5) continue; if (R() < .6) tree(x, z, .85); }
-  for (let i = 0; i < 18; i++) { const x = 126 + R() * 10, z = -55 + R() * 65; if (z < -46) continue; tree(x, z, 1); }
-  for (let i = 0; i < 22; i++) { const x = -70 + R() * 150, z = -74 - R() * 4; if (x > -24 && x < 12) continue; tree(x, z, .8); }
-  for (let i = 0; i < 16; i++) { const x = 60 + R() * 50, z = -140 - R() * 55; tree(x, z, 1.1); }
-  for (let i = 0; i < 12; i++) { const x = 183 + R() * 18, z = -50 + R() * 60; if (z < -46) continue; palm(x, z, 6); }
+  for (let i = 0; i < 26; i++) { const x = -99 + R() * 5, z = -60 + R() * 118; if (Math.abs(z + 8) < 5 || via(x, z) > 0 || Math.abs(z + 22) < 7 || Math.abs(z - 20) < 7) continue; if (R() < .6) tree(x, z, .85); }
+  for (let i = 0; i < 22; i++) { const x = -70 + R() * 150, z = -74 - R() * 4; if (x > -24 && x < 12 || x > 70) continue; tree(x, z, .8); }
+  for (let i = 0; i < 16; i++) { const x = 60 + R() * 50, z = -140 - R() * 55; if (Math.abs(x - AV) < 17) continue; tree(x, z, 1.1); }
 }
 
 // ---------- letreiros, luzes, água, borda da página ----------
-export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROMIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE'];
+export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU'];
 export function nomeCasa(n) { SIGNS[13] = n ? 'CASA DA ' + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null;
 function signMesh() {
@@ -370,10 +381,10 @@ function glowMesh() {
 }
 export let sea;
 function water() {
-  const n = 166, nz = 108, s = 6, P = [], D = [], I = []; const o = -222; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) { const x = o + i * s, z = o + j * s; add(x, 0, z, -H(x, z)); }
+  const n = 174, nz = 146, s = 6, P = [], D = [], I = []; const o = -222, oz = -450; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) { const x = o + i * s, z = oz + j * s; add(x, 0, z, -H(x, z)); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; if (Math.max(D[v], D[v + 1], D[v + n + 1], D[v + n + 2]) < -1.5) continue; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
-  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-1000, 426, 1500, 1100); far(-1000, 130, -222, 426); far(774, 130, 1500, 426); far(214, -800, 468, -222); 
+  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-1000, 426, 1500, 1100); far(-1000, 130, -222, 426); far(822, 130, 1500, 426); far(214, -1000, 1500, -450); far(822, -450, 1500, -212); 
   { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -140 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -140, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(D, 1)); g.setIndex(I);
   sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK; varying vec3 vW; varying float vD; void main(){ vK=aD; vW=position; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK; varying vec3 vW; varying float vD; uniform float uTime,uNight,uWet; uniform vec3 uLit,uShade,uSun; ${GLSL_FIN}

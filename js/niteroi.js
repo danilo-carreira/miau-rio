@@ -25,7 +25,7 @@ export function buildPonte() {
   for (const x of [317, 373]) for (const s of [-1, 1]) chunk(x, PONTE).bot(x, -10, PONTE + s * 3.8, 4, ponteY(x) + 9.4, 3, '#a7adbb');
   for (let x = 203; x < 484; x += 20) solid({ x: x + 10, z: PONTE, hw: 10.3, hd: 5.7, y0: 0, y1: 0, f: ponteY });
   const g = chunk(208, PONTE), y = CITY; for (const s of [-1, 1]) { g.bot(207, y, PONTE + s * 6.6, 2.4, 6, 1.8, '#f6f1e2'); g.bot(207, y + 1.2, PONTE + s * 6.6, 2.5, 1.2, 1.9, '#8fd3ea', { fx: [4] }); } g.box(207, y + 6.4, PONTE, 3, 1.1, 16, '#2d5fc4'); g.box(207, y + 7.1, PONTE, 3.4, .3, 16.6, '#fff');
-  for (const [bx, d] of [[202.5, 1], [485.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = PONTE + s * (7.4 + i * 2), bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
+  for (const [bx, d] of [[202.5, 1], [485.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { if (d > 0 && s > 0) break; const z = PONTE + s * (7.4 + i * 2), bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
   placa('PONTE RIO-NITERÓI', 205.4, y + 6.4, PONTE, -Math.PI / 2, 8.6); placa('PONTE RIO-NITERÓI', 480, 8, PONTE - 7, Math.PI / 2, 8);
 }
 
@@ -50,7 +50,7 @@ function icarai() {
   placa('ICARAÍ', 514, CITY + 4.8, 50, -Math.PI / 2, 5); chunk(514, 50).cyl(514.2, CITY + 2.1, 50, .1, 4.4, '#3b4457', { seg: 6 });
   for (let i = 0; i < 9; i++) { moeda(507 + Math.sin(i) * 2, -20 + i * 16); moeda(490, 0 + i * 12); }
   // estação das barcas
-  for (const [x, z, s] of [[219, -20, 1], [464, -42, -1]]) { const g = chunk(x, z); for (let i = 0; i < 7; i++) g.box(x - s * (8 - i * 2.2), 1.1, z, 2, .25, 5, i % 2 ? '#c98f58' : '#b67c48'); boxS(x - s * 1.5, z, 17, 5, -9, 1.23); g.box(x - s * 6, 4.6, z, 7, .3, 6, '#2d5fc4'); for (const a of [-3, 3]) for (const b of [-2.4, 2.4]) g.cyl(x - s * 6 + a, 2.8, z + b, .1, 3.5, '#fff', { seg: 5 }); placa('BARCAS', x - s * 6, 5.4, z + 3.1, 0, 4.5); placa('BARCAS', x - s * 9.7, 5.4, z, -s * Math.PI / 2, 4.5); }
+  for (const [x, z, s] of [[219, 25.5, 1], [464, -42, -1]]) { const g = chunk(x, z); for (let i = 0; i < 7; i++) g.box(x - s * (8 - i * 2.2), 1.1, z, 2, .25, 5, i % 2 ? '#c98f58' : '#b67c48'); boxS(x - s * 1.5, z, 17, 5, -9, 1.23); g.box(x - s * 6, 4.6, z, 7, .3, 6, '#2d5fc4'); for (const a of [-3, 3]) for (const b of [-2.4, 2.4]) g.cyl(x - s * 6 + a, 2.8, z + b, .1, 3.5, '#fff', { seg: 5 }); placa('BARCAS', x - s * 6, 5.4, z + 3.1, 0, 4.5); placa('BARCAS', x - s * 9.7, 5.4, z, -s * Math.PI / 2, 4.5); }
 }
 function arvoreLuz(x, z, s, cor = '#2f7f4a') { const g = chunk(x, z), y = PAV; g.cyl(x, y + 2 * s, z, .3 * s, 4.4 * s, '#6d4c35', { top: .7, seg: 8, fx: [14, 13, 30, LUZ.ouro] }); for (const [a, b, c, r] of [[0, 4.9, 0, 2], [1.2, 4.3, .5, 1.3], [-1.1, 4.4, -.5, 1.35]]) g.sph(x + a * s, y + b * s, z + c * s, r * s, r * .8 * s, r * s, cor, { seg: 9, fx: [14, 34, 17, LUZ.verde] }); cylS(x, z, .38 * s, y - 1, y + 3 * s); }
 function campo() {
