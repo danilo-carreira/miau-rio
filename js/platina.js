@@ -1,8 +1,8 @@
 // Lista de conquistas: tudo que dá para completar, com recompensa em cada item e a platina no final.
 import { G, store } from './state.js';
-import { CATS, catById, rioN } from './content.js';
+import { CATS, rioN } from './content.js';
 import { GAMES, nivel } from './games.js';
-import { LOOK, VEH } from './chars.js';
+import { VEH } from './chars.js';
 import { REGIONS } from './world.js';
 import { MOVEIS, amigos } from './casa.js';
 import { BICHOS } from './mar.js';

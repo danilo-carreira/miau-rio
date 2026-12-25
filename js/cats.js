@@ -1,17 +1,17 @@
 // Os gatinhos: aparecer, brincar, fugir, ser abraçado, seguir e morar na casa.
-import { T, clamp, rnd, pick, damp, angDiff, lerp } from './ink.js';
+import { T, clamp, rnd, pick, damp, angDiff } from './ink.js';
 import { H, fora, ground, push, roofs, SPOT, PAV, waterAt } from './world.js';
 import { G, store } from './state.js';
 import { CATS, catById, ACHEI, STREET } from './content.js';
-import { makeCat, makeCapi, makeBox, COATS } from './chars.js';
+import { makeCat, makeCapi, makeBox, COATS, heroi } from './chars.js';
 import { spawn, burst, pow, speak, confetti, SH } from './fx.js';
-import { sky, isNight, WX } from './sky.js';
+import { sky, isNight } from './sky.js';
 import { pl, setFace } from './player.js';
 export const live = [];       // gatos no mundo
 const home = [];
 // o jeito do gatinho, com o chapéu e as asas que ganhou em casa
 export const visual = id => { const c = catById[id].c, a = G.save.pet[id]; return a ? { ...c, h: a.h === 'nada' ? 0 : a.h || c.h, asa: a.w || 0 } : c; };
-export function available(c) { if (c.nit && !G.save.nit) return false; if (c.ev) return !!G.astro; if (c.min && G.save.cats.length < c.min) return false; const s = c.se; if (!s) return true; if (s.noite && !isNight()) return false; if (s.h && (sky.hour < s.h[0] || sky.hour > s.h[1])) return false; if (s.wx && !s.wx.includes(sky.wx)) return false; return true; }
+export function available(c) { if (c.ev) return !!G.astro; if (c.min && G.save.cats.length < c.min) return false; const s = c.se; if (!s) return true; if (s.noite && !isNight()) return false; if (s.h && (sky.hour < s.h[0] || sky.hour > s.h[1])) return false; if (s.wx && !s.wx.includes(sky.wx)) return false; return true; }
 function spotOf(c) { if (c.roof) { if (!c._r) c._r = roofs.filter(r => r.y > 6 && r.y < 22).sort((a, b) => Math.hypot(a.x - c.roof[0], a.z - c.roof[1]) + a.y * .6 - Math.hypot(b.x - c.roof[0], b.z - c.roof[1]) - b.y * .6)[0]; return [c._r.x - c._r.w * .3, c._r.y, c._r.z + c._r.d * .3]; } if (c.id === 'trilho') return G.tram.pos(); const [x, z] = c.at; return [x, c.y ? H(x, z) + c.y : ground(x, z, 200, 0).y < 0 ? 0 : ground(x, z, H(x, z) + 2).y, z]; }
 export const placeOf = c => { const s = spotOf(c); return new T.Vector3(s[0], s[1], s[2]); };
 export function addCat(def, x, y, z, b, o = {}) { const m = makeCat(def.c, o.s || 1); const k = { m, def, x, y, z, hx: x, hy: y, hz: z, yaw: rnd(6), b, t: rnd(3), vy: 0, ph: 0, sp: 0, tired: 0, ...o }; m.position.set(x, y, z); G.world.add(m); live.push(k); return k; }
@@ -61,7 +61,7 @@ function homeCats() { const near = Math.hypot(pl.p.x - SPOT.casa.x, pl.p.z - SPO
 export function updateHome(dt) { for (const h of home) { h.m.tail.value = Math.sin(G.t * 2 + h.k) * .5; h.m.rotation.z = Math.sin(G.t * 1.4 + h.k) * .04; h.m.scale.y = 1 + Math.sin(G.t * 2.6 + h.k) * .02; } }
 // miado que chama os gatinhos
 export function callCats() {
-  G.sfx.miau(1.25, .26); setFace('lingua', .8); speak('Miau?', () => pl.p, { dy: 1.95, l: 1.1, who: 'eu' }); let best = null, bd = 1e9; for (const k of live) { const d = Math.hypot(k.x - pl.p.x, k.z - pl.p.z) - (k.album ? 40 : 0); if (d < bd) { bd = d; best = k; } }
+  G.sfx.miau(1.25, .26); setFace('lingua', .8); speak(heroi().chama, () => pl.p, { dy: 1.95, l: 1.1, who: 'eu' }); let best = null, bd = 1e9; for (const k of live) { const d = Math.hypot(k.x - pl.p.x, k.z - pl.p.z) - (k.album ? 40 : 0); if (d < bd) { bd = d; best = k; } }
   setTimeout(() => {
     if (best && Math.hypot(best.x - pl.p.x, best.z - pl.p.z) < 85) { const d = Math.hypot(best.x - pl.p.x, best.z - pl.p.z); G.sfx.miau(1.5, clamp(.25 - d * .002, .06, .25)); if (d < 40) speak('Miau!', () => best.m.position, { dy: 1.2, l: 1.8, who: best }); paws(best.x, best.z); G.hint = { x: best.x, z: best.z, t: 9 }; }
     else { const c = nextCat(); if (c) { const p = placeOf(c); paws(p.x, p.z); G.hint = { x: p.x, z: p.z, t: 12 }; G.ui.caption(c.d); } else G.ui.toast('Agora só miados distantes... tente em outra hora ou outro clima!', 'pata'); }

@@ -1,6 +1,6 @@
 # Miau, Rio!
 
-Jogo infantil 3D em traço de gibi: uma menina de orelhinhas de gato procura gatinhos perdidos pelo Rio e por Niterói.
+Jogo infantil 3D em traço de gibi: 40 gatinhos se perderam pelo Rio e por Niterói, e você escolhe quem vai procurar: a Gatinha, o Cantor ou o Explorador.
 
 **Jogar:** https://danilo-carreira.github.io/miau-rio/
 

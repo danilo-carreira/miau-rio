@@ -1,5 +1,5 @@
-// Os 30 gatinhos, os personagens e as falas.
-import { SPOT } from './world.js';
+// Os 40 gatinhos, os personagens e as falas.
+import './world.js';
 import { G } from './state.js';
 import { SKINS } from './chars.js';
 // b: comportamento · se: quando aparece · roof: telhado mais perto
@@ -14,7 +14,7 @@ export const CATS = [
   { id: 'golaco', n: 'Golaço', at: [-62, 109], b: 'corre', c: { b: '#7bcf6a', w: '#ffe25c', h: 'bone' }, q: 'É gooool de bigode!', d: 'Corre no campinho de areia.' },
   { id: 'batuque', n: 'Batuque', at: [2, -79], b: 'danca', c: { b: '#33303f', w: '#fff', h: 'panama' }, q: 'No compasso do miado.', d: 'Dança embaixo dos Arcos.' },
   { id: 'bossa', n: 'Bossa', at: [30, 117], b: 'para', se: { h: [16.2, 19.4] }, quando: 'no pôr do sol', c: { b: '#8fa4d8', w: '#e3eaff', h: 'oculos' }, q: 'Que tarde mais azul...', d: 'Vê o pôr do sol na praia.' },
-  { id: 'parafina', n: 'Parafina', at: [72, 137], b: 'surfa', c: { b: '#f5a04c', p: 'tigrado', q: '#fff3dc', w: '#fff' }, q: 'Altas ondas, humana!', d: 'Surfa no mar, perto do píer.' },
+  { id: 'parafina', n: 'Parafina', at: [72, 137], b: 'surfa', c: { b: '#f5a04c', p: 'tigrado', q: '#fff3dc', w: '#fff' }, q: 'Altas ondas, amizade!', d: 'Surfa no mar, perto do píer.' },
   { id: 'sardinha', n: 'Capitão Sardinha', at: [-64, 174], b: 'passeia', c: { b: '#a8afbf', p: 'tigrado', q: '#7b8296', w: '#fff', h: 'pirata' }, q: 'O tesouro é meu. E a sardinha também!', d: 'Manda na Ilha do Tesouro. Dá para ir nadando!' },
   { id: 'buuu', n: 'Buuu', at: [-100, -104], b: 'passeia', se: { noite: 1 }, quando: 'à noite', c: { b: '#dffcff', ghost: 1, w: '#fff' }, q: 'Buuu! Assustei?', d: 'Fantasminha da Floresta. Só à noite.' },
   { id: 'trovao', n: 'Trovão', at: [36, -30], b: 'foge', se: { wx: ['temporal'] }, quando: 'no temporal', c: { b: '#3b3f63', p: 'tigrado', q: '#ffe600', e: '#ffe600', h: 'raio' }, q: 'CABRUM! Fui eu.', d: 'Aparece na Cidade quando cai temporal.' },
@@ -35,7 +35,7 @@ export const CATS = [
   { id: 'novelo', n: 'Novelo', at: [-184, 57], b: 'dorme', c: { b: '#fff', w: '#f6efe6', h: 'gorro', sono: 1 }, q: 'No meu tempo, o morro era maior.', d: 'Vovô que cochila na Pedra da Asa.' },
   { id: 'majestade', n: 'Majestade', at: [-14, -152], b: 'para', min: 20, quando: 'com 20 gatinhos no álbum', c: { b: '#ffe39a', w: '#fff', h: 'coroa', e: '#b8f2ff' }, q: 'Pode me abraçar. Eu permito.', d: 'Só recebe quem tem 20 gatinhos no álbum.' },
 ];
-// Niterói: só depois dos 30 do Rio
+// os dez de Niterói
 CATS.push(...[
   { id: 'brisa', n: 'Brisa', at: [497, 26], b: 'passeia', c: { b: '#cfe9f5', p: 'manchas', q: '#ffffff', e: '#49c6e5', h: 'oculos' }, q: 'Icaraí ao vento, bigode ao relento.', d: 'Passeia na Praia de Icaraí.' },
   { id: 'vanmiau', n: 'Van Miau', at: [507, -102], b: 'para', c: { b: '#f0a860', p: 'tigrado', q: '#cf7a30', w: '#fff', h: 'panama' }, q: 'Pintei um céu de bigodes.', d: 'Admira o MAC lá no mirante.' },
@@ -46,9 +46,9 @@ CATS.push(...[
   { id: 'tulipa', n: 'Tulipa', at: [640, 26], b: 'passeia', c: { b: '#ffc2dc', w: '#fff', h: 'flor' }, q: 'Cheirinho de jardim aceso.', d: 'Passeia entre as tulipas luminosas.' },
   { id: 'marola', n: 'Marola', at: [444, 66], b: 'surfa', c: { b: '#8fd3ea', p: 'tigrado', q: '#3f8fd6', w: '#fff' }, q: 'Bigode salgado, vida boa!', d: 'Surfa na baía, em frente a Icaraí.' },
   { id: 'ventoleve', n: 'Vento Leve', at: [712, -132], b: 'para', c: { b: '#f4f6ff', p: 'orelhas', q: '#8f7bea', h: 'mochila' }, q: 'Daqui dá para ver o Rio todinho!', d: 'No alto do Parque da Cidade.' },
-  { id: 'barqueta', n: 'Comandante Barca', at: [470, -42], b: 'para', c: { b: '#a8afbf', p: 'tigrado', q: '#6f7690', w: '#fff', h: 'bone' }, q: 'Embarque imediato, humana!', d: 'Espera a barca na estação de Niterói.' },
+  { id: 'barqueta', n: 'Comandante Barca', at: [470, -42], b: 'para', c: { b: '#a8afbf', p: 'tigrado', q: '#6f7690', w: '#fff', h: 'bone' }, q: 'Embarque imediato, pessoal!', d: 'Espera a barca na estação de Niterói.' },
 ].map(c => ({ ...c, nit: 1 })));
-export const rioN = () => G.save.cats.filter(id => catById[id] && !catById[id].nit).length, totalG = () => G.save.nit ? CATS.length : 30;
+export const rioN = () => G.save.cats.filter(id => catById[id] && !catById[id].nit).length;
 export const catById = Object.fromEntries(CATS.map(c => [c.id, c]));
 export const STREET = ['Bolota', 'Fubá', 'Tico', 'Mingau de Milho', 'Pitanga', 'Jujuba', 'Caju', 'Fifi', 'Nino', 'Cocada', 'Tapioca', 'Pingo', 'Amora', 'Farelo', 'Rapadura', 'Dengo', 'Mel', 'Quindim', 'Biju', 'Goiaba'];
 export const NPCS = [
@@ -74,9 +74,9 @@ NPCS.push(
   { id: 'duda', j: 1, n: 'Duda Cesta', at: [153, -120], ry: 3.14, q: ['basquete'], o: { s: SKINS[3], h: '#1b1822', hs: 'black', c: '#ff8a3c', p: '#33303f', short: 1 } },
 );
 export const FALAS = {
-  dia: ['Que dia lindo, né?', 'Viu um gato por aí?', 'Adorei suas orelhinhas!', 'Bom diaaa!', 'Cuidado com o coco!', 'Hoje tem praia!', 'Olha o mate! Olha o biscoito!', 'Eita, uma gatinha de moletom!', 'Meu chapéu voou ontem.', 'Dizem que tem gato até no bonde!', 'Já foi no Pão de Açúcar?', 'Perdi meu chinelo...', 'Tem uma caixa mexendo ali!'],
+  dia: ['Que dia lindo, né?', 'Viu um gato por aí?', 'Adorei seu estilo!', 'Bom diaaa!', 'Cuidado com o coco!', 'Hoje tem praia!', 'Olha o mate! Olha o biscoito!', 'Eita, que mochila engraçada!', 'Meu chapéu voou ontem.', 'Dizem que tem gato até no bonde!', 'Já foi no Pão de Açúcar?', 'Perdi meu chinelo...', 'Tem uma caixa mexendo ali!'],
   chuva: ['Corre que molha!', 'Eita, toró!', 'Meu cabelo!', 'Cadê meu guarda-chuva?', 'Depois vem arco-íris!', 'Bom para pular poça!'],
-  noite: ['Boa noite, gatinha!', 'Olha quantas estrelas!', 'Ouvi um miado no telhado...', 'Que lua linda!', 'Vi uma estrela cair!', 'Já jantou?'],
+  noite: ['Boa noite!', 'Olha quantas estrelas!', 'Ouvi um miado no telhado...', 'Que lua linda!', 'Vi uma estrela cair!', 'Já jantou?'],
 };
 export const LUGAR = { 'Ponte Rio-Niterói': 'Treze quilômetros de vento na orelha!', 'Praia de Icaraí': 'Olha o Rio lá do outro lado da baía!', 'Campo de São Bento': 'Um parque inteirinho aceso para o Natal!', 'MAC': 'Um museu com cara de disco voador!', 'Parque da Cidade': 'Daqui de cima dá para voar!', 'Niterói': 'Terra firme do outro lado da poça!', 'Ilha dos Dinossauros': 'Ei... essa pegada é enorme!', 'Fossa do Gato': 'O mar aqui não tem fim...', 'Aeromiau': 'Atenção, passageiros: aqui se voa de verdade!', 'Ilha do Tesouro': 'Terra à vista! Que ilhota misteriosa...', 'Pão de Açúcar': 'Uau! Dá para ver o gibi inteiro daqui!', 'Morro da Urca': 'Metade do caminho até o céu!', 'Gatão do Alto': 'O Gatão abre os braços para todo mundo.', 'Morro Colorido': 'Uma casinha de cada cor!', 'Lagoa das Capivaras': 'Psiu! As capivaras estão de boa.', 'Pedra da Asa': 'Coragem! Lá em cima dá para voar.', 'Floresta dos Micos': 'Quem mexeu naquela folha?', 'Praça dos Miados': 'Tudo começa e termina na praça.', 'Casa dos Gatinhos': 'Lar, doce miau.', 'Galpão do Picolé': 'Picolé de chocolate com suco de uva!', 'Feirinha': 'Pastel, fruta e gatinho escondido.', 'Praia das Ondas': 'Pé na areia, orelha no vento!', 'Arcos do Bonde': 'Lá vem o bonde amarelo!', 'Cidade': 'Enquanto isso, na cidade...', 'Mar': 'Tchibum! Boia ligada!' };
 export const ACHEI = ['MIAAAU!', 'ACHOU!', 'PEGUEI!', 'ABRAÇO!', 'FOFURA!', 'RONRON!'];

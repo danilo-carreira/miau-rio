@@ -1,9 +1,9 @@
 // Ilha dos Dinossauros e os baús escondidos pelo mapa inteiro.
-import { T, U, Geo, inkMats, clamp, lerp, damp, angDiff, SS, seeded, rnd, pick } from './ink.js';
-import { H, CITY, ILHA, VULCAO, FOSSA, chunk, boxS, cylS, palm, placa, ground, push, waterAt, root, MOEDAS } from './world.js';
-import { Creature, VEH, inkVeh } from './chars.js';
+import { Geo, angDiff, seeded, rnd, pick } from './ink.js';
+import { H, ILHA, VULCAO, FOSSA, chunk, cylS, palm, placa, ground, push, root, MOEDAS } from './world.js';
+import { Creature, inkVeh } from './chars.js';
 import { G, store } from './state.js';
-import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
+import { spawn, burst, pow, confetti, SH } from './fx.js';
 import { pl, setFace } from './player.js';
 import { offer } from './life.js';
 import { voar } from './games.js';
@@ -32,7 +32,7 @@ export function buildIlha() {
   for (const q of [[makeRex(1.5), -112, 322, 2.6, 'RAAAWR!', 1.8], [makeTrice(), -86, 332, 1.6, 'MUUUF!', 1.6], [makeBronto(), -124, 304, 1, 'MUUUUU!', 2.6], [makeTrice(), -104, 350, 1.6, 'MUUUF!', 1.6], ...['#ffb3d2', '#8fd3ea', '#ffd447', '#b7e6a0'].map((c, i) => [makeBebe(c), -94 + i * 3, 312 + i * 2, 3, 'Pií!', .5])]) { const [m, a, b, sp, som, r] = q; root.add(m); dinos.push({ m, x: a, z: b, hx: a, hz: b, sp, som, r, yaw: rnd(6), t: rnd(3), ph: rnd(9), cd: 0 }); }
   ptero = makePtero(); root.add(ptero); pousa(); for (const b of BAUS) { b.y = ground(b.x, b.z, H(b.x, b.z) + 1).y; b.n = 0; }
 }
-const pousa = () => { root.add(ptero); ptero.position.set(-96, H(-96, 340) + .95, 340); ptero.rotation.set(0, 2.6, 0); };
+const pousa = () => { root.add(ptero); ptero.scale.setScalar(1); ptero.position.set(-96, H(-96, 340) + .95, 340); ptero.rotation.set(0, 2.6, 0); };
 export function arrumaBaus() { for (const b of BAUS) { if (b.m) { b.m.removeFromParent(); b.m.geometry.dispose(); } const tem = (G.save.marcas.tes || []).includes(b.id); b.m = tem ? bau(1) : b.v ? bau(0) : marcaX(); b.m.position.set(b.x, b.y, b.z); b.m.rotation.y = b.v ? .6 : Math.PI; root.add(b.m); } }
 export function updateIlha(dt) {
   const p = pl.p; for (const b of BAUS) { const d = Math.hypot(b.x - p.x, b.z - p.z); b.m.visible = d < 90; if (d > 4.5 || Math.abs(p.y - b.y) > 4 || (G.save.marcas.tes || []).includes(b.id) || b.cd > G.t || !b.v && pl.st !== 'livre' || !b.v && d > 2.4) continue; offer(b.v ? 'Abrir baú' : 'Cavar', 'caixa', .3, () => cava(b)); }

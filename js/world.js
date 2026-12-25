@@ -2,10 +2,10 @@
 import { T, U, Geo, P_HALF, inkMesh, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './ink.js';
 
 export const CITY = 1.2, PAV = 1.36;
-// o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa; Niterói fica trancada até o álbum completar
-export const MAPA = { x0: -206, x1: 768, z0: -206, z1: 416 }, trava = { nit: true }, leste = () => trava.nit ? 318 : MAPA.x1;
-export const fora = (x, z, m = 10) => x < MAPA.x0 + m || x > leste() - m || z < MAPA.z0 + m || z > MAPA.z1 - m;
-export function borda(p) { if (p.x < -400) return ''; const x = clamp(p.x, MAPA.x0, leste()), z = clamp(p.z, MAPA.z0, MAPA.z1), m = x !== p.x || z !== p.z, r = m && trava.nit && p.x > x ? 'niteroi' : 'pagina'; p.x = x; p.z = z; return m ? r : ''; }
+// o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa
+export const MAPA = { x0: -206, x1: 768, z0: -206, z1: 416 };
+export const fora = (x, z, m = 10) => x < MAPA.x0 + m || x > MAPA.x1 - m || z < MAPA.z0 + m || z > MAPA.z1 - m;
+export function borda(p) { if (p.x < -400) return false; const x = clamp(p.x, MAPA.x0, MAPA.x1), z = clamp(p.z, MAPA.z0, MAPA.z1), m = x !== p.x || z !== p.z; p.x = x; p.z = z; return m; } // true quando bateu no fim da página
 export const PONTE = -56, ponteY = x => CITY + .12 + 19 * SS(214, 318, x) * (1 - SS(372, 474, x));
 export const ILHA = { x: -110, z: 330 }, VULCAO = { x: -134, z: 348 }, FOSSA = { x: 140, z: 368 }, CASA = { x: -600, z: 0 };
 export const MOEDAS = [], BLOCOS = [];
@@ -91,18 +91,18 @@ const SHOPS = ['PADARIA DO MIAU', 'BANCA DE GIBIS', 'PASTEL DA VOVÓ', 'SUCO & C
 export function palm(x, z, h = 7, y = H(x, z)) {
   const g = chunk(x, z), lx = (R() - .5) * 1.6, lz = (R() - .5) * 1.6;
   let p = [x, y - .2, z]; for (let i = 1; i <= 4; i++) { const t = i / 4, q = [x + lx * t * t, y + h * t, z + lz * t * t]; g.bar(p, q, .26 - .03 * i, i % 2 ? '#a9764a' : '#93623c', { seg: 6 }); p = q; }
-  const n = 8, a0 = R() * 6; for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n, L = 2.2 + R() * .5; for (let k = 0; k < 2; k++) { const r = (k + .5) * L * .52; g.sph(p[0] + Math.sin(a) * r, p[1] + .25 - k * k * .75 - k * .15, p[2] + Math.cos(a) * r, .38 - k * .08, .10, L * .33, i % 2 ? '#2f9e58' : '#48b865', { ry: a, rx: .15 + k * .62, seg: 6, fx: [12, .05 + .05 * k] }); } }
-  for (let i = 0; i < 3; i++) g.sph(p[0] + Math.sin(i * 2.1) * .28, p[1] - .15, p[2] + Math.cos(i * 2.1) * .28, .2, .2, .2, '#7a4a28', { seg: 6 });
+  const n = 8, a0 = R() * 6; for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n, L = 2.5 + R() * .6, sa = Math.sin(a), ca = Math.cos(a), c = i % 2 ? '#38ad62' : '#57cc74'; let r = 0, yy = p[1] + .1, inc = .55; for (let k = 0; k < 4; k++) { const d = L * .29, rm = r + Math.cos(inc) * d / 2, ym = yy + Math.sin(inc) * d / 2; g.folha(p[0] + sa * rm, ym, p[2] + ca * rm, [.26, .46, .42, .25][k], .1, d * .78, c, { ry: a, rx: -inc, fx: [12, .03 + .035 * k] }); r += Math.cos(inc) * d; yy += Math.sin(inc) * d; inc -= .52; } }
+  for (let i = 0; i < 3; i++) g.sph(p[0] + Math.sin(i * 2.1) * .28, p[1] - .15, p[2] + Math.cos(i * 2.1) * .28, .2, .2, .2, '#7a4a28', { seg: 8 });
   cylS(x + lx * .1, z + lz * .1, .3, y - 1, y + h * .8);
 }
 export function tree(x, z, s = 1, c = pk(['#3fae5d', '#2f9a55', '#5cbd52', '#7cc653'])) {
   const g = chunk(x, z), y = H(x, z); g.cyl(x, y + 1.1 * s, z, .28 * s, 2.6 * s, '#8a5a3a', { top: .7, seg: 6 });
-  g.sph(x, y + 3.2 * s, z, 1.6 * s, 1.3 * s, 1.6 * s, c, { seg: 8, fx: [12, .03] }); g.sph(x + .9 * s, y + 2.7 * s, z + .3 * s, 1. * s, .85 * s, 1. * s, c, { seg: 7, fx: [12, .03] }); g.sph(x - .8 * s, y + 2.8 * s, z - .4 * s, 1.05 * s, .9 * s, 1.05 * s, c, { seg: 7, fx: [12, .03] });
+  g.sph(x, y + 3.2 * s, z, 1.6 * s, 1.3 * s, 1.6 * s, c, { seg: 10, fx: [12, .03] }); g.sph(x + .9 * s, y + 2.7 * s, z + .3 * s, 1. * s, .85 * s, 1. * s, c, { seg: 8, fx: [12, .03] }); g.sph(x - .8 * s, y + 2.8 * s, z - .4 * s, 1.05 * s, .9 * s, 1.05 * s, c, { seg: 8, fx: [12, .03] });
   if (R() < .22) for (let i = 0; i < 6; i++) g.sph(x + Math.sin(i) * 1.45 * s, y + (3 + Math.cos(i * 2.3) * .6) * s, z + Math.cos(i) * 1.45 * s, .17, .17, .17, pk(['#ffb327', '#ff6f91', '#f6e04a']), { seg: 5 });
   cylS(x, z, .35 * s, y - 1, y + 2 * s);
 }
-export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 8, fx: [4] }); g.cone(x, y + 4.98, z, .42, .26, '#3b4457', { seg: 8 }); lamps.push([x, y, z]); cylS(x, z, .18, y, y + 4); }
-export function umbrella(x, z, c, y = H(x, z), r = 1.7) { const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 10, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
+export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); g.cone(x, y + 4.98, z, .42, .26, '#3b4457', { seg: 8 }); lamps.push([x, y, z]); cylS(x, z, .18, y, y + 4); }
+export function umbrella(x, z, c, y = H(x, z), r = 1.7) { const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
 export function chair(g, x, z, y, ry, c = '#e2a04c') { g.at(x, y, z, ry); g.box(0, .5, 0, .6, .07, .6, c); g.box(0, .95, -.3, .6, .55, .07, c, { rx: -.15 }); g.bar([-.25, 0, -.25], [.25, .5, .25], .03, '#30343f'); g.bar([.25, 0, -.25], [-.25, .5, .25], .03, '#30343f'); g.off(); }
 
 export function building(cx, cz, w, d, h, c, face) {
@@ -162,7 +162,7 @@ export function buildWorld(mais = []) {
 
   mais.forEach(f => f());
   for (const [k, g] of chunks) { const m = g.mesh(); root.add(m); pedacos.push(m); alivia(m.geometry); chunks.delete(k); }
-  signMesh(); glowMesh(); water(); pageEdge();
+  signMesh(); glowMesh(); halos(); water(); pageEdge();
   return root;
 }
 
@@ -194,11 +194,11 @@ function terrainChunk(x0, z0, n, s) {
 
 function praca() {
   const { x, z } = SPOT.praca, g = chunk(x, z), y = PAV;
-  g.cyl(x, y + .3, z, 4.2, .6, '#fff6e2', { seg: 20 }); g.cyl(x, y + .56, z, 3.7, .12, '#59c4e6', { seg: 20 }); g.cyl(x, y + 1.3, z, .5, 2, '#fff6e2', { top: .6 }); g.cyl(x, y + 2.2, z, 1.5, .3, '#fff6e2', { seg: 14 });
+  g.cyl(x, y + .3, z, 4.2, .6, '#fff6e2', { seg: 36 }); g.cyl(x, y + .56, z, 3.7, .12, '#59c4e6', { seg: 36 }); g.cyl(x, y + 1.3, z, .5, 2, '#fff6e2', { top: .6, seg: 16 }); g.cyl(x, y + 2.2, z, 1.5, .3, '#fff6e2', { seg: 26 });
   // gatinho de pedra da fonte
   g.sph(x, y + 2.8, z, .5, .55, .5, '#f6c6a5'); g.sph(x, y + 3.5, z + .1, .42, .38, .4, '#f6c6a5'); g.cone(x - .22, y + 3.9, z + .1, .15, .3, '#f6c6a5', { seg: 4 }); g.cone(x + .22, y + 3.9, z + .1, .15, .3, '#f6c6a5', { seg: 4 });
   cylS(x, z, 4.2, 0, y + .62); cylS(x, z, 1.4, 0, y + 2.3);
-  for (let i = 0; i < 8; i++) { const a = i * .785 + .39, bx = x + Math.sin(a) * 9, bz = z + Math.cos(a) * 9; if (i % 2) { g.at(bx, y, bz, a + Math.PI); g.box(0, .5, 0, 2.2, .12, .6, '#d98b4a'); g.box(0, 1, -.3, 2.2, .5, .1, '#d98b4a'); g.box(-.8, .25, 0, .12, .5, .5, '#3b4457'); g.box(.8, .25, 0, .12, .5, .5, '#3b4457'); g.off(); boxS(bx, bz, 2.2, .7, y, y + .55, { ry: a + Math.PI }); } else { g.cyl(bx, y + .3, bz, 1.3, .6, '#f28f79', { seg: 12 }); for (let k = 0; k < 7; k++) g.sph(bx + Math.sin(k) * .7, y + .8, bz + Math.cos(k) * .7, .3, .3, .3, k % 2 ? '#ff6f9f' : '#ffd447', { seg: 6 }); g.sph(bx, y + .75, bz, 1, .4, 1, '#56b65a', { seg: 8 }); cylS(bx, bz, 1.3, y, y + .7); } }
+  for (let i = 0; i < 8; i++) { const a = i * .785 + .39, bx = x + Math.sin(a) * 9, bz = z + Math.cos(a) * 9; if (i % 2) { g.at(bx, y, bz, a + Math.PI); g.box(0, .5, 0, 2.2, .12, .6, '#d98b4a'); g.box(0, 1, -.3, 2.2, .5, .1, '#d98b4a'); g.box(-.8, .25, 0, .12, .5, .5, '#3b4457'); g.box(.8, .25, 0, .12, .5, .5, '#3b4457'); g.off(); boxS(bx, bz, 2.2, .7, y, y + .55, { ry: a + Math.PI }); } else { g.cyl(bx, y + .3, bz, 1.3, .6, '#f28f79', { seg: 22 }); for (let k = 0; k < 7; k++) g.sph(bx + Math.sin(k) * .7, y + .8, bz + Math.cos(k) * .7, .3, .3, .3, k % 2 ? '#ff6f9f' : '#ffd447', { seg: 6 }); g.sph(bx, y + .75, bz, 1, .4, 1, '#56b65a', { seg: 8 }); cylS(bx, bz, 1.3, y, y + .7); } }
   for (const [a, b] of [[-12, -12], [12, -12], [12, 12], [-12, 12]]) tree(x + a, z + b, 1.15);
 }
 function casa() {
@@ -345,7 +345,7 @@ function extras() {
 }
 
 // ---------- letreiros, luzes, água, borda da página ----------
-export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROMIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'NITERÓI TRANCADA', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE'];
+export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROMIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE'];
 export function nomeCasa(n) { SIGNS[13] = n ? 'CASA DA ' + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null;
 function signMesh() {
@@ -355,6 +355,12 @@ function signMesh() {
   const P = [], V = [], I = []; for (const s of signs) { const v = P.length / 3, h = s.w / 8, c1 = Math.cos(s.ry), s1 = Math.sin(s.ry); for (const [a, b, u, w] of [[-.5, -.5, 0, 1], [.5, -.5, 1, 1], [.5, .5, 1, 0], [-.5, .5, 0, 0]]) { P.push(s.x + a * s.w * c1 + .12 * s1, s.y + b * h, s.z - a * s.w * s1 + .12 * c1); V.push(u, 1 - (s.t + w) / N); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(V, 2)); g.setIndex(I);
   root.add(new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, map: { value: tex } }, vertexShader: 'varying vec2 v; varying float d; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying float d; uniform sampler2D map; uniform float uNight; ${GLSL_FIN} void main(){ vec3 c=texture2D(map,vec2(gl_FrontFacing?v.x:1.-v.x,v.y)).rgb; gl_FragColor=vec4(fin(c*(1.-.15*uNight),d),1.); }` })));
+}
+// clarão suave em volta das lâmpadas, sempre virado para a câmera
+function halos() {
+  const P = [], V = [], I = []; for (const [x, y, z] of lamps) { const v = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x, y + 4.6, z); V.push(a, b); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(V, 2)); g.setIndex(I);
+  const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: U, vertexShader: 'varying vec2 v; varying float d; uniform float uNight; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); m.xy+=uv*1.7; m.z+=.4; d=-m.z; gl_Position=projectionMatrix*m; if(uNight<.05) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'varying vec2 v; varying float d; uniform float uNight; uniform vec2 uFogR; void main(){ float r=length(v); if(r>1.) discard; float a=pow(1.-r,2.2)*.55*uNight*(1.-smoothstep(uFogR.x,uFogR.y,d)); gl_FragColor=vec4(vec3(1.,.8,.46)*a,1.); }' })); m.renderOrder = 3; root.add(m);
 }
 function glowMesh() {
   const P = [], V = [], I = []; const add = (x, y, z, r) => { const v = P.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + a * r, y, z + b * r); V.push(a, b); } I.push(v, v + 2, v + 1, v, v + 3, v + 2); };
@@ -388,10 +394,9 @@ function water() {
   const f = new T.Mesh(new T.PlaneGeometry(5, 15), new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'varying vec2 v; varying float vD; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying float vD; uniform float uTime; uniform vec3 uLit; ${GLSL_FIN} void main(){ float s=fract(v.x*7.+sin(v.y*3.)*.1); float w=step(.5,fract(v.y*2.5+uTime*1.4+floor(v.x*7.)*.37)); vec3 c=mix(vec3(.55,.85,.95),vec3(1.),w*.75); if(s<.08) c*=.75; if(v.y<.09+.03*sin(uTime*9.+v.x*30.)) c=vec3(1.); gl_FragColor=vec4(fin(c*uLit,vD),1.); }` })); f.position.set(-155.6, 11, -145.6); f.rotation.y = .785; f.rotation.x = 0; root.add(f);
 }
 export const edge = [];
-export let muro; // folha "em breve" que segura quem tenta passar antes da hora
 function pageEdge() {
   const mk = (t1, t2, px, pz, ry, w) => { const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const x = c.getContext('2d'), tex = new T.CanvasTexture(c); tex.wrapS = T.RepeatWrapping; const dr = () => { x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 1024, 256); x.font = '92px Bangers, "Comic Neue", sans-serif'; x.textAlign = 'center'; x.fillStyle = '#17121f'; x.fillText(t1, 512, 130, 980); x.font = '700 38px "Comic Neue", sans-serif'; x.fillText(t2, 512, 190); tex.needsUpdate = true; }; dr(); if (document.fonts) document.fonts.ready.then(dr);
     const m = new T.Mesh(new T.PlaneGeometry(w, 190), new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...U, map: { value: tex }, uR: { value: w / 24 } }, vertexShader: 'varying vec3 w; varying vec2 v; void main(){ v=uv; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; gl_Position=projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying vec3 w; varying vec2 v; uniform vec3 uPl; uniform float uR; uniform sampler2D map; void main(){ float k=1.-smoothstep(9.,30.,distance(w,uPl)); if(k<=0.) discard; vec2 q=fract(w.xy*1.3+w.zz*vec2(1.3,0.)); if(length(q-.5)>k*.85) discard; vec3 c=vec3(1.,.99,.965); float yy=(w.y-uPl.y)/6.+.25; if(yy>0.&&yy<1.) c=texture2D(map,vec2(v.x*uR,yy)).rgb; gl_FragColor=vec4(c,1.); }' })); m.position.set(px, 0, pz); m.rotation.y = ry; m.renderOrder = 5; root.add(m); return m; };
   const f = ['FIM DA PÁGINA!', 'vire e continue a aventura'], { x0, x1, z0, z1 } = MAPA, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, W = x1 - x0 + 20, D = z1 - z0 + 20;
-  mk(...f, cx, z0 - 3, 0, W); mk(...f, cx, z1 + 3, Math.PI, W); mk(...f, x0 - 3, cz, Math.PI / 2, D); mk(...f, x1 + 3, cz, -Math.PI / 2, D); muro = mk('NITERÓI: EM BREVE!', 'complete os 30 gatinhos para passar', 321, cz, -Math.PI / 2, D);
+  mk(...f, cx, z0 - 3, 0, W); mk(...f, cx, z1 + 3, Math.PI, W); mk(...f, x0 - 3, cz, Math.PI / 2, D); mk(...f, x1 + 3, cz, -Math.PI / 2, D);
 }

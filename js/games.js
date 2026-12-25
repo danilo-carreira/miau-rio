@@ -1,16 +1,16 @@
 // Brincadeiras: surfe, avião, trilha com asa-delta e minigames. Todas dão medalha, e o ouro dá uma roupa.
 import { T, U, Geo, inkMats, clamp, lerp, damp, SS, rnd, pick, GLSL_FIN } from './ink.js';
-import { H, ground, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda, leste } from './world.js';
+import { H, ground, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
 import { G, store } from './state.js';
 import { M, near, gy, part, kill, setTarget, endMission, quitMission, npcs, talk } from './play.js';
-import { pl, avisa, setPos, setFace, dismount, splash } from './player.js';
-import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
+import { pl, avisa, setPos, setFace, dismount } from './player.js';
+import { spawn, burst, pow, confetti, SH, CONF } from './fx.js';
 import { offer, power } from './life.js';
 import { addFish } from './cats.js';
 import { snd } from './audio.js';
 import { catPic, facePic, heroPic } from './snap.js';
 import { open as folha, el, mk, ic, $ } from './ui.js';
-import { COATS, LOOK } from './chars.js';
+import { COATS, LOOK, ESC } from './chars.js';
 import { CATS, catById } from './content.js';
 const sfx = G.sfx;
 // k: brincadeira · h: quem comanda · i: ícone · g: prêmio de ouro
@@ -30,10 +30,10 @@ export const GAMES = [
   { k: 'corrida', h: 'gigi', n: 'Corrida de Patinete', d: 'Voe pelas argolas da rua', i: 'roda', g: ['casaco', 'corredor'] },
   { k: 'perolas', h: 'marina', n: 'Caça às pérolas', d: 'Mergulhe e ache dez pérolas', i: 'mergulho', g: ['orelha', 'coral'] },
   { k: 'ovos', h: 'rex', n: 'Ovos fujões', d: 'Salve os ovos de dinossauro', i: 'ovo', g: ['casaco', 'jurassico'] },
-  { k: 'jetski', h: 'guga', n: 'Jet-ski', d: 'Corra pelas argolas da baía', i: 'onda', g: ['casaco', 'neon'], nit: 1 },
-  { k: 'frescobol', h: 'fresca', n: 'Frescobol', d: 'Vinte batidas sem cair', i: 'bola', g: ['casaco', 'praia'], nit: 1 },
-  { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'], nit: 1 },
-  { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'], nit: 1 },
+  { k: 'jetski', h: 'guga', n: 'Jet-ski', d: 'Corra pelas argolas da baía', i: 'onda', g: ['casaco', 'neon'] },
+  { k: 'frescobol', h: 'fresca', n: 'Frescobol', d: 'Vinte batidas sem cair', i: 'bola', g: ['casaco', 'praia'] },
+  { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'] },
+  { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
 G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo' }[k] || k };
 
@@ -66,11 +66,11 @@ G.ui.nivel = () => { const v = nivel(G.save.xp), p = $('#peixes'); p.style.setPr
 
 // ---------- mural das brincadeiras ----------
 const MED = { ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' };
-function ir(j) { if (j.nit && !G.save.nit) { G.trancada(); return; } if (G.mission) { G.ui.toast('Termine a aventura de agora primeiro!', 'balao'); return; } G.ui.pageTurn(() => { G.home(); const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 1.9, z = n.z + Math.cos(n.ry) * 1.9; setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission) talk(n, j.k); }, 650); }); }
+function ir(j) { if (G.mission) { G.ui.toast('Termine a aventura de agora primeiro!', 'balao'); return; } G.ui.pageTurn(() => { G.home(); const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 1.9, z = n.z + Math.cos(n.ry) * 1.9; setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission) talk(n, j.k); }, 650); }); }
 G.ui.games = () => {
   desafios(); const s = G.save, v = nivel(s.xp), L = el('div', 'desafios'), g = el('div', 'mural'); let f;
   s.des.forEach(d => { const q = FEZ[d.k], r = el('div'); r.style.setProperty('--p', Math.min(100, d.n / q[1] * 100) + '%'); r.append(el('span', '', q[0]), el('b', '', `${Math.min(d.n, q[1])}/${q[1]}`)); const e = el('em'); e.innerHTML = ic('peixe'); e.append('+' + q[2]); r.append(e); L.append(r); });
-  GAMES.forEach(j => { const md = s.medals[j.k], tem = s.own.includes(j.g[1]), b = mk('button', 'jg ' + (md || ''), ic(j.i), () => { if (j.nit && !s.nit) { sfx.ops(); G.ui.toast('Essa brincadeira mora em Niterói!', 'cadeado'); return; } f(); ir(j); }); if (j.nit && !s.nit) b.classList.add('trancado'); const d = el('span'); d.append(el('b', '', j.n), el('i', '', tem ? 'Prêmio conquistado!' : 'Ouro dá: ' + LOOK[j.g[0]][j.g[1]].n)); b.append(d, el('u', '', j.nit && !s.nit ? 'Niterói' : md ? MED[md] : 'Ir!')); g.append(b); });
+  GAMES.forEach(j => { const md = s.medals[j.k], tem = s.own.includes(j.g[1]), b = mk('button', 'jg ' + (md || ''), ic(j.i), () => { f(); ir(j); }); const d = el('span'); d.append(el('b', '', j.n), el('i', '', tem ? 'Prêmio conquistado!' : 'Ouro dá: ' + LOOK[j.g[0]][j.g[1]].n)); b.append(d, el('u', '', md ? MED[md] : 'Ir!')); g.append(b); });
   const n = GAMES.filter(j => s.medals[j.k] === 'ouro').length, rol = el('div', 'rola'); rol.append(mk('button', 'bt plat', ic('trofeu') + '<span>Platinar o jogo</span>', () => { f(); G.ui.lista(); }), el('h3', '', 'Desafios'), L, el('h3', '', 'Escolha e jogue'), g);
   f = folha('grande', [el('h2', '', 'Brincadeiras'), el('p', 'sub', `Nível ${v.n} · ${n} de ${GAMES.length} medalhas de ouro`), rol]);
 };
@@ -112,7 +112,7 @@ M.surfe = n => {
         if (o.k === 'estrela' && du < .21 && air < 1.5) { est++; comb++; addFish(1); sfx.peixe(); burst(SH.estrela, o.m.position, 6, { c: '#ffe25c', y: 0 }); if (comb % 5 === 0) pow(`${comb} SEGUIDAS!`, pl.p, { dy: 2 }); kill(o.m); L.splice(i, 1); }
         else if (o.k === 'argola' && air > .8 && du < .4) { done++; addFish(5); sfx.pega(); confetti(o.m.position, 20); pow('NA ARGOLA!', o.m.position, { dy: 1 }); kill(o.m); L.splice(i, 1); }
         else if (o.k === 'boia' && du < .15 && air < .8 && !tom) { tom = .9; comb = 0; sfx.boing(); setFace('uau', 1); pow('TÓIM!', pl.p, { dy: 1.4 }); G.cam.shake = .5; } }
-      if (s >= CUR - 6) { const r = (est + done * 2) / (N[0] + N[1] * 2); endMission(`${est} estrelas, ${done} argolas e ${voos} manobras! ${r > .7 ? 'Rainha do mar!' : 'Que onda!'}`, 15 + est + done * 3, medalha(r, .68, .38)); }
+      if (s >= CUR - 6) { const r = (est + done * 2) / (N[0] + N[1] * 2); endMission(`${est} estrelas, ${done} argolas e ${voos} manobras! ${r > .7 ? 'Que reinado no mar!' : 'Que onda!'}`, 15 + est + done * 3, medalha(r, .68, .38)); }
       return sp;
     };
   }, upd() { }, clean: stopDrive };
@@ -124,12 +124,12 @@ export function buildGames() {
   const g = new Geo(), v = '#ff5d5d', m = inkMats({ width: 1.2 }); g.sph(0, 0, 0, .58, .52, 1.75, v, { seg: 14 }); g.sph(0, .28, -.15, .4, .3, .6, '#5b2a42', { seg: 10 }); g.sph(0, 0, 1.45, .5, .47, .5, '#ffd447', { seg: 12 }); for (const y of [-.12, 1.35]) g.box(0, y, .35, 5.2, .1, 1, y > 0 ? '#ffd447' : v); for (const s of [-1, 1]) { g.cyl(s * 1.9, .62, .35, .05, 1.45, '#fff', { seg: 5 }); g.cyl(s * .5, .62, .55, .04, 1.45, '#fff', { seg: 5 }); g.cyl(s * .55, -.62, .5, .25, .14, '#2b2a38', { rz: 1.57 }); g.bar([s * .2, -.3, .5], [s * .5, -.6, .5], .04, '#fff'); g.cone(s * .3, .55, 1.35, .13, .28, '#ffd447', { seg: 5, rz: -s * .2 }); g.sph(s * .2, .14, 1.88, .09, .12, .05, '#17121f', { seg: 7 }); } g.sph(0, -.02, 1.95, .07, .05, .05, '#e8436d', { seg: 6 }); g.box(0, .1, -1.6, 1.9, .08, .55, '#ffd447'); g.box(0, .45, -1.65, .08, .75, .6, '#ffd447');
   aviao = g.mesh(m); helice = part(q => { q.box(0, 0, 0, 1.9, .16, .05, '#8a5a3a'); q.sph(0, 0, .04, .12, .12, .12, '#fff', { seg: 7 }); }); helice.position.set(0, 0, 2.02); aviao.add(helice); estaciona();
 }
-function estaciona() { G.world.add(aviao); aviao.position.set(PISTA.x, CITY + .95, PISTA.z - 27); aviao.rotation.set(0, 0, 0); }
+function estaciona() { G.world.add(aviao); aviao.scale.setScalar(ESC); aviao.position.set(PISTA.x, CITY + .95, PISTA.z - 27); aviao.rotation.set(0, 0, 0); }
 let fum = '#ffffff'; const topo = (x, z) => Math.max(ground(x, z, 400).y, waterAt(x, z));
 export function voar(b) { // b: outra montaria com asas (pterodáctilo)
-  if (pl.veh) dismount(0); const m = b ? b.m : aviao; if (b) setPos(b.x, b.y, b.z, b.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z - 26, 0); G.hero.root.add(m); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : estaciona;
+  if (pl.veh) dismount(0); const m = b ? b.m : aviao; if (b) setPos(b.x, b.y, b.z, b.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z - 26, 0); G.hero.root.add(m); m.scale.setScalar((b ? 1 : ESC) / G.hero.root.scale.x); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : estaciona;
   G.drive = dt => {
-    const I = G.input, p = pl.p; t += dt; pl.sp = damp(pl.sp, 21 + (G.pow.turbo > 0 ? 7 : 0), .8, dt); const li = SS(8, 16, pl.sp); let gira = I.x; if (fora(p.x, p.z, 14)) { const a = Math.atan2(clamp(p.x, MAPA.x0 + 70, leste() - 70) - p.x, clamp(p.z, MAPA.z0 + 70, MAPA.z1 - 70) - p.z), d = Math.atan2(Math.sin(a - pl.yaw), Math.cos(a - pl.yaw)); if (Math.abs(d) > .5) gira = -Math.sign(d) * 1.6; }
+    const I = G.input, p = pl.p; t += dt; pl.sp = damp(pl.sp, 21 + (G.pow.turbo > 0 ? 7 : 0), .8, dt); const li = SS(8, 16, pl.sp); let gira = I.x; if (fora(p.x, p.z, 14)) { const a = Math.atan2(clamp(p.x, MAPA.x0 + 70, MAPA.x1 - 70) - p.x, clamp(p.z, MAPA.z0 + 70, MAPA.z1 - 70) - p.z), d = Math.atan2(Math.sin(a - pl.yaw), Math.cos(a - pl.yaw)); if (Math.abs(d) > .5) gira = -Math.sign(d) * 1.6; }
     pl.yaw -= gira * dt * 1.2 * li; pl.bank = damp(pl.bank, gira * .7, 4, dt); pl.v.y = damp(pl.v.y, (I.y * 10 + (t < 3.2 ? 4 : 0)) * li, 2.4, dt); p.x += Math.sin(pl.yaw) * pl.sp * dt; p.z += Math.cos(pl.yaw) * pl.sp * dt; p.y = Math.min(88, p.y + pl.v.y * dt); avisa(borda(p));
     const chao = Math.max(topo(p.x, p.z), topo(p.x + Math.sin(pl.yaw) * 9, p.z + Math.cos(pl.yaw) * 9)) + .95; if (p.y < chao) { p.y = damp(p.y, chao, 9, dt); pl.v.y = Math.max(pl.v.y, 0); }
     pl.tilt = damp(pl.tilt, -pl.v.y * .05, 5, dt); helice.rotation.z += dt * 28; G.cam.yaw += Math.atan2(Math.sin(pl.yaw + Math.PI - G.cam.yaw), Math.cos(pl.yaw + Math.PI - G.cam.yaw)) * (1 - Math.exp(-2.6 * dt));
@@ -192,7 +192,7 @@ M.batata = mesa('batata', 'Quem come mais batata frita em 20 segundos? Toque rá
   const T0 = [[eu(), heroPic(G.save.look, 'feliz'), heroPic(G.save.look, 'uau')], ['Kiko', facePic(npcs.find(q => q.id === 'kiko'))], ['Pão de Queijo', catPic(catById.queijo)]], n = [0, 0, 0], r = [0, rnd(1.9, 2.5), rnd(1.5, 2.2)], pl3 = el('div', 'trio'), E = T0.map(([a, b]) => { const d = el('div'), i = el('img'); i.src = b; i.alt = ''; d.append(i, el('span', '', a), el('b', '', '0')); pl3.append(d); return d; }); const p = el('button', 'prato'); p.type = 'button'; const tempo = el('div', 'tempo'); tempo.append(el('i')); c.append(pl3, p, tempo);
   let it = 'b', left = 20, trava = 0, pim = 0, go = 0, seg = 0; const novo = () => { it = seg > 2 && Math.random() < .2 ? 'p' : 'b'; seg = it === 'p' ? 0 : seg + 1; pim = .95; p.innerHTML = it === 'p' ? PIM : BAT; p.classList.toggle('arde', it === 'p'); p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop'); }; novo(); info('Prepare-se...'); G.ui.count(); setTimeout(() => { go = 1; info('Coma, coma, coma!'); }, 2300);
   p.addEventListener('pointerdown', e => { e.preventDefault(); if (!go || trava > 0) return; const im = E[0].querySelector('img'); if (it === 'p') { trava = 1.5; sfx.ops(); info('Ardeu! Bebe um leitinho...'); im.src = T0[0][2]; p.classList.add('triste'); return; } n[0]++; sfx.surdo(); im.src = T0[0][n[0] % 2 ? 2 : 1]; novo(); });
-  roda(c, dt => { if (!go) return; left -= dt; tempo.firstChild.style.width = Math.max(0, left / 20 * 100) + '%'; if (trava > 0) { trava -= dt; if (trava <= 0) { p.classList.remove('triste'); info('Volta para a batata!'); novo(); } } else if (it === 'p') { pim -= dt; if (pim < 0) novo(); } for (const i of [1, 2]) n[i] += r[i] * dt * (.6 + .8 * Math.abs(Math.sin(left * (.7 + i * .3)))); const mx = Math.max(20, ...n); E.forEach((d, i) => { d.lastChild.textContent = Math.floor(n[i]); d.style.setProperty('--h', n[i] / mx * 100 + '%'); }); if (left <= 0) { go = 0; const pos = 1 + (n[1] > n[0]) + (n[2] > n[0]); info(pos === 1 ? 'Campeã da batata!' : pos === 2 ? 'Segundo lugar!' : 'Terceiro lugar!'); sfx.vence(); acaba(`${n[0]} batatas! ${pos === 1 ? 'Ninguém te segura!' : 'Foi por pouco! Bora de novo?'}`, 10 + Math.min(40, Math.round(n[0] / 2)), ['ouro', 'prata', 'bronze'][pos - 1]); } });
+  roda(c, dt => { if (!go) return; left -= dt; tempo.firstChild.style.width = Math.max(0, left / 20 * 100) + '%'; if (trava > 0) { trava -= dt; if (trava <= 0) { p.classList.remove('triste'); info('Volta para a batata!'); novo(); } } else if (it === 'p') { pim -= dt; if (pim < 0) novo(); } for (const i of [1, 2]) n[i] += r[i] * dt * (.6 + .8 * Math.abs(Math.sin(left * (.7 + i * .3)))); const mx = Math.max(20, ...n); E.forEach((d, i) => { d.lastChild.textContent = Math.floor(n[i]); d.style.setProperty('--h', n[i] / mx * 100 + '%'); }); if (left <= 0) { go = 0; const pos = 1 + (n[1] > n[0]) + (n[2] > n[0]); info(pos === 1 ? 'Primeiro lugar na batata!' : pos === 2 ? 'Segundo lugar!' : 'Terceiro lugar!'); sfx.vence(); acaba(`${n[0]} batatas! ${pos === 1 ? 'Ninguém te segura!' : 'Foi por pouco! Bora de novo?'}`, 10 + Math.min(40, Math.round(n[0] / 2)), ['ouro', 'prata', 'bronze'][pos - 1]); } });
 });
 M.memoria = mesa('memoria', 'Ache os seis pares de gatinhos! Você lembra onde cada um está?', (c, acaba, info) => {
   const tem = G.save.cats.map(i => catById[i]).filter(Boolean).sort(() => Math.random() - .5), rua = COATS.map((q, i) => ({ id: 'rua' + i, c: q })).sort(() => Math.random() - .5), six = [...tem, ...rua].slice(0, 6), D = [...six, ...six].sort(() => Math.random() - .5); let a = null, ok = 0, jg = 0, lock = 0; const placar = () => `${ok} de 6 pares em ${jg} ${jg === 1 ? 'tentativa' : 'tentativas'}`; info('Vire duas cartas');

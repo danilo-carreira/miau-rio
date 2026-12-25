@@ -14,7 +14,7 @@ let dome, clouds, rain, sun, bow, cmat, thunder = 6;
 export let light;
 
 export function buildSky(scene) {
-  sun = light = new T.DirectionalLight(0xffffff, 1); light.castShadow = true; light.shadow.mapSize.set(1024, 1024); const c = light.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 5; c.far = 170; light.shadow.bias = -.0015; light.shadow.normalBias = .06; scene.add(light, light.target);
+  sun = light = new T.DirectionalLight(0xffffff, 1); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); const c = light.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 5; c.far = 170; light.shadow.bias = -.0015; light.shadow.normalBias = .06; scene.add(light, light.target);
   dome = new T.Mesh(new T.SphereGeometry(900, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { ...U, uTop: { value: C('#39f') }, uHor: { value: C('#cef') }, uSunP: { value: new T.Vector3() }, uMoonP: { value: new T.Vector3() }, uBow: { value: 0 }, uCl: { value: 0 }, uRidge: { value: C('#7aa') } },
     vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position.z=gl_Position.w*.9999; }',
     fragmentShader: `varying vec3 v; uniform vec3 uTop,uHor,uSunP,uMoonP,uRidge; uniform float uBow,uCl,uNight,uTime,uDot; ${GLSL_FIN}
@@ -60,7 +60,7 @@ export function updateSky(dt, pl, cam) {
     const f = sky.fundo, p = SS(0, 24, f), e = SS(18, 64, f), k = lerp(1, .5, n * (1 - e)); rain.visible = false; U.uFog.value.copy(M0).lerp(M1, p).lerp(M2, e).multiplyScalar(k); U.uFogR.value.set(lerp(3, 2, e), lerp(70, 62, e)); U.uLit.value.lerp(tB.set('#a8f0ff'), .55).multiplyScalar(lerp(1, .5, e)); U.uShade.value.lerp(tB.set('#2f7fc0'), .6).multiplyScalar(lerp(1, .42, e)); U.uNight.value = Math.max(U.uNight.value, SS(10, 34, f)); U.uWet.value = 0; }
   U.uFlash.value = Math.max(0, U.uFlash.value - dt * 3); if (sky.wx === 'temporal' && q.rain > .7 && !sky.casa && !sky.fundo) { thunder -= dt; if (thunder < 0) { thunder = rnd(7, 15); U.uFlash.value = 1; if (sky.onThunder) sky.onThunder(); } }
   // sombra acompanha a heroína, travada em passos para não tremer
-  const st = 76 / 1024 * 4, px = Math.round(pl.x / st) * st, pz = Math.round(pl.z / st) * st; sun.target.position.set(px, pl.y, pz); sun.position.copy(U.uSun.value).multiplyScalar(80).add(sun.target.position);
+  const st = 76 / sun.shadow.mapSize.x * 4, px = Math.round(pl.x / st) * st, pz = Math.round(pl.z / st) * st; sun.target.position.set(px, pl.y, pz); sun.position.copy(U.uSun.value).multiplyScalar(80).add(sun.target.position);
   dome.position.copy(cam.position);
 }
 const C1 = C('#fff'), M0 = C('#4fcfe6'), M1 = C('#1c78bf'), M2 = C('#112a68');

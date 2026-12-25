@@ -1,15 +1,15 @@
 // Ponte e Niterói: Icaraí, MAC, Parque da Cidade e o Campo de São Bento enfeitado para o Natal.
-import { T, U, Geo, WORLD, clamp, lerp, damp, SS, seeded, rnd, pick } from './ink.js';
-import { H, CITY, PAV, PONTE, ponteY, trava, muro, chunk, boxS, cylS, solid, palm, tree, umbrella, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
+import { U, Geo, damp, SS, seeded, rnd, pick } from './ink.js';
+import { H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, palm, tree, umbrella, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
 import { G } from './state.js';
-import { spawn, SH, burst } from './fx.js';
+import { spawn, SH } from './fx.js';
 import { pl, setPos } from './player.js';
 import { offer } from './life.js';
 const R = seeded(2026), pk = a => a[Math.floor(R() * a.length)];
 export const CAMPO = { x: 619, z: 40 }, MAC = { x: 492, z: -120 }, PARQUE = { x: 705, z: -140 };
 const LUZ = { ouro: .5, cor: 1.5, verde: 2.5, azul: 3.5 };
 const PAL = ['#f6d9b0', '#cfe4ea', '#f3b9a0', '#e9e4da', '#bfd8c4', '#f2cf7d', '#d9c6e8', '#a9cfe6'];
-let cancela, portao, carro, roda = 0;
+let carro;
 const moeda = (x, z, y = 0) => MOEDAS.push([x, Math.max(H(x, z), CITY, y) + .9, z]);
 
 export function buildPonte() {
@@ -26,11 +26,8 @@ export function buildPonte() {
   for (let x = 203; x < 484; x += 20) solid({ x: x + 10, z: PONTE, hw: 10.3, hd: 5.7, y0: 0, y1: 0, f: ponteY });
   const g = chunk(208, PONTE), y = CITY; for (const s of [-1, 1]) { g.bot(207, y, PONTE + s * 6.6, 2.4, 6, 1.8, '#f6f1e2'); g.bot(207, y + 1.2, PONTE + s * 6.6, 2.5, 1.2, 1.9, '#8fd3ea', { fx: [4] }); } g.box(207, y + 6.4, PONTE, 3, 1.1, 16, '#2d5fc4'); g.box(207, y + 7.1, PONTE, 3.4, .3, 16.6, '#fff');
   for (const [bx, d] of [[202.5, 1], [485.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const z = PONTE + s * (7.4 + i * 2), bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
-  placa('PONTE RIO-NITERÓI', 205.4, y + 6.4, PONTE, -Math.PI / 2, 8.6); placa('PONTE RIO-NITERÓI', 480, 8, PONTE - 7, Math.PI / 2, 8); 
-  cancela = (() => { const q = new Geo(); for (let i = 0; i < 9; i++) q.box(0, 0, .6 + i * 1.2, .22, .34, 1.2, i % 2 ? '#fff' : '#e8433f'); q.box(0, -.7, 5.2, .16, 1.2, 1.5, '#ffd447'); q.tor(0, .05, 5.2, .42, .1, '#8a94b8', { ry: Math.PI / 2, arc: Math.PI, seg: 10 }); q.sph(0, -.6, 5.2, .14, .2, .2, '#17121f', { seg: 6 }); return q.mesh(); })(); cancela.position.set(210, y + 1.5, PONTE - 5.6); root.add(cancela);
-  portao = boxS(210, PONTE, 1, 13, 0, y + 9);
+  placa('PONTE RIO-NITERÓI', 205.4, y + 6.4, PONTE, -Math.PI / 2, 8.6); placa('PONTE RIO-NITERÓI', 480, 8, PONTE - 7, Math.PI / 2, 8);
 }
-export function abreNiteroi(on) { trava.nit = !on; portao.y1 = on ? -99 : CITY + 9; muro.visible = !on; }
 
 export function buildNiteroi() {
   chunk(610, 40).quad(610, CITY + .02, 40, 188, 172, '#6b6e80', { fx: [6] }); chunk(509, 50).quad(509, CITY + .05, 50, 12, 156, '#fff', { fx: [2] });
@@ -59,7 +56,7 @@ function arvoreLuz(x, z, s, cor = '#2f7f4a') { const g = chunk(x, z), y = PAV; g
 function campo() {
   const { x, z } = CAMPO, g0 = chunk(x, z), y = PAV; for (const [a, b] of [[-18, -18], [18, -18], [-18, 18], [18, 18]]) chunk(x + a, z + b).bot(x + a, .6, z + b, 36.6, PAV - .6, 36.6, '#d7d0c4', { fx: [10] }); boxS(x, z, 74, 74, 0, PAV); for (const [a, b] of [[-17.5, -17.5], [17.5, -17.5], [-17.5, 17.5], [17.5, 17.5]]) chunk(x + a, z + b).quad(x + a, y + .02, z + b, 35, 35, '#79c462', { fx: [5] });
   // caminhos sinuosos
-  const cam = []; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283, r = 24 + Math.sin(a * 3) * 3.2; cam.push([x + Math.sin(a) * r, z + Math.cos(a) * r]); } for (let i = 0; i < 17; i++) { cam.push([x - 35 + i * 2.1, z + Math.sin(i * .4) * .6]); cam.push([x + 35 - i * 1.7, z + Math.sin(i * .5) * 1.5]); cam.push([x + Math.sin(i * .5) * 1.4, z - 35 + i * 2]); cam.push([x + 2 + Math.sin(i * .4) * 1.6, z + 35 - i * 1.6]); } for (const [a, b] of cam) chunk(a, b).cyl(a, y + .035, b, 2.1, .05, '#eadcc0', { seg: 12, sl: 1 });
+  const cam = []; for (let i = 0; i < 120; i++) { const a = i / 120 * 6.283, r = 24 + Math.sin(a * 3) * 3.2; cam.push([x + Math.sin(a) * r, z + Math.cos(a) * r]); } for (let i = 0; i < 17; i += .4) { cam.push([x - 35 + i * 2.1, z + Math.sin(i * .4) * .6]); cam.push([x + 35 - i * 1.7, z + Math.sin(i * .5) * 1.5]); cam.push([x + Math.sin(i * .5) * 1.4, z - 35 + i * 2]); cam.push([x + 2 + Math.sin(i * .4) * 1.6, z + 35 - i * 1.6]); } for (const [a, b] of cam) chunk(a, b).cyl(a, y + .035, b, 2.1, .05, '#eadcc0', { seg: 18, sl: 1 });
   // gradil verde com quatro portões
   for (const s of [-1, 1]) for (let k = -21; k <= 21; k++) { const d = k * 1.7; if (Math.abs(d) < 4.6) continue; for (const [a, b] of [[x + d, z + s * 36], [x + s * 36, z + d]]) { const g = chunk(a, b); g.box(a, y + 1, b, .12, 2, .12, '#2f6b4a'); g.cone(a, y + 2.12, b, .11, .26, '#ffcf4a', { seg: 4 }); } }
   for (const s of [-1, 1]) for (const q of [-1, 1]) { chunk(x + q * 20, z + s * 36).box(x + q * 20.4, y + 1.7, z + s * 36, 31, .1, .1, '#2f6b4a'); boxS(x + q * 20.4, z + s * 36, 31.4, .5, y, y + 2.2); chunk(x + s * 36, z + q * 20).box(x + s * 36, y + 1.7, z + q * 20.4, .1, .1, 31, '#2f6b4a'); boxS(x + s * 36, z + q * 20.4, .5, 31.4, y, y + 2.2); for (const [a, b] of [[x + q * 4.6, z + s * 36], [x + s * 36, z + q * 4.6]]) { const g = chunk(a, b); g.bot(a, y, b, 1, 3, 1, '#f1e6cf'); g.sph(a, y + 3.4, b, .45, .45, .45, '#ffe9a8', { seg: 8, fx: [4] }); cylS(a, b, .6, y, y + 3); } }
@@ -89,7 +86,7 @@ function campo() {
   for (const [a, b, r] of [[-20, 4.4, Math.PI], [-26, -4.4, 0], [-12, 5, Math.PI], [12, 8, 2], [14, -3, .4]]) { const g = chunk(x + a, z + b); g.at(x + a, y, z + b, r); g.box(0, .5, 0, 2.2, .12, .6, '#c98f58'); g.box(0, 1, -.3, 2.2, .5, .1, '#c98f58'); g.off(); }
   { const px = x + 27, pz = z + 2; carro = (() => { const g = new Geo(); g.cyl(0, .25, 0, 4, .4, '#ff7bb0', { seg: 18 }); g.cyl(0, 2.4, 0, .4, 4.2, '#ffd447'); g.cone(0, 5.2, 0, 4.7, 1.8, '#e8433f', { seg: 16, fx: [7, 8] }); g.tor(0, 4.35, 0, 4.5, .12, '#fff', { rx: 1.57, seg: 24, fx: [14, 80, 2, LUZ.cor] }); for (let i = 0; i < 6; i++) { const a = i * 1.047, cx = Math.sin(a) * 2.9, cz = Math.cos(a) * 2.9, c = ['#f5a04c', '#fffaf0', '#8fd3ea', '#ffb3d2', '#b7e6a0', '#c9b2f2'][i]; g.at(cx, 1.1 + (i % 2) * .3, cz, a + Math.PI / 2); g.cyl(0, 1, 0, .05, 4, '#fff', { seg: 5 }); g.sph(0, 0, 0, .34, .36, .75, c, { seg: 9 }); g.sph(0, .55, .65, .32, .3, .3, c, { seg: 9 }); for (const s of [-1, 1]) { g.cone(s * .18, .9, .65, .11, .24, c, { seg: 4 }); g.sph(s * .12, .6, .92, .05, .07, .03, '#17121f', { seg: 5 }); } g.box(0, .32, -.1, .4, .1, .5, '#e8433f'); g.off(); } return g.mesh(); })(); carro.position.set(px, y, pz); root.add(carro); cylS(px, pz, 4.1, y, y + .45); cylS(px, pz, 4.4, y + 4.3, y + 5.6, { bounce: 17 }); }
   for (let i = 0; i < 3; i++) { const px = x + 13 + i * 5.2, pz = z + 31.6, g = chunk(px, pz), c = ['#e8433f', '#2f8f5b', '#f0a31c'][i]; g.bot(px, y, pz, 3.6, 1, 1.6, '#c98f58'); g.box(px, y + 2.8, pz, 4.4, .14, 3, c, { fx: [7, 6], rx: .14 }); for (const [p, q] of [[-1.8, -1], [1.8, -1], [1.8, 1], [-1.8, 1]]) g.cyl(px + p, y + 1.4, pz + q, .06, 2.8, '#f7f0e0', { seg: 5 }); for (let k = 0; k < 6; k++) g.sph(px - 1.4 + k * .56, y + 1.2, pz, .22, .22, .22, pk(['#ff7bb0', '#ffd447', '#49c6e5', '#b06bea']), { seg: 6 }); boxS(px, pz, 3.6, 1.6, y, y + 1.1); boxS(px, pz, 4.4, 2.8, y + 2.5, y + 2.9, { bounce: 16 }); }
-  placa('FEIRA DE ARTE', x + 18.2, y + 3.5, z + 29.8, Math.PI, 5); for (let i = 0; i < 20; i++) moeda(cam[i * 3][0], cam[i * 3][1], PAV);
+  placa('FEIRA DE ARTE', x + 18.2, y + 3.5, z + 29.8, Math.PI, 5); for (let i = 0; i < 20; i++) moeda(cam[i * 6][0], cam[i * 6][1], PAV);
 }
 export const RAMPA = [];
 function mac() { // o disco branco no mirante, com espelho d'água e rampa vermelha
@@ -104,7 +101,7 @@ function parque() { // mirante e rampa de voo livre
   for (let i = 0, n = 0; i < 150 && n < 70; i++) { const px = 575 + R() * 185, pz = -200 + R() * 108, d = Math.hypot(px - x, pz - z); if (d < 13 || pz > -92 && px < 700) continue; n++; tree(px, pz, .9 + R() * .7); } for (let i = 0; i < 9; i++) moeda(x - 44 + i * 4, z + 44 - i * 4);
 }
 export function updateNiteroi(dt) {
-  if (!pl.fundo) U.uLuz.value = damp(U.uLuz.value, Math.hypot(pl.p.x - CAMPO.x, pl.p.z - CAMPO.z) < 46 ? 30 : 11, 2, dt); cancela.rotation.x = damp(cancela.rotation.x, trava.nit ? 0 : -1.45, 2, dt); if (pl.p.x < 440) return; const p = pl.p, d = Math.hypot(p.x - CAMPO.x, p.z - CAMPO.z);
+  if (!pl.fundo) U.uLuz.value = damp(U.uLuz.value, Math.hypot(pl.p.x - CAMPO.x, pl.p.z - CAMPO.z) < 46 ? 30 : 11, 2, dt); if (pl.p.x < 440) return; const p = pl.p, d = Math.hypot(p.x - CAMPO.x, p.z - CAMPO.z);
   if (d < 95) { carro.rotation.y += dt * .5; const lx = CAMPO.x - 12, lz = CAMPO.z + 15; for (let i = 0; i < 2; i++) if (Math.random() < dt * 40) { const a = rnd(6.28), v = rnd(.4, 1.6); spawn(SH.gota, lx, PAV + 1.8, lz, { vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: rnd(6, 9.5), g: 11, c: pick(['#d9f6ff', '#fff', '#8fe0ff']), s: .26, l: 1.5 }); } }
   if (G.mode === 'jogo' && pl.st === 'livre' && Math.hypot(p.x - carro.position.x, p.z - carro.position.z) < 5.6 && p.y < PAV + 1.5) offer('Carrossel', 'estrela', 1, gira);
 }

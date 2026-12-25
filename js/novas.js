@@ -1,19 +1,19 @@
 // Aventuras novas: pérolas, ovos de dino, jet-ski, frescobol, estrelas de Natal e ateliê do MAC.
-import { T, Geo, clamp, lerp, damp, rnd, pick } from './ink.js';
-import { H, PAV, CITY, waterAt } from './world.js';
+import { lerp, damp, rnd, pick } from './ink.js';
+import { H, PAV } from './world.js';
 import { G, store } from './state.js';
 import { M, near, gy, part, kill, setTarget, endMission } from './play.js';
 import { pl, mount, dismount, setPos, setFace } from './player.js';
-import { spawn, burst, pow, confetti, SH, CONF } from './fx.js';
+import { spawn, burst, pow, SH, CONF } from './fx.js';
 import { makeVeh } from './chars.js';
 import { vehs } from './life.js';
 import { addFish } from './cats.js';
 import { snd } from './audio.js';
 import { mesa, stopDrive } from './games.js';
 import { el, mk, $ } from './ui.js';
-import { CAMPO, MAC } from './niteroi.js';
+import { CAMPO } from './niteroi.js';
 import { OVOS, NINHO, ovo } from './ilha.js';
-import { mergulha, DOCA } from './mar.js';
+import { mergulha } from './mar.js';
 import { brindeCasa } from './casa.js';
 const sfx = G.sfx, md = (t, a, b) => t < a ? 'ouro' : t < b ? 'prata' : 'bronze';
 
@@ -23,14 +23,14 @@ M.perolas = n => {
   let t = 0, got = 0; const L = [];
   return { t: 'Caça às pérolas', busy: 1, say: 'Aqui embaixo tem dez ostras com pérolas! Mergulhe, use as setas para descer e subir, e pegue todas!', clock: 1, get left() { return t; }, max: PEROLAS.length, get n() { return got; }, text: 'Pegue as pérolas no fundo', start() {
     for (const [x, z] of PEROLAS) { const m = part(g => { g.half(0, .1, 0, .75, .28, .6, '#c9a8e0', { seg: 12 }); g.sph(0, .8, -.42, .72, .62, .16, '#e3ccf2', { seg: 12, rx: -.35 }); g.sph(0, .5, .05, .24, .24, .24, '#fffbe8', { seg: 10, fx: [13] }); }); m.position.set(x, H(x, z), z); m.rotation.y = rnd(6); G.world.add(m); L.push(m); } setPos(48, -1.2, 162, 0); mergulha(); snd.mood = 'acao'; }, upd(dt) {
-    t += dt; let b = null, bd = 1e9; for (let i = L.length - 1; i >= 0; i--) { const m = L[i], d = m.position.distanceTo(pl.p); if (d < 2.1) { sfx.pega(); addFish(1); got++; pow('PÉROLA!', m.position, { s: 34 }); burst(SH.gota, m.position, 8, { c: '#fff', g: -1, up: 3 }); kill(m); L.splice(i, 1); } else if (d < bd) { bd = d; b = m; } } if (b) setTarget(b.position.x, b.position.y, b.position.z); if (got >= PEROLAS.length) endMission(`Dez pérolas em ${Math.round(t)} segundos! ${t < 75 ? 'Você é uma sereia?' : 'Que fôlego!'}`, 40, md(t, 75, 120)); }, clean() { L.forEach(kill); stopDrive(); setPos(45, 1.6, 151, -1.57); } };
+    t += dt; let b = null, bd = 1e9; for (let i = L.length - 1; i >= 0; i--) { const m = L[i], d = m.position.distanceTo(pl.p); if (d < 2.1) { sfx.pega(); addFish(1); got++; pow('PÉROLA!', m.position, { s: 34 }); burst(SH.gota, m.position, 8, { c: '#fff', g: -1, up: 3 }); kill(m); L.splice(i, 1); } else if (d < bd) { bd = d; b = m; } } if (b) setTarget(b.position.x, b.position.y, b.position.z); if (got >= PEROLAS.length) endMission(`Dez pérolas em ${Math.round(t)} segundos! ${t < 75 ? 'Você tem guelras?' : 'Que fôlego!'}`, 40, md(t, 75, 120)); }, clean() { L.forEach(kill); stopDrive(); setPos(45, 1.6, 151, -1.57); } };
 };
 // ---------- ovos de dinossauro ----------
 M.ovos = n => {
   let i = 0, tem = null, t = 0; const L = [], C = ['#ffb3d2', '#8fd3ea', '#ffd447', '#b7e6a0', '#c9b2f2', '#ff9d6a'];
   return { t: 'Ovos fujões', say: 'O vulcão soltou um arroto e os seis ovos rolaram do ninho! Traga um de cada vez, com cuidado, até a mamãe.', clock: 1, get left() { return t; }, max: 6, get n() { return i; }, get text() { return tem ? 'Leve o ovo para o ninho' : 'Ache o ovo fujão'; }, start() { OVOS.forEach(([x, z], k) => { const m = ovo(C[k]); m.position.set(x, gy(x, z), z); G.world.add(m); L.push(m); }); snd.mood = 'acao'; }, upd(dt) {
     t += dt; if (tem) { setTarget(NINHO.x, H(NINHO.x, NINHO.z), NINHO.z, '#6fd66b'); tem.rotation.z = Math.sin(G.t * 9) * .2; if (near(NINHO.x, NINHO.z) < 3.6) { const a = i * 1.05; G.world.add(tem); tem.position.set(NINHO.x + Math.sin(a) * 1.3, H(NINHO.x, NINHO.z) + .3, NINHO.z + Math.cos(a) * 1.3); tem.rotation.set(0, 0, 0); tem.feito = 1; tem = null; i++; sfx.pega(); addFish(3); pow('NO NINHO!', pl.p); if (i > 5) endMission(`Todos no ninho em ${Math.round(t)} segundos! A mamãe dino mandou um beijo babado.`, 50, md(t, 100, 160)); } return; }
-    let b = null, bd = 1e9; for (const m of L) if (!m.feito) { const d = near(m.position.x, m.position.z); m.rotation.z = Math.sin(G.t * 5 + m.position.x) * .15; if (d < bd) { bd = d; b = m; } } if (!b) return; setTarget(b.position.x, b.position.y, b.position.z); if (bd < 1.7) { if (pl.veh) dismount(0); tem = b; G.hero.head.add(b); b.position.set(0, .62, 0); b.scale.setScalar(.8); sfx.miau(1.9, .12); pow('CREC?', pl.p, { s: 34 }); } }, clean() { L.forEach(kill); if (i > 5) brindeCasa('ovo'); } };
+    let b = null, bd = 1e9; for (const m of L) if (!m.feito) { const d = near(m.position.x, m.position.z); m.rotation.z = Math.sin(G.t * 5 + m.position.x) * .15; if (d < bd) { bd = d; b = m; } } if (!b) return; setTarget(b.position.x, b.position.y, b.position.z); if (bd < 1.7) { if (pl.veh) dismount(0); tem = b; G.hero.head.add(b); b.position.set(0, G.hero.topo - .04, 0); b.scale.setScalar(.8); sfx.miau(1.9, .12); pow('CREC?', pl.p, { s: 34 }); } }, clean() { L.forEach(kill); if (i > 5) brindeCasa('ovo'); } };
 };
 // ---------- jet-ski ----------
 const PISTA_J = [[455, 40], [442, 2], [424, -26], [398, -6], [382, 36], [396, 78], [422, 106], [446, 88], [456, 60], [430, 46], [404, 52], [434, 78], [458, 100], [462, 62]];
@@ -58,7 +58,7 @@ M.natal = n => {
 };
 // ---------- ateliê do MAC ----------
 const CORES = ['#17121f', '#e8433f', '#ff8a3c', '#ffd447', '#43b86a', '#49c6e5', '#2d5fc4', '#b06bea', '#ff7bb0', '#8a5a3a', '#ffffff'];
-let pintaArte; M.arte = n => { pintaArte = pintaArte || mesa('arte', 'Bem-vinda ao museu! Aqui toda criança é artista. Faça um desenho e ele vira quadro na sua casa!', (c, acaba, info) => {
+let pintaArte; M.arte = n => { pintaArte = pintaArte || mesa('arte', 'Este museu também é seu! Aqui toda criança é artista. Faça um desenho e ele vira quadro na sua casa!', (c, acaba, info) => {
   info('Desenhe com o dedo. Quando gostar, pendure no museu!'); const cv = el('canvas', 'tela2'); cv.width = 640; cv.height = 480; const x = cv.getContext('2d'); x.fillStyle = '#fffdf6'; x.fillRect(0, 0, 640, 480); x.lineCap = x.lineJoin = 'round'; let cor = CORES[1], esp = 18, carim = '', on = 0, ux, uy, n = 0; const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 640, (e.clientY - r.top) / r.height * 480]; };
   const carimba = (X, Y) => { x.save(); x.translate(X, Y); x.fillStyle = cor; x.strokeStyle = '#17121f'; x.lineWidth = 5; x.beginPath(); if (carim === 'estrela') for (let i = 0; i < 10; i++) { const r = i % 2 ? 20 : 48, a = i * .628 - 1.571; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } else if (carim === 'coracao') { x.moveTo(0, 38); x.bezierCurveTo(-70, -8, -34, -58, 0, -22); x.bezierCurveTo(34, -58, 70, -8, 0, 38); } else { x.moveTo(-40, -6); x.lineTo(-38, -52); x.lineTo(-14, -34); x.lineTo(14, -34); x.lineTo(38, -52); x.lineTo(40, -6); x.bezierCurveTo(44, 46, -44, 46, -40, -6); } x.closePath(); x.fill(); x.stroke(); if (carim === 'pata') { x.fillStyle = '#17121f'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 16, -4, 5, 8, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(s * 14, 14); x.lineTo(s * 44, 8); x.stroke(); } x.beginPath(); x.arc(0, 12, 5, 0, 7); x.fill(); } x.restore(); n += 20; sfx.peixe(); };
   cv.addEventListener('pointerdown', e => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (q) { } [ux, uy] = pos(e); if (carim) { carimba(ux, uy); return; } on = 1; x.fillStyle = cor; x.beginPath(); x.arc(ux, uy, esp / 2, 0, 7); x.fill(); n++; }); cv.addEventListener('pointermove', e => { if (!on) return; const [a, b] = pos(e); x.strokeStyle = cor; x.lineWidth = esp; x.beginPath(); x.moveTo(ux, uy); x.lineTo(a, b); x.stroke(); ux = a; uy = b; n++; }); const sobe = () => { on = 0; }; cv.addEventListener('pointerup', sobe); cv.addEventListener('pointercancel', sobe);

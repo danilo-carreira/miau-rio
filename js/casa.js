@@ -1,18 +1,18 @@
 // A casa por dentro: gatinhos para cuidar, móveis e brinquedos comprados com peixinhos.
-import { T, U, Geo, inkMats, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
-import { H, CASA, CITY, SPOT, PAV, boxS, cylS, push, ground, root, nomeCasa } from './world.js';
-import { makeCat, LOOK } from './chars.js';
+import { T, Geo, clamp, angDiff, rnd, pick } from './ink.js';
+import { CASA, CITY, SPOT, PAV, boxS, cylS, push, root, nomeCasa } from './world.js';
+import { makeCat, heroi } from './chars.js';
 import { G, store } from './state.js';
-import { CATS, catById } from './content.js';
+import { catById } from './content.js';
 import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
-import { pl, setPos, setFace, dismount } from './player.js';
+import { pl, setPos } from './player.js';
 import { offer } from './life.js';
 import { addFish, dropHome, visual } from './cats.js';
 import { evStop } from './play.js';
 import { catPic } from './snap.js';
 import { sky } from './sky.js';
 import { snd, tocar } from './audio.js';
-import { open as folha, el, mk, ic, $ } from './ui.js';
+import { open as folha, el, mk, ic } from './ui.js';
 const X = CASA.x, Z = CASA.z, Y = CITY, LX = 11.4, Z0 = -6.6, Z1 = 7.2; // meia largura e fundo/frente úteis
 export const casa = { on: 0 };
 const fofo = (g, x, y, z, w, h, d, c) => { g.box(x, y, z, w, h, d, c); g.sph(x - w / 2, y, z, h / 2, h / 2, d / 2, c, { seg: 9 }); g.sph(x + w / 2, y, z, h / 2, h / 2, d / 2, c, { seg: 9 }); };
@@ -84,7 +84,7 @@ G.ui.cuidar = id => {
     const ab = el('div', 'abas'); ['Cuidar', 'Chapéu', 'Asas'].forEach((l, k) => ab.append(mk('button', aba === k ? 'on' : '', l, () => { aba = k; pinta(); }))); const fora = G.follow.some(q => q.def === c); ab.append(mk('button', '', fora ? 'Está com você' : 'Passear', () => { if (fora) return; passeia(id); fecha(); })); w.append(ab); const pe = el('p', 'sub'); pe.innerHTML = ic('peixe'); pe.append(` ${G.save.fish} · ${quer(a)[0]}`); w.append(pe); };
   if (!ids.length) { G.ui.toast('Ache um gatinho para cuidar dele aqui!', 'pata'); return; } G.mostra = mostraGato; const fecha = folha('lateral cuidar', [w], { onClose: () => { foco = null; G.mostra = null; G.ui.refresh(); } }); pinta();
 };
-function mostraGato(dt, cam) { anima(dt); if (!foco) return; const p = foco.m.position, pt = innerHeight > innerWidth, a = .35; cam.position.lerp(V.set(p.x + Math.sin(a) * 3.2 + (pt ? 0 : -1.5), p.y + 1.5, p.z + Math.cos(a) * (pt ? 4.6 : 3.4)), 1 - Math.exp(-6 * dt)); cam.lookAt(p.x - (pt ? 0 : 1.5), p.y + (pt ? -.75 : .5), p.z); foco.yaw += angDiff(foco.yaw, a) * Math.min(1, dt * 5); }
+function mostraGato(dt, cam) { anima(dt); if (!foco) return; const p = foco.m.position, pt = innerHeight > innerWidth, a = .35; cam.position.lerp(V.set(p.x + Math.sin(a) * 2.7 + (pt ? 0 : -1.5), p.y + 1.25, p.z + Math.cos(a) * (pt ? 3.9 : 3)), 1 - Math.exp(-6 * dt)); cam.lookAt(p.x - (pt ? 0 : 1.5), p.y + (pt ? -.65 : .4), p.z); foco.yaw += angDiff(foco.yaw, a) * Math.min(1, dt * 5); }
 const V = new T.Vector3();
 function passeia(id) { const c = catById[id], k = gatos.find(q => q.id === id); if (!k) return; if (G.follow.length > 5) { const o = G.follow.shift(); o.m.free(); } gatos.splice(gatos.indexOf(k), 1); G.follow.push({ m: k.m, def: c, ph: 0, sp: 0, pas: 1 }); G.ui.toast(`${c.n} vai passear com você!`, 'pata'); G.sfx.miau(1.3); G.marca('dif', 'passear'); }
 G.ui.gatos = () => { const g = el('div', 'album'), ids = [...G.save.cats].sort((a, b) => { const s = q => { const v = pet(q); return Math.min(v.f, v.a, v.b); }; return s(a) - s(b); }); let f; ids.forEach((id, i) => { const c = catById[id], a = pet(id), q = quer(a), b = mk('button', 'fig tem', '', () => { f(); G.ui.cuidar(id); }); const im = el('img'); im.alt = ''; b.append(im, el('span', '', c.n)); const e = el('i', 'quer' + (q[0] === 'Feliz' ? ' bem' : '')); e.innerHTML = ic(q[1]); b.append(e); g.append(b); setTimeout(() => { if (b.isConnected) try { im.src = catPic({ id: id + (a.h || '') + (a.w || ''), c: visual(id) }); } catch (x) { } }, 20 + i * 24); });
@@ -98,9 +98,13 @@ G.ui.decorar = () => { const w = el('div', 'loja'); const pinta = () => { w.inne
 // ---------- entrar, sair e viver lá dentro ----------
 export function entraCasa() {
   if (casa.on) return; if (G.mission) { G.ui.toast('Termine a aventura antes de ir para casa!', 'balao'); return; } const p = pl.p, V_ = pl.st === 'livre' && !pl.veh && p.x > -400 ? [p.x, p.y + .2, p.z, pl.yaw] : null;
-  G.ui.pageTurn(() => { evStop(); G.home(); volta = V_; if (G.follow.length) dropHome(); G.home(); casa.on = 1; sky.casa = 1; document.body.classList.add('emcasa'); montaSala(); poeMoveis(); setPos(X + 7.4, Y + .05, Z + 2.6, -Math.PI / 2 + .5); pl.on = true; G.cam.over = (dt, c) => camera(dt, c); camT = 0; povoa(); snd.mood = 'casa'; G.marca('dif', 'casa'); if (!G.save.marcas.dica2) { G.marca('dica2', 1); setTimeout(() => G.ui.caption(G.save.cats.length ? 'Lar, doce miau! Chegue perto de um gatinho para cuidar dele.' : 'Lar, doce miau! Os gatinhos que você achar vêm morar aqui.'), 900); } });
+  G.ui.pageTurn(() => { evStop(); G.hint = null; G.home(); volta = V_; if (G.follow.length) dropHome(); G.home(); casa.on = 1; sky.casa = 1; document.body.classList.add('emcasa'); montaSala(); poeMoveis(); setPos(X + 7.4, Y + .05, Z + 2.6, -Math.PI / 2 + .5); pl.on = true; G.cam.over = (dt, c) => camera(dt, c); camT = 0; povoa(); snd.mood = 'casa'; G.marca('dif', 'casa'); if (!G.save.marcas.dica2) { G.marca('dica2', 1); setTimeout(() => G.ui.caption(G.save.cats.length ? 'Lar, doce miau! Chegue perto de um gatinho para cuidar dele.' : 'Lar, doce miau! Os gatinhos que você achar vêm morar aqui.'), 900); } });
 }
-export function saiCasa() { G.ui.pageTurn(() => { casa.on = 0; sky.casa = 0; document.body.classList.remove('emcasa'); G.cam.over = null; for (const k of gatos) k.m.free(); gatos.length = 0; G.home(); if (volta) setPos(...volta); else setPos(SPOT.casa.x, PAV + .1, 5, 0); snd.mood = 'dia'; G.pose = null; festaT = 0; }); }
+// guarda a casa; também roda quando se sai por um atalho (praça, mural de brincadeiras)
+export function fechaCasa() { if (!casa.on) return; casa.on = 0; sky.casa = 0; document.body.classList.remove('emcasa'); G.cam.over = null; for (const k of gatos) k.m.free(); gatos.length = 0; snd.mood = 'dia'; G.pose = null; festaT = 0; }
+export function saiCasa() { G.ui.pageTurn(() => { G.home(); if (volta) setPos(...volta); else setPos(SPOT.casa.x, PAV + .1, 5, 0); }); }
+// miado dentro de casa: a turma vem correndo
+export function chamaCasa() { G.sfx.miau(1.25, .26); speak(heroi().chama, () => pl.p, { dy: 1.7, l: 1.1, who: 'eu' }); gatos.forEach((k, i) => { const a = i * 2.4, r = 1.1 + Math.sqrt(i) * .45; k.st = 'corre'; k.t = 5; k.gx = clamp(pl.p.x + Math.sin(a) * r, X - LX, X + LX); k.gz = clamp(pl.p.z + Math.cos(a) * r, Z + Z0, Z + Z1); }); if (gatos[0]) setTimeout(() => G.sfx.miau(1.6, .16), 500); }
 let camT = 0; function camera(dt, c) { const pt = innerHeight > innerWidth, p = pl.p; G.cam.yaw = 0; V.set(X + (p.x - X) * (pt ? .92 : .72), Y + (pt ? 6.4 : 5.2), Z + (pt ? 9.4 : 8.8) + (p.z - Z) * .72); if (camT) c.position.lerp(V, 1 - Math.exp(-5 * dt)); else c.position.copy(V); camT = 1; c.lookAt(c.position.x + (p.x - c.position.x) * .5, Y + (pt ? .9 : 1.1), Z + (p.z - Z) * .72 - 1.6); const f = pt ? 62 : 52; if (Math.abs(c.fov - f) > .1) { c.fov = f; c.updateProjectionMatrix(); } }
 function povoa() { const ids = G.save.cats.filter(id => catById[id] && !G.follow.some(k => k.def.id === id)); ids.forEach((id, i) => { const m = makeCat(visual(id), 1.05); m.mesh.castShadow = ids.length < 17; let x = 0, z = 0; for (let t = 0; t < 20; t++) { x = X + rnd(-LX + 1, LX - 1); z = Z + rnd(Z0 + 1, Z1 - 1); if (!push({ x, z }, .5, Y)) break; } root.add(m); gatos.push({ id, m, x, z, y: Y, yaw: rnd(6), t: rnd(4), st: pick(['anda', 'para', 'dorme']), ph: rnd(9), pul: 0, come: 0 }); }); }
 function anima(dt) {
