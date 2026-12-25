@@ -43,9 +43,9 @@ function facePatch(cilios, r = .386) {
 // ---------- quem brinca ----------
 // personagens inventados; pele, cabelo (2 tons), sapato, bermuda e o estilo com que cada um começa
 export const HEROIS = {
-  menina: { n: 'Gatinha', pele: ['#f7c9a4', '#eeb58e'], cab: ['#35232c', '#4f343e'], pe: '#ff6f9f', cilios: 1, look: { orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, chama: 'Miau?', conta: 'uma heroína de orelhinhas', capa: 'A HEROÍNA DE ORELHINHAS!' },
-  cantor: { n: 'Cantor', pele: ['#cd9468', '#b87f55'], cab: ['#1f171a', '#3a2b2d'], pe: '#2f6fe0', baixo: '#efe3c6', look: { orelha: 'nada', casaco: 'listras', mochila: 'som' }, chama: 'Lá, lá, miaaau!', conta: 'um cantor de voz forte', capa: 'O CANTOR DOS GATINHOS!' },
-  explorador: { n: 'Explorador', pele: ['#f3c199', '#e3a97f'], cab: ['#4a3126', '#6b4a39'], pe: '#5cb84f', baixo: '#a9b86a', k: .92, look: { orelha: 'nada', casaco: 'regata', mochila: 'sapo' }, chama: 'Psiu, gatinho!', conta: 'um pequeno explorador', capa: 'O EXPLORADOR DA CIDADE!' },
+  menina: { n: 'Menina 1', pele: ['#f7c9a4', '#eeb58e'], cab: ['#35232c', '#4f343e'], pe: '#ff6f9f', cilios: 1, look: { orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, chama: 'Miau?', conta: 'uma heroína de orelhinhas', capa: 'A HEROÍNA DE ORELHINHAS!' },
+  cantor: { n: 'Menino 2', pele: ['#cd9468', '#b87f55'], cab: ['#1f171a', '#3a2b2d'], pe: '#2f6fe0', baixo: '#efe3c6', look: { orelha: 'nada', casaco: 'listras', mochila: 'som' }, chama: 'Lá, lá, miaaau!', conta: 'um menino muito esperto', capa: 'O HERÓI DOS GATINHOS!' },
+  explorador: { n: 'Menino 3', pele: ['#f3c199', '#e3a97f'], cab: ['#cb984f', '#dfb469'], pe: '#5cb84f', baixo: '#a9b86a', k: .92, look: { orelha: 'nada', casaco: 'regata', mochila: 'sapo' }, chama: 'Psiu, gatinho!', conta: 'um menino muito corajoso', capa: 'O HERÓI DOS GATINHOS!' },
 };
 export const heroi = () => HEROIS[G.save.look.h] || HEROIS.menina;
 // troca quem brinca e devolve o estilo que cada um estava usando
