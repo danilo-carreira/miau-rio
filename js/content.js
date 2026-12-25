@@ -1,0 +1,95 @@
+// Os 30 gatinhos, os personagens e as falas.
+import { SPOT } from './world.js';
+import { G } from './state.js';
+import { SKINS } from './chars.js';
+// b: comportamento · se: quando aparece · roof: telhado mais perto
+export const CATS = [
+  { id: 'pacoca', n: 'Paçoca', at: [21, 9], b: 'dorme', c: { b: '#f0a860', p: 'tigrado', q: '#cf7a30', w: '#ffe9c9', sono: 1 }, q: 'Só mais cinco minutinhos...', d: 'Dorme na Praça dos Miados.' },
+  { id: 'gravatinha', n: 'Gravatinha', at: [9, -39], b: 'foge', c: { b: '#33303f', w: '#fff', e: '#9bea7a', h: 'laco' }, q: 'Sou chique até correndo.', d: 'Corre pela Feirinha.' },
+  { id: 'queijo', n: 'Pão de Queijo', at: [25, -47], b: 'passeia', c: { b: '#ffd98c', w: '#fff3d0' }, q: 'Quentinho e fofinho.', d: 'Fica farejando a Feirinha.' },
+  { id: 'brigadeiro', n: 'Brigadeiro', at: [66, 10], b: 'caixa', c: { b: '#6b3f2b', w: '#a9714d', e: '#ffe25c' }, q: 'Ninguém me acha nessa caixa!', d: 'Escondido numa caixa no Galpão do Picolé.' },
+  { id: 'acai', n: 'Açaí', at: [-25, 99], b: 'passeia', c: { b: '#5b3480', w: '#b79be0', e: '#fff' }, q: 'Com granola, por favor.', d: 'Mora perto do quiosque da praia.' },
+  { id: 'farofa', n: 'Farofa', at: [84, 109], b: 'cava', c: { b: '#e8c27c', p: 'manchas', q: '#b98242', w: '#fff3dc' }, q: 'Areia? Que areia?', d: 'Cava buracos na areia da praia.' },
+  { id: 'pipoca', n: 'Pipoca', at: [-58, 88], b: 'pula', c: { b: '#fffaf0', p: 'manchas', q: '#ffd75e' }, q: 'Ploc! Ploc! Ploc!', d: 'Não para de pular no calçadão.' },
+  { id: 'golaco', n: 'Golaço', at: [-62, 109], b: 'corre', c: { b: '#7bcf6a', w: '#ffe25c', h: 'bone' }, q: 'É gooool de bigode!', d: 'Corre no campinho de areia.' },
+  { id: 'batuque', n: 'Batuque', at: [2, -79], b: 'danca', c: { b: '#33303f', w: '#fff', h: 'panama' }, q: 'No compasso do miado.', d: 'Dança embaixo dos Arcos.' },
+  { id: 'bossa', n: 'Bossa', at: [30, 117], b: 'para', se: { h: [16.2, 19.4] }, quando: 'no pôr do sol', c: { b: '#8fa4d8', w: '#e3eaff', h: 'oculos' }, q: 'Que tarde mais azul...', d: 'Vê o pôr do sol na praia.' },
+  { id: 'parafina', n: 'Parafina', at: [72, 137], b: 'surfa', c: { b: '#f5a04c', p: 'tigrado', q: '#fff3dc', w: '#fff' }, q: 'Altas ondas, humana!', d: 'Surfa no mar, perto do píer.' },
+  { id: 'sardinha', n: 'Capitão Sardinha', at: [-64, 174], b: 'passeia', c: { b: '#a8afbf', p: 'tigrado', q: '#7b8296', w: '#fff', h: 'pirata' }, q: 'O tesouro é meu. E a sardinha também!', d: 'Manda na Ilha do Tesouro. Dá para ir nadando!' },
+  { id: 'buuu', n: 'Buuu', at: [-100, -104], b: 'passeia', se: { noite: 1 }, quando: 'à noite', c: { b: '#dffcff', ghost: 1, w: '#fff' }, q: 'Buuu! Assustei?', d: 'Fantasminha da Floresta. Só à noite.' },
+  { id: 'trovao', n: 'Trovão', at: [36, -30], b: 'foge', se: { wx: ['temporal'] }, quando: 'no temporal', c: { b: '#3b3f63', p: 'tigrado', q: '#ffe600', e: '#ffe600', h: 'raio' }, q: 'CABRUM! Fui eu.', d: 'Aparece na Cidade quando cai temporal.' },
+  { id: 'arcoiris', n: 'Arco-Íris', at: [-88, 104], b: 'danca', se: { wx: ['arco'] }, quando: 'depois da chuva', c: { b: '#fffaf0', p: 'arco' }, q: 'Depois da chuva, eu!', d: 'Surge na praia junto com o arco-íris.' },
+  { id: 'lua', n: 'Lua', roof: [-69, 41], b: 'para', se: { noite: 1 }, quando: 'à noite', c: { b: '#2b2a55', p: 'estrelas', q: '#ffe98a', w: '#8f90d8', e: '#ffe98a', h: 'lua' }, q: 'Miaaaau para a lua.', d: 'Canta num telhado à noite.' },
+  { id: 'astro', n: 'Astromiau', at: [15, 12], b: 'para', ev: 1, quando: 'com o disco voador', c: { b: '#a5f0d0', w: '#e8fff6', h: 'astro' }, q: 'Bip bip miau.', d: 'Só chega de disco voador!' },
+  { id: 'sombra', n: 'Sombra', roof: [57, 41], b: 'foge', se: { noite: 1 }, quando: 'à noite', c: { b: '#2a2836', e: '#fff', h: 'ninja' }, q: 'Você não me viu.', d: 'Ninja dos telhados. Só à noite.' },
+  { id: 'capi', n: 'Dona Capi', at: [-100, 14], b: 'capi', c: { b: '#c98e56', w: '#ffe9c9', h: 'flor' }, q: 'Meu carro é uma capivara.', d: 'Passeia de capivara na Lagoa.' },
+  { id: 'cipo', n: 'Cipó', at: [-105.6, -109.6], y: 4.2, b: 'para', c: { b: '#8fcf5e', p: 'tigrado', q: '#4f9a3a', w: '#e6ffc9', h: 'flor' }, q: 'Oooô oooô... miau!', d: 'Mora na casa da árvore. O cogumelo ajuda a subir!' },
+  { id: 'cume', n: 'Cume', at: [186, 87], b: 'para', c: { b: '#fffaf0', p: 'orelhas', q: '#f29a48', h: 'mochila' }, q: 'Olha essa vista!', d: 'No alto do Pão de Açúcar. Vá de bondinho!' },
+  { id: 'abraco', n: 'Abraço', at: [-5, -154], b: 'passeia', c: { b: '#ffd9e6', w: '#fff', h: 'laco' }, q: 'Cabe todo mundo no abraço.', d: 'Aos pés do Gatão. Vá de trenzinho!' },
+  { id: 'rabiola', n: 'Rabiola', at: [150, -121], b: 'corre', c: { b: '#5aa9ee', p: 'manchas', q: '#ffd447', q2: '#ff7a5c' }, q: 'Vento bom, vento forte!', d: 'Na quadra do Morro Colorido.' },
+  { id: 'trilho', n: 'Trilho', at: [0, 0], b: 'bonde', c: { b: '#ffcb2e', p: 'tigrado', q: '#2d5fc4', w: '#fff' }, q: 'Próxima parada: carinho!', d: 'Viaja no bonde dos Arcos. Embarque com ele!' },
+  { id: 'picole', n: 'Picolé', at: [66, 5], b: 'passeia', se: { h: [10, 16], wx: ['sol', 'arco', 'vento'] }, quando: 'no calor do meio-dia', c: { b: '#aee9ff', w: '#fff', h: 'picole' }, q: 'Geladinho por fora e por dentro.', d: 'Aparece no Galpão quando faz calor.' },
+  { id: 'nuvem', n: 'Nuvem', at: [-106, -8], b: 'para', se: { wx: ['neblina'] }, quando: 'na neblina', c: { b: '#e8edf7', w: '#fff', ghost: 1 }, q: 'Fofa, fofa, fofa.', d: 'Só aparece na Lagoa em dia de neblina.' },
+  { id: 'coxinha', n: 'Coxinha', roof: [-27, 41], b: 'para', c: { b: '#f2b25c', w: '#fff', h: 'chef' }, q: 'O segredo é o catupimiau.', d: 'Cozinha num telhado da Cidade. Pule nos toldos!' },
+  { id: 'batidao', n: 'Batidão', at: [112, -92], b: 'danca', c: { b: '#ff7bb0', p: 'manchas', q: '#33303f', w: '#fff', h: 'fone' }, q: 'Solta o som, DJ!', d: 'Faz festa no pé do Morro Colorido.' },
+  { id: 'novelo', n: 'Novelo', at: [-184, 57], b: 'dorme', c: { b: '#fff', w: '#f6efe6', h: 'gorro', sono: 1 }, q: 'No meu tempo, o morro era maior.', d: 'Vovô que cochila na Pedra da Asa.' },
+  { id: 'majestade', n: 'Majestade', at: [-14, -152], b: 'para', min: 20, quando: 'com 20 gatinhos no álbum', c: { b: '#ffe39a', w: '#fff', h: 'coroa', e: '#b8f2ff' }, q: 'Pode me abraçar. Eu permito.', d: 'Só recebe quem tem 20 gatinhos no álbum.' },
+];
+// Niterói: só depois dos 30 do Rio
+CATS.push(...[
+  { id: 'brisa', n: 'Brisa', at: [497, 26], b: 'passeia', c: { b: '#cfe9f5', p: 'manchas', q: '#ffffff', e: '#49c6e5', h: 'oculos' }, q: 'Icaraí ao vento, bigode ao relento.', d: 'Passeia na Praia de Icaraí.' },
+  { id: 'vanmiau', n: 'Van Miau', at: [507, -102], b: 'para', c: { b: '#f0a860', p: 'tigrado', q: '#cf7a30', w: '#fff', h: 'panama' }, q: 'Pintei um céu de bigodes.', d: 'Admira o MAC lá no mirante.' },
+  { id: 'rabanada', n: 'Rabanada', at: [612, 20], b: 'dorme', c: { b: '#c9803f', p: 'tigrado', q: '#8a4f22', w: '#ffe9c9', h: 'chef', sono: 1 }, q: 'Com açúcar e canela, por favor.', d: 'Cochila na porta da Confeitaria da Mamãe Noel.' },
+  { id: 'pisca', n: 'Pisca-Pisca', at: [597, 40], b: 'danca', c: { b: '#2f7f4a', p: 'estrelas', q: '#ffe25c', w: '#fff', h: 'noel' }, q: 'Acende, apaga, acende, apaga!', d: 'Dança no túnel de luzes do Campo.' },
+  { id: 'panetone', n: 'Panetone', at: [604, 24], b: 'foge', c: { b: '#e8b56a', p: 'manchas', q: '#b0502e', w: '#fff6e2', h: 'laco' }, q: 'Sem uva-passa, tá?', d: 'Corre em volta da Casa do Papai Noel.' },
+  { id: 'maestro', n: 'Maestro', at: [620, 41], b: 'danca', c: { b: '#33303f', w: '#fff', e: '#9bea7a', h: 'laco' }, q: 'Um, dois, três e... miau!', d: 'Rege a banda no coreto.' },
+  { id: 'tulipa', n: 'Tulipa', at: [640, 26], b: 'passeia', c: { b: '#ffc2dc', w: '#fff', h: 'flor' }, q: 'Cheirinho de jardim aceso.', d: 'Passeia entre as tulipas luminosas.' },
+  { id: 'marola', n: 'Marola', at: [444, 66], b: 'surfa', c: { b: '#8fd3ea', p: 'tigrado', q: '#3f8fd6', w: '#fff' }, q: 'Bigode salgado, vida boa!', d: 'Surfa na baía, em frente a Icaraí.' },
+  { id: 'ventoleve', n: 'Vento Leve', at: [712, -132], b: 'para', c: { b: '#f4f6ff', p: 'orelhas', q: '#8f7bea', h: 'mochila' }, q: 'Daqui dá para ver o Rio todinho!', d: 'No alto do Parque da Cidade.' },
+  { id: 'barqueta', n: 'Comandante Barca', at: [470, -42], b: 'para', c: { b: '#a8afbf', p: 'tigrado', q: '#6f7690', w: '#fff', h: 'bone' }, q: 'Embarque imediato, humana!', d: 'Espera a barca na estação de Niterói.' },
+].map(c => ({ ...c, nit: 1 })));
+export const rioN = () => G.save.cats.filter(id => catById[id] && !catById[id].nit).length, totalG = () => G.save.nit ? CATS.length : 30;
+export const catById = Object.fromEntries(CATS.map(c => [c.id, c]));
+export const STREET = ['Bolota', 'Fubá', 'Tico', 'Mingau de Milho', 'Pitanga', 'Jujuba', 'Caju', 'Fifi', 'Nino', 'Cocada', 'Tapioca', 'Pingo', 'Amora', 'Farelo', 'Rapadura', 'Dengo', 'Mel', 'Quindim', 'Biju', 'Goiaba'];
+export const NPCS = [
+  { id: 'jurema', n: 'Dona Jurema', at: [6, 6], ry: .6, q: ['gato', 'gato', 'pistas'], o: { s: SKINS[2], h: '#d9d6e0', hs: 'coque', c: '#8f7bea', dress: 1, p: '#fff', bolsa: 1 } },
+  { id: 'nono', n: 'Seu Nonô', at: [25.6, 88], ry: 2.6, q: ['entrega', 'entrega', 'praia'], o: { s: SKINS[4], h: '#1b1822', hs: 'careca', c: '#fff6e2', p: '#2f8f5b', x: 'palha', stripe: 1, bigode: 1 } },
+  { id: 'taina', n: 'Tainá', at: [38, 112], ry: 2.8, q: ['praia', 'conchas'], o: { s: SKINS[2], h: '#2a1b22', hs: 'longo', c: '#49c6e5', p: '#ff6f9f', short: 1, prancha: '#ffd447' } },
+  { id: 'beto', n: 'Beto Pipa', at: [146, -120], ry: 2, q: ['pipa'], o: { s: SKINS[3], h: '#1b1822', hs: 'curto', c: '#e8433f', p: '#3f6fb5', short: 1, x: 'bone', xc: '#ffd447' } },
+  { id: 'cuica', n: 'Mestra Cuíca', at: [-10, -78], ry: .4, q: ['danca'], o: { s: SKINS[4], h: '#1b1822', hs: 'black', c: '#ffb327', p: '#fff', dress: 1, x: 'flor' } },
+  { id: 'kiko', n: 'Kiko', at: [-58, 116], ry: 2.6, q: ['penalti'], o: { s: SKINS[1], h: '#c98b3c', hs: 'curto', c: '#3fbf6f', p: '#fff', short: 1 } },
+  { id: 'iris', n: 'Professora Íris', at: [-92, -70], ry: 1, q: ['foto'], o: { s: SKINS[3], h: '#4a2f22', hs: 'tranca', c: '#fff', p: '#b98242', slv: 1, x: 'flor', xc: '#ffd447' } },
+  { id: 'gigi', n: 'Gigi Rodinha', at: [50, 84], ry: 2.9, q: ['corrida'], o: { s: SKINS[5], h: '#a34a2c', hs: 'rabo', c: '#b06bea', p: '#33303f', short: 1, x: 'oculos' } },
+];
+// donos das brincadeiras (j: 1)
+NPCS.push(
+  { id: 'caju', j: 1, n: 'Caju', at: [54, 114], ry: 2.9, q: ['surfe'], o: { s: SKINS[2], h: '#e0a24a', hs: 'longo', c: '#ff7bb0', p: '#2d7fc4', short: 1, prancha: '#49c6e5' } },
+  { id: 'leo', j: 1, n: 'Comandante Léo', at: [157, -36], ry: 1.57, q: ['argolas', 'presentes'], o: { s: SKINS[1], h: '#4a2f22', hs: 'curto', c: '#2d5fc4', p: '#33303f', slv: 1, x: 'oculos', bigode: 1 } },
+  { id: 'mirela', j: 1, n: 'Guia Mirela', at: [-145, 57], ry: 1.57, q: ['trilha'], o: { s: SKINS[3], h: '#1b1822', hs: 'rabo', c: '#7bcf6a', p: '#b98242', short: 1, x: 'palha', bolsa: 1 } },
+  { id: 'batatao', j: 1, n: 'Chef Batatão', at: [10.5, -32.5], ry: .3, q: ['batata'], o: { s: SKINS[5], h: '#a34a2c', hs: 'curto', c: '#ffd447', p: '#e8433f', belly: 1, bigode: 1, x: 'bone', xc: '#e8433f' } },
+  { id: 'lena', j: 1, n: 'Lena Lembra', at: [-22, -3], ry: .2, q: ['memoria'], o: { s: SKINS[4], h: '#1b1822', hs: 'tranca', c: '#b06bea', dress: 1, p: '#fff', x: 'flor' } },
+  { id: 'abra', j: 1, n: 'Mágico Abra', at: [24, -10], ry: -.785, q: ['caixas'], o: { s: SKINS[0], h: '#1b1822', hs: 'curto', c: '#6a4fc4', p: '#33303f', slv: 1, x: 'cartola', bigode: 1 } },
+  { id: 'gelato', j: 1, n: 'Tio Gelato', at: [69.5, 6.5], ry: -.7, q: ['sorvete'], o: { s: SKINS[1], h: '#d9d6e0', hs: 'careca', c: '#ff9cc4', p: '#fff', stripe: 1, belly: 1, x: 'palha' } },
+  { id: 'anzol', j: 1, n: 'Seu Anzol', at: [45.2, 146], ry: -1.57, q: ['pesca'], o: { s: SKINS[4], h: '#d9d6e0', hs: 'curto', c: '#2f8f5b', p: '#c98f58', x: 'palha', bigode: 1 } },
+  { id: 'duda', j: 1, n: 'Duda Cesta', at: [153, -120], ry: 3.14, q: ['basquete'], o: { s: SKINS[3], h: '#1b1822', hs: 'black', c: '#ff8a3c', p: '#33303f', short: 1 } },
+);
+export const FALAS = {
+  dia: ['Que dia lindo, né?', 'Viu um gato por aí?', 'Adorei suas orelhinhas!', 'Bom diaaa!', 'Cuidado com o coco!', 'Hoje tem praia!', 'Olha o mate! Olha o biscoito!', 'Eita, uma gatinha de moletom!', 'Meu chapéu voou ontem.', 'Dizem que tem gato até no bonde!', 'Já foi no Pão de Açúcar?', 'Perdi meu chinelo...', 'Tem uma caixa mexendo ali!'],
+  chuva: ['Corre que molha!', 'Eita, toró!', 'Meu cabelo!', 'Cadê meu guarda-chuva?', 'Depois vem arco-íris!', 'Bom para pular poça!'],
+  noite: ['Boa noite, gatinha!', 'Olha quantas estrelas!', 'Ouvi um miado no telhado...', 'Que lua linda!', 'Vi uma estrela cair!', 'Já jantou?'],
+};
+export const LUGAR = { 'Ponte Rio-Niterói': 'Treze quilômetros de vento na orelha!', 'Praia de Icaraí': 'Olha o Rio lá do outro lado da baía!', 'Campo de São Bento': 'Um parque inteirinho aceso para o Natal!', 'MAC': 'Um museu com cara de disco voador!', 'Parque da Cidade': 'Daqui de cima dá para voar!', 'Niterói': 'Terra firme do outro lado da poça!', 'Ilha dos Dinossauros': 'Ei... essa pegada é enorme!', 'Fossa do Gato': 'O mar aqui não tem fim...', 'Aeromiau': 'Atenção, passageiros: aqui se voa de verdade!', 'Ilha do Tesouro': 'Terra à vista! Que ilhota misteriosa...', 'Pão de Açúcar': 'Uau! Dá para ver o gibi inteiro daqui!', 'Morro da Urca': 'Metade do caminho até o céu!', 'Gatão do Alto': 'O Gatão abre os braços para todo mundo.', 'Morro Colorido': 'Uma casinha de cada cor!', 'Lagoa das Capivaras': 'Psiu! As capivaras estão de boa.', 'Pedra da Asa': 'Coragem! Lá em cima dá para voar.', 'Floresta dos Micos': 'Quem mexeu naquela folha?', 'Praça dos Miados': 'Tudo começa e termina na praça.', 'Casa dos Gatinhos': 'Lar, doce miau.', 'Galpão do Picolé': 'Picolé de chocolate com suco de uva!', 'Feirinha': 'Pastel, fruta e gatinho escondido.', 'Praia das Ondas': 'Pé na areia, orelha no vento!', 'Arcos do Bonde': 'Lá vem o bonde amarelo!', 'Cidade': 'Enquanto isso, na cidade...', 'Mar': 'Tchibum! Boia ligada!' };
+export const ACHEI = ['MIAAAU!', 'ACHOU!', 'PEGUEI!', 'ABRAÇO!', 'FOFURA!', 'RONRON!'];
+// quem comanda as aventuras novas
+NPCS.push(
+  { id: 'marina', j: 1, n: 'Capitã Marina', at: [42.8, 150], ry: 1.57, q: ['perolas'], o: { s: SKINS[3], h: '#2a1b22', hs: 'tranca', c: '#2d5fc4', p: '#fff', stripe: 1, x: 'bone', xc: '#fff' } },
+  { id: 'rex', j: 1, n: 'Doutora Rex', at: [-104, 292], ry: 3.5, q: ['ovos'], o: { s: SKINS[4], h: '#1b1822', hs: 'coque', c: '#d9b070', p: '#8a5a3a', short: 1, x: 'palha', bolsa: 1 } },
+  { id: 'guga', j: 1, n: 'Guga Jet', at: [478, 62], ry: -1.57, q: ['jetski'], o: { s: SKINS[2], h: '#e0a24a', hs: 'curto', c: '#ff5d9d', p: '#2b2a38', short: 1, x: 'oculos' } },
+  { id: 'fresca', j: 1, n: 'Vó Raquete', at: [496, 76], ry: -1.57, q: ['frescobol'], o: { s: SKINS[1], h: '#d9d6e0', hs: 'rabo', c: '#ffd447', p: '#ff7bb0', short: 1, x: 'bone', xc: '#fff' } },
+  { id: 'noel', j: 1, n: 'Papai Noel', at: [598, 24.5], ry: 0, q: ['natal'], o: { s: SKINS[0], h: '#fff', hs: 'careca', c: '#d9363a', p: '#d9363a', slv: 1, belly: 1, x: 'noel' } },
+  { id: 'clara', j: 1, n: 'Curadora Clara', at: [506, -97], ry: .5, q: ['arte'], o: { s: SKINS[4], h: '#1b1822', hs: 'black', c: '#fff', p: '#33303f', dress: 1, x: 'flor', xc: '#c77bef' } },
+  { id: 'ferraz', n: 'Seu Ferraz', at: [646, 45], ry: -1.2, q: ['gato', 'entrega', 'pistas'], o: { s: SKINS[3], h: '#d9d6e0', hs: 'curto', c: '#2f8f5b', p: '#c98f58', x: 'palha', bigode: 1 } },
+);
+export const PONTOS_N = [[507, -10], [508, 100], [492, 40], [555, -4], [577, 20], [600, 84], [640, 86], [661, 40], [577, 60], [600, -4], [660, -4], [530, 60], [596, 40], [636, 12], [510, 60]];
+export const pontos = () => G.pl.p.x > 330 ? PONTOS_N : PONTOS;
+export const PONTOS = [[-105, 84], [-28, 106], [60, 110], [15, 14], [-69, -20], [57, 20], [99, 20], [-90, 30], [110, -70], [60, -76], [-30, -76], [-98, -40], [30, -20], [-48, 40], [78, 60], [-6, -60], [126, 0], [-100, 30], [86, 112], [-120, 108]];
