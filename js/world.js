@@ -3,7 +3,7 @@ import { T, U, Geo, inkMesh, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './
 
 export const CITY = 1.2, PAV = 1.36;
 // o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa
-export const MAPA = { x0: -206, x1: 810, z0: -506, z1: 416 };
+export const MAPA = { x0: -206, x1: 810, z0: -506, z1: 716 };
 export const fora = (x, z, m = 10) => x < MAPA.x0 + m || x > MAPA.x1 - m || z < MAPA.z0 + m || z > MAPA.z1 - m;
 export function borda(p) { if (p.x < -400) return false; const x = clamp(p.x, MAPA.x0, MAPA.x1), z = clamp(p.z, MAPA.z0, MAPA.z1), m = x !== p.x || z !== p.z; p.x = x; p.z = z; return m; } // true quando bateu no fim da página
 export const PONTE = -56, ponteY = x => CITY + .12 + 19 * SS(214, 318, x) * (1 - SS(372, 474, x));
@@ -37,10 +37,14 @@ export const SPOT = {
 const TRILHA0 = [[40, 1.6], [35, 2], [30, 2.45], [25, 2.1], [20, 1.6], [15, 2.1], [9, 2.6]].map(([r, a]) => [-188 + Math.sin(a) * r, 62 + Math.cos(a) * r]); // caminho antigo: ainda decide onde há árvore, para o resto da cidade não mudar de lugar
 export const TRILHA = []; // os sete carimbos da trilha, preenchidos em pedra()
 export const REGIONS = [['MAC', 492, -120, 32], ['Campo de São Bento', 619, 40, 38], ['Parque da Cidade', 705, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -230, 48], ['Morro Colorido', 150, -195, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -210, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
-export const NOVOS = ['Parque dos Arcos', 'Lago dos Sapos', 'Parque do Aterro', 'Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
-export function regionAt(x, z) { if (x < -900) return 'Caverna do Ronco'; if (x < -400) return z > 30 ? 'Loja' : 'Minha casa'; if (x > 200 && x < 444 && z > -308 && z < -204) return 'Aeroporto Santos Miau'; if (z > -140 && z < -70 && x < 206) return x < -124 ? 'Lago dos Sapos' : 'Parque dos Arcos'; if (x > 118 && x < 206 && z >= -70 && z < 17) return 'Parque do Aterro'; if (z < -296 && x < 214) return x > 177 ? 'Porto dos Murais' : Math.abs(x + 58) < 46 && z < -400 ? 'Miaucanã' : x > -112 ? 'Centro' : 'Floresta dos Micos'; if (Math.abs(x - 724) < 21 && Math.abs(z - 61) < 21) return 'Parquinho das Molas'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 156) < 16 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -142 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
+export const FUNDOS = ['Floresta de Algas', 'Galeão Miau Dourado', 'Monte dos Corais', 'Fossa da Lua', 'Abismo Azul', 'Gruta da Pérola'];
+export const NOVOS = [...FUNDOS, 'Parque dos Arcos', 'Lago dos Sapos', 'Parque do Aterro', 'Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
+export function regionAt(x, z, f = 0) { if (f) { if (Math.hypot(x - ALGAS.x, z - ALGAS.z) < 50) return 'Floresta de Algas'; if (Math.hypot(x - GALEAO.x, z - GALEAO.z) < 44) return 'Galeão Miau Dourado'; if (Math.hypot(x - MONTE.x, z - MONTE.z) < 78) return 'Monte dos Corais'; if (Math.hypot((x - LUA.x) / 115, (z - LUA.z) / 66) < .9) return 'Fossa da Lua'; if (z > 470) return 'Abismo Azul'; if (x > 160 && x < 215 && z > 100) return 'Mar'; } if (x < -900) return z > 200 ? 'Gruta da Pérola' : 'Caverna do Ronco'; if (x < -400) return z > 30 ? 'Loja' : 'Minha casa'; if (x > 200 && x < 444 && z > -308 && z < -204) return 'Aeroporto Santos Miau'; if (z > -140 && z < -70 && x < 206) return x < -124 ? 'Lago dos Sapos' : 'Parque dos Arcos'; if (x > 118 && x < 206 && z >= -70 && z < 17) return 'Parque do Aterro'; if (z < -296 && x < 214) return x > 177 ? 'Porto dos Murais' : Math.abs(x + 58) < 46 && z < -400 ? 'Miaucanã' : x > -112 ? 'Centro' : 'Floresta dos Micos'; if (Math.abs(x - 724) < 21 && Math.abs(z - 61) < 21) return 'Parquinho das Molas'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 156) < 16 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -142 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
 
-const fundo = (x, z) => 62 * SS(206, 325, z) + 42 * (1 - SS(0, 1, Math.hypot(x - 140, z - 368) / 55));
+const fundo = (x, z) => 62 * SS(206, 325, z) + 42 * (1 - SS(0, 1, Math.hypot(x - 140, z - 368) / 55)) + (z > 400 ? abismo(x, z) : 0);
+// mar profundo: a planície cai para o Abismo Azul, com a Fossa da Lua e o Monte dos Corais, que sobe quase até a tona
+export const GALEAO = { x: 60, z: 515 }, MONTE = { x: -90, z: 600 }, LUA = { x: 430, z: 640 }, ALGAS = { x: 330, z: 170 }, CHAMINE = { x: 256, z: 636 }, GRUTA = { x: 186, z: 121.5 };
+const abismo = (x, z) => { const k = SS(430, 560, z), calmo = SS(26, 60, Math.hypot(x - GALEAO.x, z - GALEAO.z)); return 58 * k + 72 * (1 - SS(.12, 1, Math.hypot((x - LUA.x) / 115, (z - LUA.z) / 66))) - mound(x, z, MONTE.x, MONTE.z, 90, 103, .1) + k * calmo * 9 * (noise(x * .028, z * .028) - .5 + .4 * (noise(x * .09, z * .09) - .5)); };
 function niteroi(x, z) {
   const d = x - 472; let h = d < 0 ? Math.max(-9, d * .11) : z > -28 && z < 132 ? Math.min(CITY, d / 30 * CITY) : Math.min(CITY, d * .35); h = lerp(h, -9, SS(126, 150, z));
   const m = SS(-80, -112, z) * SS(545, 575, x); if (m > 0) h += m * (2 + 9 * noise(x * .035, z * .035) + 2 * noise(x * .11, z * .11));
@@ -50,7 +54,7 @@ function niteroi(x, z) {
   return lerp(h, -9, SS(-208, -236, z)) - fundo(x, z);
 }
 export function H(x, z) {
-  if (x < -400) return x < -900 ? -14 : CITY; const h = x > 330 ? niteroi(x, z) : rio(x, z); // além de -900 fica a Caverna do Ronco, com abismo
+  if (x < -400) return x < -900 ? z > 200 ? -30 : -14 : CITY; const h = x > 330 ? niteroi(x, z) : rio(x, z); // além de -900 fica a Caverna do Ronco, com abismo
   return x > 200 && x < 444 && z < -200 && z > -312 ? lerp(h, Math.max(h, CITY), Math.max(SS(243, 254, x) * SS(443, 439, x) * SS(-310, -299, z) * (x > 352 ? SS(-211, -215, z) : SS(-203, -214, z)), x < 256 ? SS(12, 7.6, Math.abs(z + 292)) : 0)) : h; // ilha do aeroporto e a estrada até ela
 }
 function rio(x, z) {
@@ -70,7 +74,7 @@ function rio(x, z) {
   if (x < -126 && z < -84 && z > -126) { const rs = Math.hypot((x + 152) / 21, (z + 105) / 18); if (rs < 1.02) { h = lerp(h, -1.5, SS(1.02, .74, rs)); h = lerp(h, .95, SS(5.4, 3, Math.hypot(x + 152, z + 105))); } } // Lago dos Sapos
   const v = z < -58 || x < -84 || x > 118 ? via(x, z) : 0; return v ? lerp(h, CITY, v) : h;
 }
-export function waterAt(x, z) { if (x < -900) return -60; if (Math.hypot(x + 150, z + 210) < 13) return 3.7; return 0; }
+export function waterAt(x, z) { if (x < -900) return z > 200 ? 0 : -60; if (Math.hypot(x + 150, z + 210) < 13) return 3.7; return 0; }
 
 // ---------- colisões ----------
 const CELL = 8, grid = new Map();
@@ -230,7 +234,7 @@ export function canteiro(cx, cz, L, W, ry, n) { // meio-fio, grama, moitas flori
 export function buildWorld(mais = []) {
   // relevo por pedaços
   const n = 20, s = CH / n;
-  for (let ci = -3; ci < 12; ci++) for (let cj = -8; cj < 6; cj++) terrainChunk(ci * CH, cj * CH, n, s);
+  for (let ci = -3; ci < 12; ci++) for (let cj = -8; cj < 11; cj++) cj < 6 ? terrainChunk(ci * CH, cj * CH, n, s) : terrainChunk(ci * CH, cj * CH, 12, CH / 12);
 
   // ruas e quarteirões
   chunk(10, 0).quad(15, CITY + .02, -2, 230, 134, '#6b6e80', { fx: [6] });
@@ -271,7 +275,8 @@ const pedacos = [];
 // depois de subir para a placa de vídeo, a cópia na memória comum pode ir embora
 function larga() { this.array = null; }
 function alivia(g) { if (!g.boundingSphere) g.computeBoundingSphere(); g.computeBoundingBox(); for (const a of Object.values(g.attributes)) a.onUpload(larga); if (g.index) g.index.onUpload(larga); }
-export function recorta(x, z) { for (const m of pedacos) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < (m.geometry.boundingBox.max.y > 42 ? 430 : 300); } }
+export function recorta(x, z, fundo_) { // debaixo d'água a vista é curta; de cima, o fundo do mar não aparece
+  for (const m of pedacos) { const b = m.geometry.boundingSphere; const d = Math.hypot(b.center.x - x, b.center.z - z) - b.radius, alto = m.geometry.boundingBox.max.y; m.visible = fundo_ ? d < 120 : alto > -.7 && d < (alto > 42 ? 430 : 300); } }
 function terrainChunk(x0, z0, n, s) {
   const P = [], N = [], C = [], F = [], I = []; const c = new T.Color(), a = new T.Color();
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {

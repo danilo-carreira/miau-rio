@@ -30,6 +30,8 @@ import './historia2.js';
 import './novas.js';
 import './clima.js';
 import { buildParque, updateParque } from './parque.js';
+import { buildMar2, updateMar2 } from './mar2.js';
+import { updateGruta, fechaGruta, entraGruta } from './gruta.js';
 import { buildObjetos, indexaFolhas, updateObjetos } from './objetos.js';
 import { cova, updateCaverna, fechaCova, saiCova, entraCova } from './caverna.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
@@ -40,13 +42,13 @@ async function boot(hot) {
   G.touchy = matchMedia('(pointer:coarse)').matches; load(); G.reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; bar(38); await tickFrame();
   const cv = $('#tela'); ren = G.renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); ren.outputColorSpace = T.LinearSRGBColorSpace; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.info.autoReset = true;
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); store(); setTimeout(() => location.reload(), 600); });
-  scene = G.scene = new T.Scene(); cam = G.camera = new T.PerspectiveCamera(60, 1, .2, 1300); G.world = root; buildWorld([buildPonte, buildNiteroi, buildIlha, buildMar, buildCasa, buildCidade, buildAeroporto, buildParque, buildObjetos]); indexaFolhas(); abreLojas(); scene.add(root); fundoBg = new T.Color(); bar(60); await tickFrame(); buildSky(scene); initFx(scene); bar(68); await tickFrame();
+  scene = G.scene = new T.Scene(); cam = G.camera = new T.PerspectiveCamera(60, 1, .2, 1300); G.world = root; buildWorld([buildPonte, buildNiteroi, buildIlha, buildMar, buildCasa, buildCidade, buildAeroporto, buildParque, buildMar2, buildObjetos]); indexaFolhas(); abreLojas(); scene.add(root); fundoBg = new T.Color(); bar(60); await tickFrame(); buildSky(scene); initFx(scene); bar(68); await tickFrame();
   G.hero = buildHero(G.save.look); scene.add(G.hero.root); buildRides(); buildVehicles(); buildCars(); bar(78); await tickFrame(); buildPeds(); buildZoo(); buildFish(); buildPlay(); buildGames(); buildVida(); buildMoradores(); buildHistoria(); buildMap(); aplica(); bar(90); await tickFrame(); try { catPic(CATS[0]); } catch (e) { }
   G.makeBoard = () => { const g = new Geo(); g.sph(0, 0, 0, .34, .05, 1, '#ff5d9d', { seg: 12 }); g.box(0, .03, 0, .06, .05, 1.7, '#fff'); return g.mesh(); };
   G.dress = () => { // veste de novo e leva junto o que estava preso em quem joga (veículo, encomenda, raquete)
     const o = G.hero, n = G.hero = buildHero(G.save.look); for (const k of ['root', 'head', 'armR']) for (const c of [...o[k].children]) if (!o.partes.has(c)) { n[k].add(c); if (k === 'root') c.scale.multiplyScalar(o.root.scale.x / n.root.scale.x); }
     o.free(); scene.add(n.root); setFace('feliz', 1.5); burst(SH.estrela, pl.p, 14, { c: ['#ffd447', '#ff7bb0', '#49c6e5'] }); };
-  G.home = () => { fechaCasa(); fechaLoja(); fechaCova(); stopDrive(); if (pl.veh) dismount(0); if (pl.ride) alight(true); pl.st = 'livre'; setPos(15, PAV + .1, 11, Math.PI); G.cam.pitch = .27; pl.on = true; };
+  G.home = () => { fechaCasa(); fechaLoja(); fechaCova(); fechaGruta(); stopDrive(); if (pl.veh) dismount(0); if (pl.ride) alight(true); pl.st = 'livre'; setPos(15, PAV + .1, 11, Math.PI); G.cam.pitch = .27; pl.on = true; };
   sky.calmo = G.reduce; sky.onThunder = forte => { if (sky.fundo) return; setTimeout(() => sfx.trovao(forte ? 1 : .35), forte ? rnd(200, 900) : rnd(1200, 2600)); if (forte && G.mode === 'jogo' && !G.emCasa()) { const f = cam.getWorldDirection(new T.Vector3()); pow('CABRUM!', new T.Vector3(cam.position.x + f.x * 30, cam.position.y + 11, cam.position.z + f.z * 30), { dy: 0, s: 54, c: '#ffe600' }); setFace('uau', .8); } };
   sky.falta = () => CATS.filter(c => c.se && c.se.wx && !c.se.wx.includes('sol') && !G.save.cats.includes(c.id) && !(c.min && G.save.cats.length < c.min)).flatMap(c => c.se.wx); sky.onChange = k => { if ((k === 'chuva' || k === 'temporal') && !G.ev && Math.random() < .75) G.evT = Math.min(G.evT, rnd(14, 24));  if (G.mode === 'jogo' && G.save.tut > 2 && !G.ev) { const t = { chuva: 'Ploc, ploc... lá vem chuva!', temporal: 'Eita, temporal! Quem gosta de trovão?', arco: 'Olha o arco-íris! O que tem no fim dele?', neblina: 'Que neblina! Parece algodão-doce.', vento: 'Que ventania! Segura as orelhas!' }[k]; if (t) G.ui.caption(t); } };
   resize(); addEventListener('resize', resize); bindInput(); capaScene(); ren.compile(scene, cam); bar(100); await tickFrame(); G.ui.refresh(); $('#capa').classList.add('pronta'); form(); requestAnimationFrame(loop); initVoice(); cloud(() => { aplica(); G.ui.refresh(); if (G.mode === 'capa') { G.dress(); form(); } });
@@ -54,7 +56,7 @@ async function boot(hot) {
   try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ play: G.mode === 'jogo' || G.mode === 'menu', p: [pl.p.x, pl.p.y + .5, pl.p.z, pl.yaw], h: sky.hour, w: sky.wx })); } catch (e) { }
   window.__pronto = 1;
 }
-let fundoBg, recT = 0, recX = 0, recZ = 0;
+let fundoBg, recT = 0, recX = 0, recZ = 0, recF = false;
 function aplica() { arrumaBaus(); placaCasa(); G.arrumaHistoria(); G.arrumaTrufas(); } // o que depende do progresso salvo
 G.emCasa = () => !!(casa.on || loja.on || cova.on); G.entraCasa = () => entraCasa(); G.saiCasa = () => cova.on ? saiCova() : loja.on ? saiLoja() : saiCasa();
 G.buzina = () => { const k = pl.veh.k; if (k === 'trice') { sfx.miau(.45, .3); pow('MUUUF!', pl.p, { dy: 2.6 }); } else if (k === 'miauzao') { sfx.miau(.42, .4); sfx.ronron(); pow('MIAAAAAU!', pl.p, { dy: 3, s: 60 }); G.cam.shake = .4; } else if (k === 'nariz') { sfx.atchim(); pow('ATCHIM!', pl.p, { dy: 2.2, c: '#c9b2f2' }); } else { sfx.bibi(); pow(k === 'bike' || k === 'patinete' ? 'TRIM TRIM!' : 'BIBI!', pl.p, { dy: 2, c: '#ffd447' }); } burst(SH.nota, pl.p, 4, { c: '#ffd447', g: -1, y: 1.6 }); };
@@ -93,14 +95,14 @@ function loop(now) {
 function frame(dt) {
   G.t += dt; G.dt = dt; U.uTime.value = G.t % 3600; const M = G.mode;
   if (M === 'jogo') {
-    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateMoradores(dt); updateHistoria(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updateCaverna(dt); updateObjetos(dt); updateParque(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
+    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateMoradores(dt); updateHistoria(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updateCaverna(dt); updateObjetos(dt); updateParque(dt); updateMar2(dt); updateGruta(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
   } else if (M === 'capa') { cast.forEach((m, i) => { m.tail.value = Math.sin(G.t * 2 + i) * .5; m.rotation.z = Math.sin(G.t * 1.6 + i) * .05; }); }
   if (M === 'capa' || M === 'jogo') updateHero(dt); else if (M === 'menu') updateHero(dt * .6);
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro') updateCam(dt);
-  sky.fundo = cam.position.y < -.15 && M !== 'intro' ? -cam.position.y : 0; recT -= dt; if (recT < 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z); }
+  sky.fundo = cam.position.y < -.15 && M !== 'intro' ? -cam.position.y : 0; recT -= dt; if (recT < 0 || recF !== sky.fundo > 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z, recF = sky.fundo > 0); }
   if (M !== 'intro') { updateSky(M === 'menu' ? 0 : dt, pl.p, cam); scene.background = sky.fundo || sky.casa ? fundoBg.copy(U.uFog.value) : null; updateFx(M === 'menu' ? 0 : dt); }
   if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
   if (M !== 'intro') ren.render(scene, cam);
 }
-window.__G = G; window.__dbg = { entraCova, cova, comeca, CAP, GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
+window.__G = G; window.__dbg = { entraGruta, entraCova, cova, comeca, CAP, GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
 export default () => { const h = window.claude && window.claude.hot; if (h && h.ready) h.ready(d => boot(d)); else boot(h ? h.data : null); };
