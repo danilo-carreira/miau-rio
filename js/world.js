@@ -76,20 +76,22 @@ export function solid(s) {
 }
 export const boxS = (x, z, w, d, y0, y1, o = {}) => solid({ x, z, hw: w / 2, hd: d / 2, y0, y1, ...o });
 export const cylS = (x, z, r, y0, y1, o = {}) => solid({ x, z, r, y0, y1, ...o });
+// caixa girada, em coordenadas da peça: o meio dela fica em (lx, lz)
+export const caixaS = (x, z, ry, lx, lz, w, d, y0, y1, o = {}) => boxS(x + lx * Math.cos(ry) + lz * Math.sin(ry), z - lx * Math.sin(ry) + lz * Math.cos(ry), w, d, y0, y1, { ry, ...o });
 const near = (x, z) => grid.get(Math.floor(x / CELL) * 1000 + Math.floor(z / CELL)) || [];
 function inside(s, x, z, m = 0) { const dx = x - s.x, dz = z - s.z; if (s.r) return dx * dx + dz * dz < (s.r + m) * (s.r + m); return Math.abs(dx * s.c - dz * s.s) < s.hw + m && Math.abs(dx * s.s + dz * s.c) < s.hd + m; }
 const hit = { y: 0, s: null };
-export function ground(x, z, y, step = .65) { hit.y = H(x, z); hit.s = null; for (const s of near(x, z)) { const t = s.f ? s.f(x) : s.y1; if (!s.copa && t <= y + step && t > hit.y && inside(s, x, z, .12)) { hit.y = t; hit.s = s; } } return hit; }
+export function ground(x, z, y, step = .65) { hit.y = H(x, z); hit.s = null; for (const s of near(x, z)) { const t = s.f ? s.f(x) : s.tp ? s.tp(x, z) : s.y1; if (!s.copa && t <= y + step && t > hit.y && inside(s, x, z, .12)) { hit.y = t; hit.s = s; } } return hit; }
 export function push(p, r, y, h = 1.4, step = .65) {
   let n = 0;
   for (const s of near(p.x, p.z)) {
-    if (s.f || s.copa || s.y1 <= y + step || s.y0 >= y + h || !inside(s, p.x, p.z, r)) continue; n++;
+    if (s.f || s.copa || s.y1 <= y + step || s.y0 >= y + h || !inside(s, p.x, p.z, r)) continue; if (s.tp) { const t = s.tp(p.x, p.z); if (t <= y + step || t - .45 >= y + h) continue; } n++; // tp: tampo inclinado
     const dx = p.x - s.x, dz = p.z - s.z;
     if (s.r) { const d = Math.hypot(dx, dz) || .01, k = (s.r + r) / d; p.x = s.x + dx * k; p.z = s.z + dz * k; }
     else { let a = dx * s.c - dz * s.s, b = dx * s.s + dz * s.c; const qa = s.hw + r - Math.abs(a), qb = s.hd + r - Math.abs(b); if (qa < qb) a += Math.sign(a || 1) * qa; else b += Math.sign(b || 1) * qb; p.x = s.x + a * s.c + b * s.s; p.z = s.z - a * s.s + b * s.c; }
   } return n;
 }
-export function blocked(x, y, z) { if (H(x, z) > y - .2) return true; for (const s of near(x, z)) if (s.y1 > y && s.y0 < y && inside(s, x, z, .15)) return true; return false; }
+export function blocked(x, y, z) { if (H(x, z) > y - .2) return true; for (const s of near(x, z)) if (!s.vaza && s.y1 > y && s.y0 < y && inside(s, x, z, .15)) return true; return false; } // vaza: grade e vidro não atrapalham a câmera
 
 // ---------- montagem ----------
 const chunks = new Map(), CH = 70;
@@ -122,6 +124,18 @@ export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.
 export function umbrella(x, z, c, y = H(x, z), r = 1.7) { ABRIGOS.push({ x, z, v: [[-.75, 0], [.15, -.85], [.1, .85]] }); const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
 export const quiosque = (x, z) => ABRIGOS.push({ x, z, v: [.4, 1.2, 2, 4.3, 5.1, 5.9].map(a => [Math.sin(a) * 2.5, Math.cos(a) * 2.5]) });
 export function chair(g, x, z, y, ry, c = '#e2a04c') { g.at(x, y, z, ry); g.box(0, .5, 0, .6, .07, .6, c); g.box(0, .95, -.3, .6, .55, .07, c, { rx: -.15 }); g.bar([-.25, 0, -.25], [.25, .5, .25], .03, '#30343f'); g.bar([.25, 0, -.25], [-.25, .5, .25], .03, '#30343f'); g.off(); }
+
+// escorregador: torre com escada e rampa. o topo fica em (x, z); a rampa desce para +z (girado por ry); lado: a escada sai de lado
+export function escorregador(x, z, y, ry, h, o = {}) {
+  const g = chunk(x, z), q = o.q || 1.2, L = h * 1.75, C = Math.cos(ry), S = Math.sin(ry), alt = t => h + (.3 - h) * lerp(t, SS(0, 1, t), .55), W = (a, b) => [x + a * C + b * S, z - a * S + b * C], B = (a, b, w, d, y0, y1, k) => caixaS(x, z, ry, a, b, w, d, y0, y1, k);
+  const P = Array.from({ length: 13 }, (_, i) => { const t = i / 11, [a, b] = W(0, q - .06 + t * L); return [a, y + (i > 11 ? .3 : alt(t)), b]; }), rt = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]], [c1, c2] = o.c || ['#49c6e5', '#ffd447'];
+  g.fita(P, rt(-.62, .62, -.14, 0), c1); for (const s of [-1, 1]) g.fita(P, rt(s * .7 - .09, s * .7 + .09, -.16, .3), c2);
+  g.at(x, y, z, ry); g.bot(0, 0, 0, q * 2, h, q * 2, o.t || '#ffb347'); for (const t of [.45, .8]) for (const s of [-.6, .6]) g.bot(s, 0, q + t * L, .16, alt(t) - .1, .16, c2);
+  B(0, 0, q * 2, q * 2, 0, y + h); B(0, q + L / 2 + .25, 1.6, L + .5, y - 1, y + h, { tp: (a, b) => y + alt(clamp(((a - x) * S + (b - z) * C - q) / L, 0, 1)), desce: [S, C], fim: y + .75, eixo: [x, z] });
+  const n = Math.ceil(h / .56) - 1; for (let i = 0; i < n; i++) { const d = q + .25 + i * .5, k = h * (1 - (i + 1) / (n + 1)), [a, b, w, e] = o.lado ? [o.lado * d, 0, .52, 1.6] : [0, -d, 1.6, .52]; g.bot(a, 0, b, w, k, e, i % 2 ? c2 : '#ff7a5c'); B(a, b, w, e, y - 1, y + k); }
+  for (const s of [-1, 1]) for (const eixo of [0, 1]) { if (eixo ? s > 0 || !o.lado : s === o.lado) continue; const [a, b, w, d] = eixo ? [0, s * (q - .08), q * 2, .12] : [s * (q - .08), 0, .12, q * 2]; for (const k of [.45, .95]) g.box(a, h + k, b, w, .1, d, c2); B(a, b, w, d, y + h, y + h + 1.05, { vaza: 1 }); }
+  if (o.extra) o.extra(g, h, q); g.off();
+}
 
 // ---------- porta aberta: um vão de verdade na parede, com uma salinha acesa ----------
 // tudo em coordenadas da fachada (frente = +z). L: largura, D: fundo, H: altura do térreo; lx: meio da porta; w, h: vão; p: fundo do vão
@@ -168,6 +182,7 @@ export function building(cx, cz, w, d, h, c, face) {
   return { x: cx, z: cz, y: ty, w, d };
 }
 export const roofs = [];
+export const SEMA = []; // cruzamentos com semáforo: [x, z, até onde fica a faixa]
 
 // ---------- avenida da praia: duas pistas com canteiro no meio, aberto nas faixas e nas esquinas ----------
 export const CEN = 72, FAIXAS = [-69, -27, 15, 57, 99], CANTEIROS = [[-131, -95], [-85, -73.4], [-64.6, -53], [-43, -31.4], [-22.6, -11], [-1, 10.6], [19.4, 31], [41, 52.6], [61.4, 73], [83, 94.6]], CANT_NIT = [[-32, -8.4], [4.4, 33.6], [46.4, 75.6], [88.4, 116]];
@@ -261,7 +276,7 @@ function casa() {
   doors.push({ x, z: z + 6 });
   ESPECIAIS.casa = vao(x, z + 4.5, 0, y, 14, 9, 6.9, 0, 3.4, 2.9, 2.7);
   // quintal dos gatinhos
-  for (let i = -7; i <= 7; i++) if (Math.abs(i) > 1) { g.box(x + i, y + .55, z + 11, .22, 1.1, .1, '#fffaf0'); } g.box(x - 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0'); g.box(x + 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0');
+  for (let i = -7; i <= 7; i++) if (Math.abs(i) > 1) { g.box(x + i, y + .55, z + 11, .22, 1.1, .1, '#fffaf0'); } for (const s of [-1, 1]) boxS(x + s * 4.55, z + 11, 5.2, .2, y, y + 1.1, { vaza: 1 }); g.box(x - 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0'); g.box(x + 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0');
   g.cyl(x - 5, y + 1.5, z + 7.6, .35, 3, '#d9b98a'); g.cyl(x - 5, y + 3, z + 7.6, 1.1, .2, '#8f6ad0'); g.cyl(x - 5, y + 1.4, z + 7.6, .8, .18, '#f0a31c'); cylS(x - 5, z + 7.6, 1.1, y + 2.8, y + 3.1); cylS(x - 5, z + 7.6, .8, y, y + 1.5);
   // lojinha
   const l = SPOT.loja; g.at(l.x, y, l.z - 2, Math.PI); parede(g, 9, 6, 4.2, 2.2, 1.9, 2.6, 2.1, '#8fd8cf', undefined, '#6ec4bc'); salinha(g, 2.2, 1.9, 2.6, 2.1, { f: '#d94f93', c: ['#ffd9ea', '#e0a0c0', '#b06bea'], n: 4 }); g.off(); g.bot(l.x, y + 4.2, l.z + 1, 9.6, .4, 6.6, '#fff6e2'); g.box(l.x, y + 3.1, l.z - 2.9, 8.4, .12, 2, '#e8433f', { rx: -.32, fx: [7, 7] }); g.box(l.x + 2, y + 1.5, l.z - 2.05, 3.8, 2, .14, '#ffe9a8', { fx: [4] });
@@ -305,25 +320,30 @@ function praia() {
   // barquinhos
   for (const [x, z, c] of [[-20, 150, '#ff6b4a'], [92, 140, '#3f8fd6'], [-110, 146, '#ffd447'], [130, 120, '#ef6fa6']]) { const g = chunk(x, z); g.at(x, 0, z, x); g.sph(0, .2, 0, 1.3, .8, 3, c, { seg: 10 }); g.box(0, .75, 0, 1.7, .12, 3.6, '#fff6e2'); g.cyl(0, 2.6, 0, .08, 4, '#a8683c', { seg: 5 }); g.geom('vela', () => new T.ConeGeometry(1, 1, 3), .05, 2.9, .9, 1, '#fff', {}); g.off(); cylS(x, z, 1.6, -1, .85); }
 }
-export const TRAM = [[-92, CITY, -86], [-74, CITY + .3, -86], [-46, 13.3, -86], [84, 13.3, -86], [112, 14.6, -104], [116, 17, -108]];
+const CURVA = Array.from({ length: 11 }, (_, i) => { const t = i / 10, u = 1 - t, p = (a, b, c) => u * u * a + 2 * u * t * b + t * t * c; return [p(74, 83.9, 97), p(13.3, 13.3, 13.9), p(-86, -86, -94.4)]; });
+export const TRAM = [[-92, CITY, -86], [-74, CITY + .3, -86], [-46, 13.3, -86], ...CURVA, [104.5, 14.2, -99.2], [112, 14.8, -104], [116, 17, -108]];
 function arcos() {
   const mk = () => { const s = new T.Shape(); s.moveTo(-4, 0); s.lineTo(4, 0); s.lineTo(4, 12); s.lineTo(-4, 12); const hole = (w, y0, y1) => { const h = new T.Path(); h.moveTo(-w, y0); h.lineTo(-w, y1); h.absarc(0, y1, w, Math.PI, 0, true); h.lineTo(w, y0); h.lineTo(-w, y0); return h; }; s.holes.push(hole(2.8, .02, 2.6), hole(2.4, 6.6, 8.2)); return new T.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false, curveSegments: 6 }); };
   for (let x = -42; x < 78; x += 8) { chunk(x, -86).geom('arco', mk, x, CITY - .1, -87.5, 1, '#fffaf0'); boxS(x - 4, -86, 2.4, 3, 0, 12); }
   chunk(74, -86).bot(74.6, CITY - .1, -86, 1.2, 12, 3, '#fffaf0'); boxS(74, -86, 2.4, 3, 0, 12); // a avenida passa pelo vão grande
-  for (let x = -42; x <= 80; x += 8) { const g = chunk(x, -86); g.box(x, 12.9, -86, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -87.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -84.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -86.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -85.4, 8.1, .08, .12, '#666'); }
-  boxS(19, -86, 130, 4, 11.4, 13.15);
+  for (let x = -42; x <= 70; x += 8) { const g = chunk(x, -86); g.box(x, 12.9, -86, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -87.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -84.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -86.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -85.4, 8.1, .08, .12, '#666'); }
+  boxS(14, -86, 120, 4, 11.4, 13.15);
   // rampa
   for (let i = 0; i < 14; i++) { const t = (i + .5) / 14, x = lerp(-74, -46, t), y = lerp(CITY + .2, 13.1, t); const g = chunk(x, -86); g.bot(x, 0, -86, 2.05, y, 3.6, '#fff3df'); boxS(x, -86, 2.05, 3.6, 0, y); }
   // trecho até o morro
-  let p = TRAM[3]; for (let i = 1; i <= 10; i++) { const t = i / 10, q = [lerp(84, 114, t), lerp(13.1, 15.8, t), lerp(-86, -106, t)]; const g = chunk(q[0], q[2]), mx = (p[0] + q[0]) / 2, mz = (p[2] + q[2]) / 2, a = Math.atan2(q[0] - p[0], q[2] - p[2]); g.box(mx, q[1] - .3, mz, 3.6, .5, 4.1, '#f2e4cc', { ry: a }); boxS(mx, mz, 3.6, 4.1, q[1] - .8, q[1] - .05, { ry: -a }); const gy = H(q[0], q[2]); if (i % 3 === 1 && gy < q[1] - 1) g.bot(q[0], gy - 1, q[2], 1.4, q[1] - gy, 1.4, '#fffaf0'); p = q; }
+  { const P = TRAM.slice(3).map(([a, b, c]) => [a, b - .15, c]), n = P.length, g = chunk(90, -94), rt = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]]; P.push([117.2, 17.7, -109.2]);
+    g.fita(P, rt(-2, 2, -.5, 0), '#f2e4cc'); for (const s of [-1, 1]) { g.fita(P, rt(s * 1.9 - .1, s * 1.9 + .1, -.1, .6), '#e8d5b5'); g.fita(P, rt(s * .6 - .06, s * .6 + .06, 0, .09), '#666'); }
+    for (let i = 0; i < n; i++) { const a = P[i], b = P[i + 1], r = Math.atan2(b[0] - a[0], b[2] - a[2]), L = Math.hypot(b[0] - a[0], b[2] - a[2]), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, sn = Math.sin(r), cs = Math.cos(r); boxS(mx, mz, 4, L + .3, Math.min(a[1], b[1]) - .6, Math.max(a[1], b[1]), { ry: r, tp: (x, z) => lerp(a[1], b[1], clamp(((x - a[0]) * sn + (z - a[2]) * cs) / L, 0, 1)) }); for (const s of [-1, 1]) caixaS(mx, mz, r, s * 1.9, 0, .2, L, a[1], Math.max(a[1], b[1]) + .75, { vaza: 1 });
+      if (i === 7 || i > 9 && i < n - 1) { const y = H(a[0], a[2]); if (a[1] - y > 1.5) { g.bot(a[0], y - 1, a[2], 1.6, a[1] - y + .6, 1.6, '#fffaf0', { ry: r }); g.box(a[0], a[1] - .8, a[2], 3, .7, 1.9, '#f2e4cc', { ry: r }); boxS(a[0], a[2], 1.6, 1.6, y - 1, a[1] - .4, { ry: r }); } } } }
   { const g = chunk(-86, -90); g.box(-86, CITY + .15, -89.5, 9, .3, 2.6, '#f0a31c'); g.box(-86, 4.6, -89.5, 9.4, .2, 3.4, '#e8433f', { fx: [7, 8] }); for (const s of [-4, 4]) g.cyl(-86 + s, 2.8, -90.3, .1, 3.4, '#fff'); signs.push({ x: -86, y: 5.3, z: -88.2, ry: 0, w: 5, t: 15 }); }
 }
 export let TRAIN = [];
 function corcovado() {
   const { x, z } = SPOT.corcovado, y = H(x, z), g = chunk(x, z);
   g.cyl(x, y + .4, z, 7.5, 1.4, '#f3e8d4', { seg: 20 }); cylS(x, z, 7.5, 0, y + 1.1); g.cyl(x, y + 2, z, 2.6, 2.4, '#fff6e6', { seg: 10, top: .85 }); cylS(x, z, 2.4, y, y + 3.1);
-  for (let i = 0; i < 20; i++) { const a = i * .314; if (i > 8 && i < 12) continue; g.cyl(x + Math.sin(a) * 7.2, y + 1.6, z + Math.cos(a) * 7.2, .07, 1, '#d6c5a4', { seg: 5 }); }
-  g.tor(x, y + 2.1, z, 7.2, .09, '#d6c5a4', { rx: Math.PI / 2, seg: 24 });
+  { const N = 26, da = 6.2832 / N, A0 = .75, yp = y + 1.1, P = a => [x + Math.sin(a) * 7.15, z + Math.cos(a) * 7.15]; // grade de verdade, com um portão e a escadinha
+    for (let i = 0; i < N; i++) { const a = A0 + (i + .5) * da, b = a + da, [px, pz] = P(a), [qx, qz] = P(b), gate = i === 0 || i === N - 1; g.cyl(px, yp + .55, pz, gate ? .11 : .07, 1.1, '#d6c5a4', { seg: 6 }); if (gate) g.sph(px, yp + 1.22, pz, .17, .17, .17, '#ffc83d', { seg: 9 }); if (i === N - 1) continue; for (const [h, r] of [[1.05, .085], [.58, .05]]) g.bar([px, yp + h, pz], [qx, yp + h, qz], r, '#d6c5a4', { seg: 6 }); boxS((px + qx) / 2, (pz + qz) / 2, Math.hypot(qx - px, qz - pz) + .1, .2, yp - .2, yp + 1.15, { ry: a + da / 2, vaza: 1 }); }
+    g.at(x, 0, z, A0); for (let i = 0; i < 6; i++) { g.bot(0, y - 2, 7.7 + i * .5, 2, 2.76 - i * .35, .52, i % 2 ? '#f3e8d4' : '#eadfc8'); caixaS(x, z, A0, 0, 7.7 + i * .5, 2, .52, y - 3, y + .76 - i * .35); } g.off(); }
   // Gatão: gato gigante de braços abertos, olhando a cidade (+z)
   const c = '#fdf7ea', d = '#eadfc8', b = y + 3.2; g.at(x, b, z);
   g.sph(0, 3.3, 0, 2.3, 3.6, 1.9, c, { seg: 16 }); g.sph(0, 3, .6, 1.6, 2.6, 1.5, '#fff', { seg: 12 }); g.sph(-1.3, .5, .9, 1, .8, 1.5, c); g.sph(1.3, .5, .9, 1, .8, 1.5, c);
@@ -348,7 +368,7 @@ function urca() {
 function morro() {
   const { x, z } = SPOT.morro; const cs = ['#ff7a5c', '#ffb327', '#4cc3c9', '#ff7bb0', '#8f7bea', '#7bcf6a', '#ffe06a', '#5aa9ee', '#f59fd0', '#ff9d5c'];
   const ok = []; for (let ring = 0; ring < 5; ring++) { const r = 19 + ring * 8, m = Math.floor(r * 6.28 / 8.2); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * .4, hx = x + Math.sin(a) * r + (R() - .5) * 2, hz = z + Math.cos(a) * r + (R() - .5) * 2; if (hx > 202 || hz < -202 || R() < .18) continue; let da = Math.atan2(Math.sin(a - 3.5), Math.cos(a - 3.5)); if (Math.abs(da) < 3.6 / r * 1.1) continue; if (Math.abs(Math.atan2(Math.sin(a + 1.12), Math.cos(a + 1.12))) < .2 && ring > 1) continue; if (hx < 113 && hz < -112) continue; ok.push([hx, hz, a]); } }
-  for (const [hx, hz, a] of ok) { const g = chunk(hx, hz), y = H(hx, hz), w = 4.4 + R() * 1.6, d = 4 + R() * 1.4, h = pk([3.1, 3.1, 6.2, 6.2]), c = pk(cs); g.at(hx, y - 2, hz, a); g.bot(0, 0, 0, w, h + 2, d, c); g.box(-.9, 3.6, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1.1, 3.1, d / 2, .95, 2, .12, pk(cs)); if (h > 4) { g.box(-1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); } g.bot(0, h + 2, 0, w + .5, .25, d + .5, '#d9825b'); if (R() < .5) { g.cyl(w * .25, h + 2.9, -d * .2, .6, 1.2, '#4d8fd1', { seg: 8 }); } g.off(); boxS(hx, hz, w, d, y - 3, y + h + .25, { ry: a, roof: 1 }); if (R() < .3) roofs.push({ x: hx, z: hz, y: y + h + .25, w, d }); }
+  for (const [hx, hz, a] of ok) { const g = chunk(hx, hz), y = H(hx, hz), w = 4.4 + R() * 1.6, d = 4 + R() * 1.4, h = pk([3.1, 3.1, 6.2, 6.2]), c = pk(cs); g.at(hx, y - 2, hz, a); g.bot(0, 0, 0, w, h + 2, d, c); g.box(-.9, 3.6, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1.1, 3.1, d / 2, .95, 2, .12, pk(cs)); if (h > 4) { g.box(-1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); } g.bot(0, h + 2, 0, w + .5, .25, d + .5, '#d9825b'); if (R() < .5) { g.cyl(w * .25, h + 2.9, -d * .2, .6, 1.2, '#4d8fd1', { seg: 8 }); caixaS(hx, hz, a, w * .25, -d * .2, 1.1, 1.1, y + h, y + h + 1.5); } g.off(); boxS(hx, hz, w, d, y - 3, y + h + .25, { ry: a, roof: 1 }); if (R() < .3) roofs.push({ x: hx, z: hz, y: y + h + .25, w, d }); }
   // escadaria de azulejos, da base ao alto
   const A = 3.5; for (let i = 0; i < 64; i++) { const r = 56 - i * .72, sx = x + Math.sin(A) * r, sz = z + Math.cos(A) * r, y = H(sx, sz) + .22, g = chunk(sx, sz); g.at(sx, y - .5, sz, A); g.box(0, 0, 0, 4, 1, .8, '#fff', { win: [11, .45, .5, i] }); g.off(); }
   // quadra no alto

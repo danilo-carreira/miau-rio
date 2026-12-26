@@ -138,6 +138,7 @@ void main(){
     vec2 id = floor(vFx.yz); float s = h21(id+floor(vFx.w*8.+.5)/8.), ac = smoothstep(.1,.5,uNight), tw = .5+.5*sin(uTime*(2.+s*3.)+s*40.);
     vec3 k = vFx.w < 1. ? vec3(1.,.92,.62) : vFx.w < 2. ? .6+.4*cos(6.283*(s+vec3(0.,.33,.67))) : vFx.w < 3. ? vec3(.42,1.,.48) : vec3(.55,.85,1.);
     float on = step(length(fract(vFx.yz)-.5), .33)*near_; c = mix(c, k, max(on, (1.-near_)*.45*ac)); glow = max(on*(.3+.7*ac)*(.55+.45*tw), (1.-near_)*.5*ac); }
+  else if(ty == 17.){ float t = fract(uTime/18. + vFx.z*.5), on = vFx.y < .5 ? step(.5, t) : vFx.y < 1.5 ? step(.41, t)*step(t, .5) : step(t, .41); c *= mix(.20, 1.1, on); glow = on; liso = 1.; }   // semáforo: verde, amarelo, vermelho
   else if(ty == 13.) glow = .85;                                   // sempre aceso
   else if(ty == 5.){                              // chão: grama, areia, pedra
     flat_ = 1.; float n1 = vno(vW.xz*.16), n2 = vno(vW.xz*.55+9.);
@@ -320,6 +321,16 @@ export class Geo {
     const v = this.P.length / 3, k = rgb(c), f = (o && o.fx) || [0, 0, 0, 0];
     [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].forEach(([a, b]) => { this.P.push(x + a, y, z + b); this.N.push(0, 1, 0); this.S.push(0, 1, 0); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); });
     this.I.push(v, v + 2, v + 1, v, v + 3, v + 2); return this;
+  }
+  // fita contínua ao longo de um caminho: perfil é o corte [lado, altura] em sentido anti-horário
+  fita(pts, perfil, c, o = {}) {
+    const n = pts.length, m = perfil.length, k = rgb(c), f = o.fx || [0, 0, 0, 0], lado = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; });
+    const nor = perfil.map((p, j) => { const q = perfil[(j + 1) % m], x = q[1] - p[1], y = p[0] - q[0], l = Math.hypot(x, y) || 1; return [x / l, y / l]; }), qu = perfil.map((_, j) => { const a = nor[j], b = nor[(j + m - 1) % m], x = a[0] + b[0], y = a[1] + b[1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; });
+    const poe = (i, j, a, q) => { const p = pts[i], s = lado[i], w = (j2 => perfil[j2 % m])(j), Q = qu[j % m]; this.P.push(p[0] + s[0] * w[0], p[1] + w[1], p[2] + s[1] * w[0]); if (a) this.N.push(...a); else this.N.push(s[0] * nor[q][0], nor[q][1], s[1] * nor[q][0]); if (o.sl) this.S.push(0, 0, 0); else this.S.push(s[0] * Q[0], Q[1], s[1] * Q[0]); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); };
+    const tri = (...t) => { this.I.push(...t); if (!o.sl) this.J.push(...t); };
+    for (let j = 0; j < m; j++) for (let i = 0; i < n - 1; i++) { const v = this.P.length / 3; poe(i, j, 0, j); poe(i, j + 1, 0, j); poe(i + 1, j + 1, 0, j); poe(i + 1, j, 0, j); tri(v, v + 2, v + 1, v, v + 3, v + 2); }
+    for (const e of [0, n - 1]) { const s = lado[e], a = e ? [s[1], 0, -s[0]] : [-s[1], 0, s[0]], v = this.P.length / 3; for (let j = 0; j < m; j++) poe(e, j, a); for (let j = 1; j < m - 1; j++) e ? tri(v, v + j + 1, v + j) : tri(v, v + j, v + j + 1); }
+    return this;
   }
   build() {
     const g = new T.BufferGeometry(); const f = (n, a, k) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
