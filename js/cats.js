@@ -61,6 +61,7 @@ function homeCats() { const near = Math.hypot(pl.p.x - SPOT.casa.x, pl.p.z - SPO
 export function updateHome(dt) { for (const h of home) { h.m.tail.value = Math.sin(G.t * 2 + h.k) * .5; h.m.rotation.z = Math.sin(G.t * 1.4 + h.k) * .04; h.m.scale.y = 1 + Math.sin(G.t * 2.6 + h.k) * .02; } }
 // miado que chama os gatinhos
 export function callCats() {
+  if (G.superMiau && G.superMiau()) return; // na história, o Supermiado tem serviço a fazer
   G.sfx.miau(1.25, .26); setFace('lingua', .8); speak(heroi().chama, () => pl.p, { dy: 1.95, l: 1.1, who: 'eu' }); let best = null, bd = 1e9; for (const k of live) { const d = Math.hypot(k.x - pl.p.x, k.z - pl.p.z) - (k.album ? 40 : 0); if (d < bd) { bd = d; best = k; } }
   setTimeout(() => {
     if (best && Math.hypot(best.x - pl.p.x, best.z - pl.p.z) < 85) { const d = Math.hypot(best.x - pl.p.x, best.z - pl.p.z); G.sfx.miau(1.5, clamp(.25 - d * .002, .06, .25)); if (d < 40) speak('Miau!', () => best.m.position, { dy: 1.2, l: 1.8, who: best }); paws(best.x, best.z); G.hint = { x: best.x, z: best.z, t: 9 }; }

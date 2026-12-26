@@ -12,8 +12,10 @@ function studio(obj, pos, look, w, h, fov = 28) {
 }
 const cache = new Map(); const memo = (k, f) => { let u = cache.get(k); if (!u) cache.set(k, u = f().toDataURL()); return u; };
 export const catPic = d => memo('c' + d.id, () => { const c = makeCat(d.c, 1 / ESC); c.rotation.y = -.45; const u = studio(c, [0, .85, 2.75], [0, .53, 0], 200, 200, 25); c.free(); return u; });
+G.fotoGato = d => catPic(d);
 export const facePic = n => memo('p' + n.id, () => { const p = makePerson(n.o, 1 / ESC); p.rotation.y = .28; const tall = n.o.x === 'cartola'; const u = studio(p, [0, 1.75, 3.1], [0, tall ? 1.72 : 1.56, 0], 200, 200, tall ? 32 : 25); p.free(); return u; });
-export const heroPic = (look, face = 'feliz') => memo('h' + Object.values(look) + face, () => { const h = buildHero(look); h.root.scale.setScalar(1); h.face.userData.set(face); h.root.rotation.y = .3; const u = studio(h.root, [0, 1.3, 3.1], [0, 1, 0], 240, 240, 43); h.free(); return u; });
+export const heroPic = (look, face = 'feliz') => memo('h' + Object.values(look) + face + Math.min(6, G.save.hist), () => { const h = buildHero(look); h.root.scale.setScalar(1); h.face.userData.set(face); h.root.rotation.y = .3; const u = studio(h.root, [0, 1.3, 3.1], [0, 1, 0], 240, 240, 43); h.free(); return u; });
+export const heroFace = look => memo('f' + Object.values(look) + G.save.hist, () => { const h = buildHero(look); h.root.scale.setScalar(1); h.face.userData.set('feliz'); h.root.rotation.y = .28; const u = studio(h.root, [0, 1.35, 3], [0, 1.16, 0], 200, 200, 24); h.free(); return u; });
 // bicho do mar e móvel, enquadrados pelo tamanho
 const enquadra = (o, w, dir = [.75, .4, 1]) => { const b = new T.Box3().setFromObject(o), c = b.getCenter(new T.Vector3()), r = b.getSize(new T.Vector3()).length() / 2, d = r * 2.35; const q = new T.Vector3(...dir).normalize().multiplyScalar(d).add(c); return studio(o, q.toArray(), c.toArray(), w, w, 50); };
 G.fotoBicho = e => memo('b' + e.id, () => { const m = fazBicho(e), u = enquadra(m, 200, e.fixo ? [.35, 1.3, .8] : undefined); m.free ? m.free() : m.geometry.dispose(); return u; });

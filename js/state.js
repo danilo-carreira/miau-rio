@@ -1,7 +1,7 @@
 // Estado do jogo e progresso salvo.
 import { T } from './ink.js';
 const KEY = 'miau-rio-1';
-export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], t: 0 });
+export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], hist: 0, et: 0, histAv: -1, t: 0 });
 export const G = {
   t: 0, dt: 0, mode: 'capa', freeze: 0, save: blank(),
   pl: { p: new T.Vector3(15, 1.4, 10), v: new T.Vector3(), yaw: Math.PI, on: true, st: 'livre', air: 0, flap: 1, sp: 0, veh: null, ride: null, inv: 0, squash: 0, step: 0 },
@@ -12,6 +12,8 @@ export const G = {
 };
 // marca: coleção de coisas únicas (true na primeira vez) · conta: contadores
 G.marca = (g, id) => { const m = G.save.marcas, a = m[g] || (m[g] = []); if (a.includes(id)) return false; a.push(id); return true; };
+// dons da história: valem depois do capítulo; domJa é o dom emprestado durante ele
+G.dom = n => G.save.hist >= n || G.domJa >= n;
 G.conta = (k, q = 1) => { G.save.cont[k] = (G.save.cont[k] || 0) + q; };
 // progresso antigo ganha os campos novos (o Aeromiau virou Aeroporto Santos Miau)
 // o nome único de antes fica com a menina; os meninos começam sem nome

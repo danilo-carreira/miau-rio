@@ -1,7 +1,7 @@
 // Moradores: gente com nome, mania e lugar certo, mais as rodinhas de amigos, os pombos, as varandas e a torcida.
 import { T, Geo, WORLD, THIN, clamp, damp, angDiff, rnd, pick, seeded } from './ink.js';
 import { H, PAV, CITY, LOJAS, ground, root } from './world.js';
-import { SKINS, HAIRS, makePerson, makeDog, personGeo, ESC } from './chars.js';
+import { SKINS, HAIRS, makePerson, makeDog, personGeo, ESC, BARAO } from './chars.js';
 import { G, store } from './state.js';
 import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
 import { sky, setWx, isNight, WX } from './sky.js';
@@ -51,6 +51,7 @@ export const MORADORES = [
   { id: 'caio', n: 'Caio Cochicho', t: 'Sabe segredos e conta baixinho', at: [512.6, -88.4, -.6], o: { s: S[0], h: '#2a1b22', hs: 'curto', c: '#2f8f5b', p: '#33303f', slv: 1, x: 'palha', br: [0, 2.2] }, d: ['(psiu... chega mais perto... mais... tá bom, aí!)', '(eu sei de tudo, mas só conto metade)', '(o museu, de noite, parece que vai decolar)'], g: ['Psiu... ei... você...'], f: ['Qual é o segredo?', () => { const c = nextCat(); if (!c) return '(por agora, nenhum gatinho escondido. Volte outra hora!)'; const p = c.roof ? c.roof : c.at; G.hint = { x: p[0], z: p[1], t: 60 }; return `(${c.n}... ${c.d.charAt(0).toLowerCase() + c.d.slice(1)} Siga a seta, e não diga que fui eu!)`; }] },
   { id: 'zuleica', n: 'Zuleica Previsão', t: 'Prevê o tempo com uma bola de cristal', at: [717, 68, .5], o: { s: S[2], h: '#1b1822', hs: 'longo', c: '#b06bea', p: '#7a55c7', dress: 1, x: 'flor', xc: '#ffd447', br: [1.25, 1.25] }, p: ['bola'], d: ['Vejo... vejo... vejo que você está me vendo!', 'Amanhã vai ter manhã. Podem anotar.', 'Errei ontem, mas ontem já passou.'], g: ['Eu já sabia!'], f: ['Mudar o tempo', () => { const k = pick(['sol', 'chuva', 'vento', 'arco', 'nuvens'].filter(w => w !== sky.wx && !(w === 'arco' && isNight()))); setWx(k, 90); burst(SH.estrela, pl.p, 16, { c: ['#d7c2ff', '#fff'] }); return `A bola girou e disse: ${WX[k].n.toLowerCase()}! Olha para o céu!`; }] },
   { id: 'estela', n: 'Estela Luneta', t: 'Mora no mundo da lua', at: [706.6, -131.4, 2.6], o: { s: S[4], h: '#1b1822', hs: 'tranca', c: '#2b2a55', p: '#ffd447', dress: 1, x: 'oculos' }, luneta: 1, d: ['Cada estrela é um gato acordado de noite.', 'Contei até mil e uma estrelas e espirrei. Tive que recomeçar.', 'De dia eu olho as nuvens. Aquela ali é uma coxinha.'], noite: ['A lua está tão perto que dá para fazer cafuné.'], f: ['Olhar na luneta', r => { olhaLua(); ganha(r, 4, 'Olho no céu:'); return isNight() ? 'Viu as crateras? São as pegadas de um gato gigante.' : 'Viu o museu redondo? Parece um disco voador! De noite dá para ver a lua.'; }] },
+  { id: 'baraoamigo', hist: 6, n: 'Barão Atchim', t: 'Era vilão, agora é vovô de gato', at: [509, -164.4, .4], o: BARAO, d: ['O Novelo ronca mais alto que o meu dirigível. Que saudade eu tinha disso!', 'Sabe, {n}, eu espirrava porque sentia falta dele. Que nariz complicado.', 'O Lencinho agora coleciona folhas secas. Folhas! No chão! De propósito!'], g: ['AAA... nada. Que alívio!', 'Quem quer dar um biscoito para o Novelo?'], f: ['Espirrar de brincadeira', r => { G.sfx.atchim(); pow('ATCHIIIM!', r, { dy: 2.6, s: 62 }); G.cam.shake = .7; confetti(r, 40); ganha(r, 5, 'Espirro de mentirinha:'); return 'Este foi só pela diversão! Saúde para nós!'; }] },
 ];
 
 // a luneta: a câmera aproxima a lua por uns segundos
@@ -113,7 +114,7 @@ function torcida(R) {
   ola = tipos.map((g, i) => { const m = new T.InstancedMesh(g, WORLD.main, L[i].length), o = new T.InstancedMesh(g, THIN.line, L[i].length); o.instanceMatrix = m.instanceMatrix; m.frustumCulled = o.frustumCulled = false; m.visible = o.visible = false; G.world.add(m, o); return { m, o, L: L[i] }; });
 }
 const M = new T.Matrix4(), Q = new T.Quaternion(), V = new T.Vector3(), U1 = new T.Vector3(1, 1, 1), EU = new T.Euler();
-function updOla() { const on = near(-58, -376) < 62; for (const { m, o, L } of ola) { m.visible = o.visible = on; if (!on) continue; L.forEach(([x, y, z, a], i) => { const w = Math.sin(G.t * 1.7 - a), h = Math.max(0, w - .55) * 2.2; V.set(x, y + h, z); Q.setFromEuler(EU.set(0, a + Math.PI, 0)); M.compose(V, Q, U1); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; } }
+function updOla() { const on = near(-58, -376) < 62 && !(G.mission && G.mission.cap === 2); for (const { m, o, L } of ola) { m.visible = o.visible = on; if (!on) continue; L.forEach(([x, y, z, a], i) => { const w = Math.sin(G.t * 1.7 - a), h = Math.max(0, w - .55) * 2.2; V.set(x, y + h, z); Q.setFromEuler(EU.set(0, a + Math.PI, 0)); M.compose(V, Q, U1); m.setMatrixAt(i, M); }); m.instanceMatrix.needsUpdate = true; } }
 
 // ---------- pombos: ciscam na praça e levantam voo quando alguém chega ----------
 const BANDOS = [[18, 12.2], [8, 3.4], [-60, 86], [40, 88], [96, -270], [16, -300], [508, 36], [606.5, 67], [636, 52], [160, -50]];
@@ -141,7 +142,7 @@ let gritaT = 3;
 export function updateMoradores(dt) {
   if (G.emCasa()) return; const jogo = G.mode === 'jogo', hr = sky.hour, chove = sky.cur.rain > .3, livre = jogo && !G.mission && !G.ev && pl.st === 'livre'; gritaT -= dt;
   for (const r of fixos) {
-    if (r.mudo) continue; const m = r.m, d = near(r.x, r.z); if (d > 74) { vis(m, false); r.vivo = 0; continue; } const na = !r.h || hr > r.h[0] && hr < r.h[1]; if (!r.vivo || d > 40) r.vivo = na ? 1 : -1; vis(m, r.vivo > 0); if (!m.visible) continue; longeLeve(m, d); r.olha = Math.max(0, (r.olha || 0) - dt); r.mexe = Math.max(0, (r.mexe || 0) - dt); r.gira = Math.max(0, (r.gira || 0) - dt); if (r.u) r.u.visible = chove && r.a !== 'estatua';
+    if (r.mudo) continue; const m = r.m, d = near(r.x, r.z); if (d > 74) { vis(m, false); r.vivo = 0; continue; } const na = (!r.hist || G.save.hist >= r.hist && !(G.mission && G.mission.historia)) && (!r.h || hr > r.h[0] && hr < r.h[1]); if (!r.vivo || d > 40) r.vivo = na ? 1 : -1; vis(m, r.vivo > 0); if (!m.visible) continue; longeLeve(m, d); r.olha = Math.max(0, (r.olha || 0) - dt); r.mexe = Math.max(0, (r.mexe || 0) - dt); r.gira = Math.max(0, (r.gira || 0) - dt); if (r.u) r.u.visible = chove && r.a !== 'estatua';
     let yaw = r.at[2], sw = 0, y = r.y, rz = 0, rx = 0; const perto = d < 4.2 && Math.abs(pl.p.y - r.y) < 3, t = G.t + r.ph;
     if (r.anda) { const [gx, gz] = r.anda[r.i % r.anda.length], D = Math.hypot(gx - r.x, gz - r.z); if (D < .6) r.i++; const para = perto && pl.speed < 2 || r.olha > 0; yaw = para ? Math.atan2(pl.p.x - r.x, pl.p.z - r.z) : Math.atan2(gx - r.x, gz - r.z); if (!para) { r.x += Math.sin(r.yaw) * r.sp * dt; r.z += Math.cos(r.yaw) * r.sp * dt; sw = Math.sin(t * r.sp * 3) * (r.a === 'corre' ? .95 : .6); } r.y = y = chao(r.x, r.z); if (r.dogs) r.dogs.forEach((q, i) => { q.swing.value = para ? 0 : Math.sin(t * 9 + i) * .8; q.tail.value = Math.sin(t * 12 + i) * .6; }); }
     else if (perto && r.a !== 'estatua' && !r.o.senta && r.a !== 'yoga') yaw = Math.atan2(pl.p.x - r.x, pl.p.z - r.z);
