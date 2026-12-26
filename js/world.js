@@ -93,6 +93,7 @@ export function blocked(x, y, z) { if (H(x, z) > y - .2) return true; for (const
 // ---------- montagem ----------
 const chunks = new Map(), CH = 70;
 export function chunk(x, z) { const k = Math.floor(x / CH) + '_' + Math.floor(z / CH); let g = chunks.get(k); if (!g) chunks.set(k, g = new Geo()); return g; }
+export const ABRIGOS = []; // onde dá para se esconder da chuva: { x, z, v: vagas }
 export const lamps = [], doors = [], trash = [];
 export const root = new T.Group();
 export const signs = []; // {x,y,z,ry,w,t}
@@ -117,7 +118,8 @@ export function tree(x, z, s = 1, c = pk(['#3fae5d', '#2f9a55', '#5cbd52', '#7cc
   cylS(x, z, .35 * s, y - 1, y + 2 * s); cylS(x, z, 1.5 * s, y + 1.9 * s, y + 4.3 * s, { copa: 1 }); // copa: só a câmera desvia
 }
 export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); g.cone(x, y + 4.98, z, .42, .26, '#3b4457', { seg: 8 }); lamps.push([x, y, z]); cylS(x, z, .18, y, y + 4); }
-export function umbrella(x, z, c, y = H(x, z), r = 1.7) { const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
+export function umbrella(x, z, c, y = H(x, z), r = 1.7) { ABRIGOS.push({ x, z, v: [[-.75, 0], [.15, -.85], [.1, .85]] }); const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
+export const quiosque = (x, z) => ABRIGOS.push({ x, z, v: [.4, 1.2, 2, 4.3, 5.1, 5.9].map(a => [Math.sin(a) * 2.5, Math.cos(a) * 2.5]) });
 export function chair(g, x, z, y, ry, c = '#e2a04c') { g.at(x, y, z, ry); g.box(0, .5, 0, .6, .07, .6, c); g.box(0, .95, -.3, .6, .55, .07, c, { rx: -.15 }); g.bar([-.25, 0, -.25], [.25, .5, .25], .03, '#30343f'); g.bar([.25, 0, -.25], [-.25, .5, .25], .03, '#30343f'); g.off(); }
 
 export function building(cx, cz, w, d, h, c, face) {
@@ -219,11 +221,8 @@ function praca() {
   for (const [a, b] of [[-12, -12], [12, 12], [-12, 12]]) tree(x + a, z + b, 1.15);
 }
 function casa() {
-  const { x, z } = SPOT.casa, g = chunk(x, z), y = PAV;   // casa com cara de gato
-  g.bot(x, y, z, 14, 6.4, 9, '#ff9fc0', { c2: '#f77fa8' }); g.bot(x, y + 6.4, z, 14.8, .5, 9.8, '#fff6e2');
-  g.cone(x - 4.6, y + 8.4, z, 2.4, 3.6, '#ff9fc0', { seg: 4, ry: .785, rz2: 1.8 }); g.cone(x + 4.6, y + 8.4, z, 2.4, 3.6, '#ff9fc0', { seg: 4, ry: .785, rz2: 1.8 }); g.cone(x - 4.6, y + 8.1, z + .7, 1.4, 2.2, '#ffe1ea', { seg: 4, ry: .785 }); g.cone(x + 4.6, y + 8.1, z + .7, 1.4, 2.2, '#ffe1ea', { seg: 4, ry: .785 });
-  for (const s of [-1, 1]) { g.sph(x + s * 3.2, y + 4.3, z + 4.5, 1.15, 1.35, .25, '#fffdf2', { fx: [4] }); g.sph(x + s * 3.2, y + 4.2, z + 4.72, .45, .95, .12, '#2c2233'); for (let k = -1; k <= 1; k++) g.box(x + s * 5.8, y + 2.7 + k * .45, z + 4.6, 2.2, .08, .08, '#4a2d3c', { rz: k * .16 * s }); }
-  g.sph(x, y + 3.2, z + 4.6, .5, .35, .25, '#e8436d'); g.half(x, y, z + 4.5, 1.7, 2.7, .3, '#5b2a42'); doors.push({ x, z: z + 6 });
+  const { x, z } = SPOT.casa, g = chunk(x, z), y = PAV; // a fachada com cara de gato fica em casa.js, porque muda com o estilo
+  doors.push({ x, z: z + 6 });
   boxS(x, z, 14, 9, 0, y + 6.9, { roof: 1 });
   // quintal dos gatinhos
   for (let i = -7; i <= 7; i++) if (Math.abs(i) > 1) { g.box(x + i, y + .55, z + 11, .22, 1.1, .1, '#fffaf0'); } g.box(x - 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0'); g.box(x + 4.5, y + .7, z + 11, 5.6, .1, .06, '#fffaf0');
@@ -261,7 +260,7 @@ function praia() {
   for (let x = -130; x <= 100; x += 20) palm(x + 6, 72, 5.6, CITY);
   const cs = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f'];
   for (let i = 0; i < 34; i++) { const x = -134 + i * 7.1 + R() * 3, z = 100 + R() * 15; if (Math.abs(x + 62) < 17 || Math.abs(x - 44) < 5) continue; umbrella(x, z, cs[i % 6]); const g = chunk(x, z), y = H(x, z); g.at(x + 1.5, y, z + .7, R() * 6); g.box(0, .32, 0, .8, .1, 1.5, cs[(i + 2) % 6], { fx: [7, 4] }); g.box(0, .7, -.8, .8, .8, .1, cs[(i + 2) % 6], { rx: -.5 }); g.off(); }
-  for (const x of [-105, -28, 22, 82]) { const g = chunk(x, 90), y = CITY; g.cyl(x, y + 1, 91, 1.9, 2, '#ffd28a', { seg: 12 }); g.cyl(x, y + 1.15, 91, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(x, y + 3.6, 91, 3.2, 1.7, '#c99a4e', { seg: 10 }); g.cone(x, y + 4.4, 91, 2.1, 1.2, '#ddb163', { seg: 10 }); for (let i = 0; i < 5; i++) g.sph(x - 1 + i * .5, y + 1.42, 92.6, .22, .24, .22, '#4caf50', { seg: 6 }); cylS(x, 91, 2, 0, y + 1.3); cylS(x, 91, 2.8, y + 2.8, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(x + Math.sin(i * 2.1) * 1.8, y + 2, 91 + Math.cos(i * 2.1) * 1.8, .08, 2.4, '#a8683c', { seg: 5 }); }
+  for (const x of [-105, -28, 22, 82]) { const g = chunk(x, 90), y = CITY; quiosque(x, 91); g.cyl(x, y + 1, 91, 1.9, 2, '#ffd28a', { seg: 12 }); g.cyl(x, y + 1.15, 91, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(x, y + 3.6, 91, 3.2, 1.7, '#c99a4e', { seg: 10 }); g.cone(x, y + 4.4, 91, 2.1, 1.2, '#ddb163', { seg: 10 }); for (let i = 0; i < 5; i++) g.sph(x - 1 + i * .5, y + 1.42, 92.6, .22, .24, .22, '#4caf50', { seg: 6 }); cylS(x, 91, 2, 0, y + 1.3); cylS(x, 91, 2.8, y + 2.8, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(x + Math.sin(i * 2.1) * 1.8, y + 2, 91 + Math.cos(i * 2.1) * 1.8, .08, 2.4, '#a8683c', { seg: 5 }); }
   // campinho
   { const { x, z } = SPOT.campo; for (const s of [-1, 1]) { const g = chunk(x + s * 13, z), y = H(x, z), gx = x + s * 13; g.cyl(gx, y + 1.3, z - 2.6, .1, 2.6, '#fff'); g.cyl(gx, y + 1.3, z + 2.6, .1, 2.6, '#fff'); g.bar([gx, y + 2.6, z - 2.6], [gx, y + 2.6, z + 2.6], .1, '#fff'); for (let i = 0; i < 6; i++) { g.bar([gx, y + 2.6, z - 2.6 + i * 1.04], [gx + s * 1.3, y, z - 2.6 + i * 1.04], .025, '#fff'); } for (let i = 1; i < 4; i++) g.bar([gx + s * 1.3 * (1 - i / 4), y + 2.6 * i / 4, z - 2.6], [gx + s * 1.3 * (1 - i / 4), y + 2.6 * i / 4, z + 2.6], .025, '#fff'); boxS(gx + s * 1.1, z, .5, 5.2, y, y + 1.4); } }
   // posto e castelo de areia
@@ -356,8 +355,8 @@ function extras() {
 }
 
 // ---------- letreiros, luzes, água, borda da página ----------
-export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU'];
-export function nomeCasa(n) { SIGNS[13] = n ? 'CASA DA ' + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
+export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU'];
+export function nomeCasa(n, de = 'DA') { SIGNS[13] = n ? `CASA ${de} ` + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null;
 function signMesh() {
   const N = SIGNS.length, c = document.createElement('canvas'); c.width = 512; c.height = 64 * N; const x = c.getContext('2d'); const cs = ['#e8433f', '#2d7fc4', '#f0a31c', '#2f8f5b', '#d94f93', '#7a55c7'];

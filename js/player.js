@@ -4,6 +4,7 @@ import { H, waterAt, ground, push, blocked, borda, PONTE, ponteY } from './world
 import { G } from './state.js';
 import { spawn, burst, pow, SH } from './fx.js';
 import { VEH, makeGlider, ESC } from './chars.js';
+import { corpo, pof } from './fisica.js';
 export function avisa(r) { if (!r || G.t - (pl.edgeT || -9) < 5) return; pl.edgeT = G.t; G.sfx.ops(); pow('EPA! FIM DA PÁGINA!', pl.p, { l: 1.8 }); }
 const tmp = new T.Vector3(), GR = 25; let glider = null;
 export const pl = G.pl;
@@ -37,9 +38,9 @@ export function updatePlayer(dt) {
   if (I.jumpP) { if (pl.st === 'nado') { v.y = 9; p.y += .3; pl.st = 'livre'; pl.on = false; pl.flap = 1; splash(p); } else if (pl.on || pl.air < .12) { if (!(V && V.water)) { v.y = jumpV() * (V ? .85 : 1); pl.on = false; pl.air = .2; pl.squash = .6; G.sfx.pulo(); burst(SH.fumaca, p, 3, { y: .05, up: 1.5, s: .2 }); } } else if (pl.flap > 0 && !V) { pl.flap--; v.y = jumpV() * .82; G.sfx.asa(); pl.wing = 1; burst(SH.estrela, p, 6, { c: ['#ffd1e6', '#d7c2ff', '#c2e6ff'], up: 1, s: .2, g: 3 }); } }
   if (!pl.on && pl.st !== 'nado') { v.y -= gr * dt; if (I.jump && v.y < -2.3 && !V) { v.y = damp(v.y, -2.3, 12, dt); pl.glide = true; } v.y = Math.max(v.y, -30); }
   // andar com ladeira
-  const h0 = H(p.x, p.z), ox = p.x, oz = p.z, y0 = p.y; let mx = v.x * dt, mz = v.z * dt; const L = Math.hypot(mx, mz);
+  const h0 = H(p.x, p.z); let mx = v.x * dt, mz = v.z * dt; const L = Math.hypot(mx, mz);
   if (L > 1e-5) { const h1 = H(p.x + mx / L * .5, p.z + mz / L * .5), sl = (h1 - h0) / .5; if (pl.on && !ground(p.x, p.z, p.y).s) { if (sl > 2.1) { mx = mz = 0; pl.sp *= .6; } else if (sl > 0) { const f = 1 / (1 + sl * .42); mx *= f; mz *= f; } } p.x += mx; p.z += mz; }
-  const r = V && V.big ? .95 : .38; if (push(p, r, p.y, 1.4) && V && Math.hypot(p.x - ox, p.z - oz) < L * .4) pl.sp *= .5;
+  if (!V) push(p, .38, p.y, 1.4); else { const s = Math.sin(pl.yaw), c = Math.cos(pl.yaw); let f = 0; for (const [d, r] of corpo(pl.veh.k)) { const q = { x: p.x + s * d, z: p.z + c * d }, a = q.x, b = q.z; if (push(q, r, p.y, 1.4)) { p.x += q.x - a; p.z += q.z - b; f = Math.max(f, -((q.x - a) * s + (q.z - b) * c) * Math.sign(pl.sp) / (L || 1)); } } if (f > .75 && pl.sp > 6) { pof(p.x + s, p.y, p.z + c, pl.sp); pl.sp *= -.3; } else if (f > 0) pl.sp *= 1 - .5 * Math.min(1, f); }
   avisa(borda(p));
   // chão, água, molas; na ponte o guarda-corpo segura de lado
   const g = ground(p.x, p.z, p.y, pl.on ? .65 : .25), gy = g.y; if (g.s && g.s.f && pl.on || V && p.x > 205 && p.x < 482 && Math.abs(p.z - PONTE) < 6.6 && p.y > ponteY(p.x) - .4) p.z = clamp(p.z, PONTE - 4.9, PONTE + 4.9); if (!V && pl.st !== 'nado' && wl > gy && p.y < wl - .55) { pl.st = 'nado'; v.y = 0; splash(p); }

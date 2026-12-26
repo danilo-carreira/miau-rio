@@ -1,5 +1,5 @@
 // Liga tudo: carrega, mostra a capa, conta a historinha e roda o jogo.
-import { T, U, Geo, clamp, rnd } from './ink.js';
+import { T, U, Geo, clamp, rnd, SS } from './ink.js';
 import { buildWorld, PAV, CITY, root, recorta } from './world.js';
 import { buildSky, updateSky, sky, setWx, isNight, light } from './sky.js';
 import { G, load, store, cloud, wipe } from './state.js';
@@ -7,7 +7,7 @@ import { buildHero, makeCat, makePerson, makeAirship, BARAO, COATS, ESC, heroi }
 import { initFx, updateFx, confetti, burst, SH, fxMesh, pow } from './fx.js';
 import { updatePlayer, updateHero, updateCam, poseHero, setPos, dismount, alight, setFace } from './player.js';
 import { updateCats, updateHome, live } from './cats.js';
-import { buildPeds, placePeds, buildCars, buildZoo, buildFish, buildVehicles, buildRides, updateLife } from './life.js';
+import { buildPeds, placePeds, peds, cars, vehs, zoo, buildCars, buildZoo, buildFish, buildVehicles, buildRides, updateLife } from './life.js';
 import { buildPlay, updatePlay, rollEvent, talk, npcs, EV } from './play.js';
 import { updateHud, bindInput, buildMap, $ } from './ui.js';
 import { buildGames, updateGames, stopDrive, GAMES, nivel } from './games.js';
@@ -22,6 +22,7 @@ import { buildCidade, updateCidade } from './cidade.js';
 import { buildAeroporto, updateAeroporto } from './aeroporto.js';
 import { updateLojas, saiLoja, fechaLoja, loja } from './lojas.js';
 import { updatePlatina } from './platina.js';
+import { updateFisica } from './fisica.js';
 import './novas.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const bar = p => { const b = $('#carga i'); if (b) b.style.width = p + '%'; }, tickFrame = () => new Promise(r => setTimeout(r, 0));
@@ -38,7 +39,7 @@ async function boot(hot) {
     const o = G.hero, n = G.hero = buildHero(G.save.look); for (const k of ['root', 'head', 'armR']) for (const c of [...o[k].children]) if (!o.partes.has(c)) { n[k].add(c); if (k === 'root') c.scale.multiplyScalar(o.root.scale.x / n.root.scale.x); }
     o.free(); scene.add(n.root); setFace('feliz', 1.5); burst(SH.estrela, pl.p, 14, { c: ['#ffd447', '#ff7bb0', '#49c6e5'] }); };
   G.home = () => { fechaCasa(); fechaLoja(); stopDrive(); if (pl.veh) dismount(0); if (pl.ride) alight(true); pl.st = 'livre'; setPos(15, PAV + .1, 11, Math.PI); G.cam.pitch = .27; pl.on = true; };
-  sky.onThunder = () => { setTimeout(() => sfx.trovao(), rnd(200, 900)); if (G.mode === 'jogo') { const f = cam.getWorldDirection(new T.Vector3()); pow('CABRUM!', new T.Vector3(cam.position.x + f.x * 30, cam.position.y + 11, cam.position.z + f.z * 30), { dy: 0, s: 54, c: '#ffe600' }); setFace('uau', .8); } };
+  sky.onThunder = () => { if (sky.fundo) return; setTimeout(() => sfx.trovao(), rnd(200, 900)); if (G.mode === 'jogo' && !G.emCasa()) { const f = cam.getWorldDirection(new T.Vector3()); pow('CABRUM!', new T.Vector3(cam.position.x + f.x * 30, cam.position.y + 11, cam.position.z + f.z * 30), { dy: 0, s: 54, c: '#ffe600' }); setFace('uau', .8); } };
   sky.onChange = k => { if (G.mode === 'jogo' && G.save.tut > 2 && !G.ev) { const t = { chuva: 'Ploc, ploc... lá vem chuva!', temporal: 'Eita, temporal! Quem gosta de trovão?', arco: 'Olha o arco-íris! O que tem no fim dele?', neblina: 'Que neblina! Parece algodão-doce.', vento: 'Que ventania! Segura as orelhas!' }[k]; if (t) G.ui.caption(t); } };
   resize(); addEventListener('resize', resize); bindInput(); capaScene(); ren.compile(scene, cam); bar(100); await tickFrame(); G.ui.refresh(); $('#capa').classList.add('pronta'); form(); requestAnimationFrame(loop); initVoice(); cloud(() => { aplica(); G.ui.refresh(); if (G.mode === 'capa') { G.dress(); form(); } });
   if (hot && hot.play) { start(true); if (hot.p) { setPos(...hot.p); sky.hour = hot.h; sky.wx = hot.w; } }
@@ -56,9 +57,10 @@ function quality(dt) { acc += dt; nf++; if (nf < 70) return; const ms = acc / nf
 // ---------- capa ----------
 function capaScene() { sky.hour = 15.4; sky.frozen = true; const x = 66, z = 88.5; setPos(x, CITY + .05, z, -Math.PI / 2 + .12); pl.on = true; const add = (c, dx, dz, r, s) => { const m = makeCat(c, s); m.position.set(x + dx * .86, CITY + .05, z + dz * .86); m.rotation.y = r; scene.add(m); cast.push(m); }; add(CATS[0].c.sono ? { ...CATS[0].c, sono: 0 } : CATS[0].c, -.75, -.95, -1.2, 1.05); add(CATS[11].c, -.55, .95, -1.9, 1); add(CATS[14].c, .5, 1.6, -1.9, .9); add(CATS[1].c, .4, -1.7, -1.3, .9);
   G.cam.over = (dt, c) => { const pt = innerHeight > innerWidth, t = G.t * .25, d = (pt ? 6 : 4.6) * ESC; c.position.set(x - d, CITY + .85 + Math.sin(t) * .1, z + Math.sin(t) * .5 + (pt ? .1 : -.35)); c.lookAt(x, CITY + ESC * (pt ? .55 : c.aspect > 1.9 && innerHeight < 521 ? 1.05 : .82), z + ESC * (pt ? 0 : innerHeight < 521 ? .55 : -1.05)); if (c.fov !== (pt ? 54 : 42)) { c.fov = pt ? 54 : 42; c.updateProjectionMatrix(); } }; }
-function form() { $('#herois').replaceChildren(G.ui.herois(form)); const s = G.save, i = $('#nome'); i.value = s.name || ''; $('#bComeca').textContent = s.cats.length || s.tut ? 'Continuar!' : 'Começar!'; $('#progresso').textContent = s.cats.length ? `${s.cats.length} de ${CATS.length} gatinhos no álbum` : '40 gatinhos perdidos em duas cidades'; $('#bNovo').hidden = !(s.cats.length || s.tut); const v = $('#bVoz'), vt = () => { v.setAttribute('aria-pressed', !!G.save.voz); v.lastElementChild.textContent = G.save.voz ? 'Leitura em voz alta ligada' : 'Ler os balões em voz alta'; }; vt(); v.onclick = () => { initAudio(); G.save.voz = G.save.voz ? 0 : 1; vt(); say('Oi! Vou ler os balões para você.'); };
+function form(novo) { // novo: nome digitado antes de trocar de personagem
+  const s = G.save, i = $('#nome'), antes = novo || s.name || ''; if (novo) s.name = novo; i.value = antes; $('#herois').replaceChildren(G.ui.herois(() => { const t = i.value.trim().slice(0, 14); form(t !== antes ? t : ''); })); $('#bComeca').textContent = s.cats.length || s.tut ? 'Continuar!' : 'Começar!'; $('#progresso').textContent = s.cats.length ? `${s.cats.length} de ${CATS.length} gatinhos no álbum` : '40 gatinhos perdidos em duas cidades'; $('#bNovo').hidden = !(s.cats.length || s.tut); const v = $('#bVoz'), vt = () => { v.setAttribute('aria-pressed', !!G.save.voz); v.lastElementChild.textContent = G.save.voz ? 'Leitura em voz alta ligada' : 'Ler os balões em voz alta'; }; vt(); v.onclick = () => { initAudio(); G.save.voz = G.save.voz ? 0 : 1; vt(); say('Oi! Vou ler os balões para você.'); };
   let sure = 0; $('#bNovo').onclick = e => { if (!sure) { sure = 1; e.currentTarget.textContent = 'Apagar tudo? Toque de novo'; setTimeout(() => { sure = 0; $('#bNovo').textContent = 'Começar do zero'; }, 3500); return; } wipe(); aplica(); G.dress(); form(); G.ui.refresh(); };
-  $('#capaForm').onsubmit = e => { e.preventDefault(); initAudio(); sfx.vira(); i.blur(); G.save.name = i.value.trim().slice(0, 14); aplica(); store(); if (G.save.tut) start(true); else intro(); }; }
+  $('#capaForm').onsubmit = e => { e.preventDefault(); initAudio(); sfx.vira(); i.blur(); G.save.name = i.value.trim().slice(0, 14); aplica(); store(); const vai = () => G.save.tut ? start(true) : intro(); if (G.save.casa.estilo) vai(); else { $('#capa').hidden = true; G.ui.estilo(vai); } }; }
 // ---------- historinha: quatro quadrinhos tirados do próprio mundo ----------
 function intro() {
   $('#capa').hidden = true; G.mode = 'intro'; const nome = G.save.name || heroi().conta; cast.forEach(m => m.visible = false); G.hero.root.visible = false; const tmp = []; const add = m => { scene.add(m); tmp.push(m); return m; }, clean = () => { tmp.forEach(m => m.free ? m.free() : m.removeFromParent()); tmp.length = 0; }; const pics = [], land = innerWidth > innerHeight, pw = land ? Math.min(900, innerWidth) / 2 - 16 : innerWidth - 24, ph = land ? (innerHeight - 96) / 2 : (innerHeight - 120) / 4, W = 480, Hh = Math.round(clamp(W * ph / pw, 170, 420)), k = clamp(1.65 / (W / Hh), .62, 1.1);
@@ -83,14 +85,14 @@ function loop(now) {
 function frame(dt) {
   G.t += dt; G.dt = dt; U.uTime.value = G.t % 3600; const M = G.mode;
   if (M === 'jogo') {
-    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
+    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
   } else if (M === 'capa') { cast.forEach((m, i) => { m.tail.value = Math.sin(G.t * 2 + i) * .5; m.rotation.z = Math.sin(G.t * 1.6 + i) * .05; }); }
   if (M === 'capa' || M === 'jogo') updateHero(dt); else if (M === 'menu') updateHero(dt * .6);
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro') updateCam(dt);
   sky.fundo = cam.position.y < -.15 && M !== 'intro' ? -cam.position.y : 0; recT -= dt; if (recT < 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z); }
   if (M !== 'intro') { updateSky(M === 'menu' ? 0 : dt, pl.p, cam); scene.background = sky.fundo || sky.casa ? fundoBg.copy(U.uFog.value) : null; updateFx(M === 'menu' ? 0 : dt); }
-  if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain, sky.night); }
+  if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
   if (M !== 'intro') ren.render(scene, cam);
 }
-window.__G = G; window.__dbg = { GAMES, nivel,  frame, sky, setWx, rollEvent, talk, npcs, live, setPos, EV, U, ren: () => ren };
+window.__G = G; window.__dbg = { GAMES, nivel,  frame, sky, setWx, rollEvent, talk, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
 export default () => { const h = window.claude && window.claude.hot; if (h && h.ready) h.ready(d => boot(d)); else boot(h ? h.data : null); };

@@ -1,6 +1,6 @@
 // Ponte e Niterói: Icaraí, MAC, Parque da Cidade e o Campo de São Bento enfeitado para o Natal.
 import { U, Geo, damp, SS, seeded, rnd, pick } from './ink.js';
-import { H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, palm, tree, umbrella, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
+import { H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, palm, tree, umbrella, quiosque, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
 import { G } from './state.js';
 import { spawn, SH } from './fx.js';
 import { pl, setPos } from './player.js';
@@ -25,7 +25,7 @@ export function buildPonte() {
   for (const x of [317, 373]) for (const s of [-1, 1]) chunk(x, PONTE).bot(x, -10, PONTE + s * 3.8, 4, ponteY(x) + 9.4, 3, '#a7adbb');
   for (let x = 203; x < 484; x += 20) solid({ x: x + 10, z: PONTE, hw: 10.3, hd: 5.7, y0: 0, y1: 0, f: ponteY });
   const g = chunk(208, PONTE), y = CITY; for (const s of [-1, 1]) { g.bot(207, y, PONTE + s * 6.6, 2.4, 6, 1.8, '#f6f1e2'); g.bot(207, y + 1.2, PONTE + s * 6.6, 2.5, 1.2, 1.9, '#8fd3ea', { fx: [4] }); } g.box(207, y + 6.4, PONTE, 3, 1.1, 16, '#2d5fc4'); g.box(207, y + 7.1, PONTE, 3.4, .3, 16.6, '#fff');
-  for (const [bx, d] of [[202.5, 1], [485.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { if (d > 0 && s > 0) break; const z = PONTE + s * (7.4 + i * 2), bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
+  for (const [bx, d] of [[202.5, 1], [485.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { if (d > 0 && s > 0) break; const z = PONTE + s * (7.4 + i * 2); if (s > 0 && Math.abs(z + 38.6) < 2.5) continue; const bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
   placa('PONTE RIO-NITERÓI', 205.4, y + 6.4, PONTE, -Math.PI / 2, 8.6); placa('PONTE RIO-NITERÓI', 480, 8, PONTE - 7, Math.PI / 2, 8);
 }
 
@@ -46,11 +46,17 @@ function icarai() {
   const cs = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f']; for (let i = 0; i < 17; i++) { const z = -16 + i * 8 + R() * 2, x = 484 + R() * 14; if (Math.abs(z - 20) < 9 || Math.abs(z - 62) < 6 || Math.abs(z - 79) < 6) continue; umbrella(x, z, cs[i % 6]); chair(chunk(x, z), x - 1.4, z + .5, H(x, z), R() * 6, cs[(i + 2) % 6]); }
   // Pedra de Itapuca
   { const g = chunk(462, -26); for (const [a, b, r, h] of [[0, 0, 4.2, 5.5], [5, 2.5, 3, 3.6], [-4.5, 3, 2.6, 3], [2, -4.5, 2.8, 3.4]]) { g.sph(462 + a, .6, -26 + b, r, h, r * .9, '#a08c7c', { seg: 9 }); cylS(462 + a, -26 + b, r * .82, -9, h * .8); } g.sph(462.6, 5.7, -26, 2.2, .7, 1.9, '#6fb85e', { seg: 8 }); }
-  for (const z of [4, 88]) { const g = chunk(511, z), y = CITY; g.cyl(511, y + 1, z, 1.9, 2, '#8fd8cf', { seg: 12 }); g.cyl(511, y + 2.1, z, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(511, y + 3.7, z, 3.2, 1.6, '#ff8a3c', { seg: 10, fx: [7, 6] }); cylS(511, z, 2, 0, y + 2.2); cylS(511, z, 2.8, y + 2.9, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(511 + Math.sin(i * 2.1) * 1.8, y + 2.4, z + Math.cos(i * 2.1) * 1.8, .08, 2, '#a8683c', { seg: 5 }); }
+  for (const z of [4, 88]) { const g = chunk(511, z), y = CITY; quiosque(511, z); g.cyl(511, y + 1, z, 1.9, 2, '#8fd8cf', { seg: 12 }); g.cyl(511, y + 2.1, z, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(511, y + 3.7, z, 3.2, 1.6, '#ff8a3c', { seg: 10, fx: [7, 6] }); cylS(511, z, 2, 0, y + 2.2); cylS(511, z, 2.8, y + 2.9, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(511 + Math.sin(i * 2.1) * 1.8, y + 2.4, z + Math.cos(i * 2.1) * 1.8, .08, 2, '#a8683c', { seg: 5 }); }
   placa('ICARAÍ', 514, CITY + 4.8, 50, -Math.PI / 2, 5); chunk(514, 50).cyl(514.2, CITY + 2.1, 50, .1, 4.4, '#3b4457', { seg: 6 });
   for (let i = 0; i < 9; i++) { moeda(507 + Math.sin(i) * 2, -20 + i * 16); moeda(490, 0 + i * 12); }
   // estação das barcas
-  for (const [x, z, s] of [[219, 25.5, 1], [464, -42, -1]]) { const g = chunk(x, z); for (let i = 0; i < 7; i++) g.box(x - s * (8 - i * 2.2), 1.1, z, 2, .25, 5, i % 2 ? '#c98f58' : '#b67c48'); boxS(x - s * 1.5, z, 17, 5, -9, 1.23); g.box(x - s * 6, 4.6, z, 7, .3, 6, '#2d5fc4'); for (const a of [-3, 3]) for (const b of [-2.4, 2.4]) g.cyl(x - s * 6 + a, 2.8, z + b, .1, 3.5, '#fff', { seg: 5 }); placa('BARCAS', x - s * 6, 5.4, z + 3.1, 0, 4.5); placa('BARCAS', x - s * 9.7, 5.4, z, -s * Math.PI / 2, 4.5); }
+  for (const [x, z, s] of [[219, 25.5, 1], [464, -42, -1]]) { const g = chunk(x, z); for (let i = 0; i < 7; i++) g.box(x - s * (8 - i * 2.2), 1.1, z, 2, .25, 5, i % 2 ? '#c98f58' : '#b67c48'); boxS(x - s * 1.5, z, 17, 5, -9, 1.23); g.box(x - s * 6, 4.6, z, 7, .3, 6, '#2d5fc4'); for (const a of [-3, 3]) for (const b of [-2.4, 2.4]) g.cyl(x - s * 6 + a, 2.8, z + b, .1, 3.5, '#fff', { seg: 5 }); const n = s > 0 ? 'BARCA PARA NITERÓI' : 'BARCA PARA O RIO'; placa(n, x - s * 6, 5.4, z + 3.1, 0, 5.6); placa(n, x - s * 9.7, 5.5, z, -s * Math.PI / 2, 6.6); barcaSinal(g, x - s * 6, 7.6, z, -s * Math.PI / 2, 1.5);
+    // totem na calçada, para achar de longe
+    const tx = x - s * 21, tz = z + (s > 0 ? -1.5 : 4.5), y = Math.max(H(tx, tz), 0), k = chunk(tx, tz); for (const q of [-2.6, 2.6]) k.cyl(tx, y + 2.2, tz + q, .13, 4.4, '#fff', { seg: 7 }); k.box(tx, y + 4.2, tz, .3, 1.3, 6.4, '#2d5fc4'); placa(n, tx - s * .16, y + 4.2, tz, -s * Math.PI / 2, 6); barcaSinal(k, tx, y + 6, tz, -s * Math.PI / 2, 1.2); for (const q of [-2.6, 2.6]) cylS(tx, tz + q, .2, y, y + 4);
+    for (let i = 0; i < 4; i++) { const ax = tx + s * (2.5 + i * 2.1), az = tz + (z - tz) * (i + 1) / 5, h = H(ax, az) + .03; k.at(ax, h, az, s * Math.PI / 2); k.quad(0, 0, 0, .5, .7, '#ffd447'); k.cone(0, 0, .55, .6, .02, '#ffd447', { seg: 3 }); k.off(); } }
+}
+function barcaSinal(g, x, y, z, ry, s) { // barquinho iluminado em cima da placa
+  g.at(x, y, z, ry); g.box(0, -.1 * s, 0, 1.7 * s, .42 * s, .24 * s, '#ffffff', { fx: [13] }); for (const q of [-1, 1]) g.box(q * .86 * s, .06 * s, 0, .4 * s, .4 * s, .2 * s, '#ffffff', { rz: -q * .6, fx: [13] }); g.box(0, .35 * s, 0, 1 * s, .5 * s, .22 * s, '#ffd447', { fx: [13] }); g.cyl(.2 * s, .8 * s, 0, .13 * s, .5 * s, '#e8433f', { seg: 8 }); g.box(0, -.42 * s, 0, 2.1 * s, .12 * s, .2 * s, '#49c6e5', { fx: [13] }); g.off();
 }
 function arvoreLuz(x, z, s, cor = '#2f7f4a') { const g = chunk(x, z), y = PAV; g.cyl(x, y + 2 * s, z, .3 * s, 4.4 * s, '#6d4c35', { top: .7, seg: 8, fx: [14, 13, 30, LUZ.ouro] }); for (const [a, b, c, r] of [[0, 4.9, 0, 2], [1.2, 4.3, .5, 1.3], [-1.1, 4.4, -.5, 1.35]]) g.sph(x + a * s, y + b * s, z + c * s, r * s, r * .8 * s, r * s, cor, { seg: 9, fx: [14, 34, 17, LUZ.verde] }); cylS(x, z, .38 * s, y - 1, y + 3 * s); }
 function campo() {
