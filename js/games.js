@@ -35,7 +35,7 @@ export const GAMES = [
   { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'] },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
-G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história' }[k] || k };
+G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador' }[k] || k };
 
 // ---------- recompensa em tudo ----------
 export function nivel(xp) { let n = 1, c = 60; while (xp >= c) { xp -= c; n++; c += 40; } return { n, p: xp / c }; }

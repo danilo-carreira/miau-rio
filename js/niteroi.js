@@ -1,6 +1,6 @@
 // Ponte e Niterói: Icaraí, MAC, Parque da Cidade e o Campo de São Bento enfeitado para o Natal.
 import { U, Geo, damp, SS, seeded, rnd, pick } from './ink.js';
-import { escorregador, H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
+import { escorregador, escadaria, caracol, CAMINHOS, H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
 import { G } from './state.js';
 import { spawn, SH } from './fx.js';
 import { pl, setPos } from './player.js';
@@ -106,7 +106,21 @@ function mac() { // o disco branco no mirante, com espelho d'água e rampa verme
 }
 function parque() { // mirante e rampa de voo livre
   const { x, z } = PARQUE, y = H(x, z), g = chunk(x, z); g.box(x - 4, y + .5, z + 1, 9, .3, 6, '#c98f58', { rz: .05 }); g.box(x - 8, y + .35, z + 1, 1, .12, 6, '#ffd447'); boxS(x - 4, z + 1, 9, 6, 0, y + .7); placa('PARAPENTE', x + 2, y + 3, z - 3, -Math.PI / 2, 4.4); g.cyl(x + 2.1, y + 1.3, z - 3, .1, 2.8, '#8a5a3a'); g.cyl(x + 3, y + 2, z + 4, .08, 4, '#eee'); g.cone(x + 2.2, y + 3.7, z + 4, .4, 1.7, '#ff6b4a', { rz: Math.PI / 2, fx: [7, 1, 3], seg: 8 });
-  for (let i = 0, n = 0; i < 150 && n < 70; i++) { const px = 575 + R() * 185, pz = -200 + R() * 108, d = Math.hypot(px - x, pz - z); if (d < 13 || pz > -92 && px < 700) continue; n++; tree(px, pz, .9 + R() * .7); } for (let i = 0; i < 9; i++) moeda(x - 44 + i * 4, z + 44 - i * 4);
+  // trilha de degraus em caracol, do pé do morro até o mirante; a encosta sem degrau é para quem quer escalar
+  { const P = caracol(x, z, 61, .24, -1, 7.5); escadaria(P, 2.6); const [bx, bz] = P[0], by = H(bx, bz), g0 = chunk(bx, bz); for (const s of [-1, 1]) g0.cyl(bx + s * 2.1, by + 1.9, bz + 1, .14, 4, '#8a5a3a', { seg: 6 }); g0.box(bx, by + 3.9, bz + 1, 5, .3, .3, '#8a5a3a'); placa('TRILHA DO MIRANTE', bx, by + 3.2, bz + 1.1, 0, 4); }
+  for (let i = 0, n = 0; i < 150 && n < 70; i++) { const px = 575 + R() * 185, pz = -200 + R() * 108, d = Math.hypot(px - x, pz - z); if (d < 13 || pz > -92 && px < 700) continue; n++; tree(px, pz, .9 + R() * .7, undefined, CAMINHOS.some(c => Math.hypot(c[0] - px, c[1] - pz) < 3.2) || Math.hypot(px - BOCA.x, pz - BOCA.z) < 11); }
+  bocaDaCaverna(); }
+// a boca da Caverna do Ronco parece um focinho dormindo: por dentro ela é outro lugar (caverna.js)
+export const BOCA = { x: 688, z: -80, ry: 0 };
+function bocaDaCaverna() {
+  const { x, z } = BOCA, y = H(x, z), g = chunk(x, z), A = '#8a7a94', B = '#75667f', C = '#9d8ca6', F = '#e79aa6'; BOCA.y = y;
+  for (let i = 0; i < 9; i++) { const a = i / 8 * Math.PI, r = 3.9; g.sph(x + Math.cos(a) * r, y + .6 + Math.sin(a) * 4.1, z - .6, 1.5 + (i % 2) * .25, 1.35, 1.7, [A, B, C][i % 3], { seg: 8, ry: i }); }
+  for (const s of [-1, 1]) { g.sph(x + s * 6.3, y + 1.2, z - 2, 2.6, 3, 2.9, B, { seg: 9, ry: s }); g.sph(x + s * 4.9, y + 4.4, z - 2.8, 2.5, 2.6, 2.6, A, { seg: 9 }); g.sph(x + s * 8.4, y + .5, z - 1.4, 1.7, 1.5, 1.6, C, { seg: 8 }); boxS(x + s * 5.4, z - 1.9, 5.2, 3.6, y - 1, y + 5.4); }
+  g.sph(x, y + 6.7, z - 3, 5.2, 2.9, 3.4, C, { seg: 12 }); g.sph(x, y + 4, z - 7, 8.6, 5.2, 4.6, A, { seg: 12 }); boxS(x, z - 6.4, 14, 5.6, y - 1, y + 8);
+  g.sph(x, y + 6.4, z + .25, 1.75, 1.15, .7, F, { seg: 14 }); for (const s of [-1, 1]) { g.sph(x + s * .62, y + 6.4, z + .85, .3, .42, .16, '#7a3f55', { seg: 10 }); g.tor(x + s * 2.75, y + 7.5, z - .05, 1.02, .19, '#2b2038', { rz: Math.PI, arc: Math.PI, seg: 10 }); g.cone(x + s * 3.6, y + 9.7, z - 2.6, 1.15, 2, F, { seg: 5, rz: -s * .5, rz2: .5 }); }
+  g.box(x, y + 2.6, z - 1, 6.9, 5.4, .1, '#0f0b1e', { sl: 1, fx: [13] }); g.box(x, y + .1, z - .5, 5.6, .7, 3.6, '#5b4d66', { sl: 1 });
+  for (const [a, b, h, c] of [[-4.4, 2.6, .8, '#7be0ff'], [4.8, 2.9, 1, '#c9a0ff'], [-5.6, 3.4, .55, '#ff9cc4'], [6, 4, .6, '#7be0b0']]) { g.cyl(x + a, y + h * .4, z + b, .12, h * .9, '#fff6e2', { seg: 7 }); g.half(x + a, y + h * .8, z + b, h * .55, h * .4, h * .55, c, { seg: 11, fx: [13] }); }
+  g.cyl(x - 7.6, y + 1.4, z + 3.4, .12, 2.8, '#8a5a3a', { seg: 6 }); g.cyl(x - 3.4, y + 1.4, z + 3.4, .12, 2.8, '#8a5a3a', { seg: 6 }); placa('CAVERNA DO RONCO', x - 5.5, y + 2.5, z + 3.5, 0, 4.6); lamp(x + 9, z + 4); for (let i = 0; i < 9; i++) moeda(x - 44 + i * 4, z + 44 - i * 4);
 }
 export function updateNiteroi(dt) {
   if (!pl.fundo) U.uLuz.value = damp(U.uLuz.value, Math.hypot(pl.p.x - CAMPO.x, pl.p.z - CAMPO.z) < 46 ? 30 : 11, 2, dt); if (pl.p.x < 440) return; const p = pl.p, d = Math.hypot(p.x - CAMPO.x, p.z - CAMPO.z);

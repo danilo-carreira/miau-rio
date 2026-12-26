@@ -13,7 +13,11 @@ const CEUS = {
   sol: [{ n: 'Céu limpo', cl: 0 }, { n: 'Céu limpo', cl: 0, ci: 1 }, { n: 'Sol', cl: .12 }, { n: 'Sol', cl: .24, ci: .5 }, { n: 'Sol com nuvens', cl: .42 }, { n: 'Sol entre nuvens', cl: .68 }],
   nuvens: [{ cl: .85, dk: .12, ch: 0 }, { cl: 1, dk: .24, ch: .2 }, { cl: 1, dk: .34, ch: .42 }], vento: [{ cl: .25 }, { cl: .5 }, { cl: .8, ci: .4 }], chuva: [{ n: 'Garoa', ch: .55, rain: .34, dk: .3 }, {}, { ch: .95, rain: .75, dk: .55 }], arco: [{}, { cl: .5, ch: .2 }],
 };
-const NEXT = { sol: ['sol', 'nuvens', 'nuvens', 'vento', 'chuva'], nuvens: ['chuva', 'sol', 'temporal', 'neblina', 'vento'], vento: ['sol', 'nuvens', 'temporal'], chuva: ['arco', 'arco', 'temporal', 'nuvens'], temporal: ['chuva', 'arco'], neblina: ['sol', 'nuvens'], arco: ['sol', 'sol', 'vento'] };
+// chance do que vem depois de cada tempo: chuva é visita rara
+const NEXT = { sol: { sol: 42, nuvens: 34, vento: 19, chuva: 5 }, nuvens: { sol: 44, vento: 15, neblina: 13, chuva: 21, temporal: 7 }, vento: { sol: 66, nuvens: 34 }, chuva: { arco: 58, nuvens: 30, temporal: 12 }, temporal: { arco: 72, chuva: 28 }, neblina: { sol: 60, nuvens: 40 }, arco: { sol: 76, nuvens: 24 } };
+// gatinho que só aparece num tempo raro não fica para sempre esperando: depois de muitas trocas, esse tempo vem
+let espera = 0;
+function proximo(wx) { const f = sky.falta ? sky.falta() : []; if (f.length && ++espera > 9 && !f.includes(wx)) { const k = f[Math.floor(Math.random() * f.length)]; if (k !== 'arco' || !isNight()) { espera = 0; return k === 'arco' ? 'chuva' : k; } } const o = Object.entries(NEXT[wx]); let r = Math.random() * o.reduce((a, b) => a + b[1], 0); for (const [k, w] of o) if ((r -= w) <= 0) return k; return 'sol'; }
 export const sky = { hour: 8.6, wx: 'sol', left: 75, cur: { ...WX.sol }, alvo: { ...WX.sol, cl: .3 }, nome: 'Sol', night: 0, day: 1, speed: 24 / 420, frozen: false, onThunder: null, onChange: null, fundo: 0, casa: 0 };
 const tA = C('#fff'), tB = C('#fff'), gr = C('#8b95ad'), gd = C('#3c4266');
 let dome, nuv, raio, rain, sun, thunder = 6, deriva = 0, pronto = 0, brilho = 0, cad = -1, cadT = 9;
@@ -121,10 +125,10 @@ function solta(cam, forte) {
 }
 export const nomeCeu = () => sky.nome;
 function sorteia(k) { const L = CEUS[k] || [{}]; let c = L[Math.floor(Math.random() * L.length)]; if (L.length > 1 && c === sky.ult) c = L[(L.indexOf(c) + 1 + Math.floor(Math.random() * (L.length - 1))) % L.length]; sky.ult = c; sky.de = k; sky.alvo = { ...WX[k], ...c }; sky.nome = c.n || WX[k].n; }
-export function setWx(k, t) { sky.wx = k; sky.left = t || rnd(55, 100); sorteia(k); if (sky.onChange) sky.onChange(k); }
+export function setWx(k, t) { sky.wx = k; sky.left = t || (k === 'chuva' || k === 'temporal' ? rnd(45, 70) : rnd(60, 110)); sorteia(k); if (sky.onChange) sky.onChange(k); }
 export const isNight = () => sky.hour > 19.2 || sky.hour < 5;
 export function updateSky(dt, pl, cam) {
-  if (!sky.frozen) { sky.hour += dt * sky.speed * (isNight() ? 1.35 : 1); if (sky.hour >= 24) { sky.hour -= 24; sky.day++; } sky.left -= dt; if (sky.left <= 0) { const o = NEXT[sky.wx]; let n = o[Math.floor(Math.random() * o.length)]; if (n === 'arco' && isNight()) n = 'sol'; setWx(n); } }
+  if (!sky.frozen) { sky.hour += dt * sky.speed * (isNight() ? 1.35 : 1); if (sky.hour >= 24) { sky.hour -= 24; sky.day++; } sky.left -= dt; if (sky.left <= 0) { let n = proximo(sky.wx); if (n === 'arco' && isNight()) n = 'sol'; setWx(n); } }
   const h = sky.hour; let i = 0; while (K[i + 1][0] < h) i++; const a = K[i], b = K[i + 1], t = (h - a[0]) / (b[0] - a[0]);
   if (sky.de && sky.de !== sky.wx || !sky.de && sky.wx !== 'sol') sorteia(sky.wx); const w = sky.alvo, q = sky.cur; if (!pronto && dt > 0) { pronto = 1; Object.assign(q, w); }
   // primeiro chegam as nuvens carregadas, depois a chuva; quando ela para, o céu abre aos poucos
@@ -144,7 +148,8 @@ export function updateSky(dt, pl, cam) {
   { const dia = sky.day + (h > 12 ? 0 : -1), f = [1, .8, .52, .28, .52, .8][((dia - 1) % 6 + 6) % 6]; u.uFase.value = f; if (cad >= 0) { cad += dt * 1.5; if (cad > 1.35) { cad = -1; cadT = rnd(8, 22); } } else if (n > .8 && q.ch < .3 && dt > 0 && (cadT -= dt) < 0) { cad = 0; const f3 = cam.getWorldDirection(new T.Vector3()), A = Math.atan2(f3.x, f3.z) + rnd(-.4, .4), e = rnd(.42, .62), z = Math.random() < .5 ? 1 : -1, P = (a, b) => [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; u.uCadA.value.set(...P(A - z * .28, e)); u.uCadB.value.set(...P(A + z * .28, e - rnd(.14, .24))); } u.uCadT.value = cad; }
   rain.material.uniforms.uAmt.value = q.rain; rain.visible = q.rain > .01;
   U.uNuv.value = sky.casa || sky.fundo > 0 ? 0 : U.uFino.value * .5 * (1 - n) * SS(.06, .34, q.cl) * (1 - SS(.7, 1, q.cl)) * (1 - q.ch); U.uFogR.value.y *= 1.25; dome.visible = nuv.visible = !(sky.fundo > 0 || sky.casa);
-  if (sky.casa) { rain.visible = false; U.uNight.value = 0; U.uWet.value = 0; U.uLit.value.set('#fffaf0'); U.uShade.value.set('#b3a4d6'); U.uSun.value.set(-.45, .78, .55).normalize(); U.uFog.value.set('#9fdcf0'); U.uFogR.value.set(200, 400); }
+  if (sky.casa === 2) { rain.visible = false; U.uNight.value = 1; U.uWet.value = 0; U.uLit.value.set('#c9c0ff'); U.uShade.value.set('#6f63c4'); U.uSun.value.set(-.3, .85, .45).normalize(); U.uFog.value.set('#1d1740'); U.uFogR.value.set(18, 70); }
+  else if (sky.casa) { rain.visible = false; U.uNight.value = 0; U.uWet.value = 0; U.uLit.value.set('#fffaf0'); U.uShade.value.set('#b3a4d6'); U.uSun.value.set(-.45, .78, .55).normalize(); U.uFog.value.set('#9fdcf0'); U.uFogR.value.set(200, 400); }
   else if (sky.fundo > 0) { // debaixo d'água: azul que escurece com a profundidade
     const f = sky.fundo, p = SS(0, 24, f), e = SS(18, 64, f), k = lerp(1, .5, n * (1 - e)); rain.visible = false; U.uFog.value.copy(M0).lerp(M1, p).lerp(M2, e).multiplyScalar(k); U.uFogR.value.set(lerp(3, 2, e), lerp(70, 62, e)); U.uLit.value.lerp(tB.set('#a8f0ff'), .55).multiplyScalar(lerp(1, .5, e)); U.uShade.value.lerp(tB.set('#2f7fc0'), .6).multiplyScalar(lerp(1, .42, e)); U.uNight.value = Math.max(U.uNight.value, SS(10, 34, f)); U.uWet.value = 0; }
   U.uFlash.value = Math.max(0, U.uFlash.value - dt * 3); const fora_ = !sky.casa && !sky.fundo, R_ = raio.userData;
