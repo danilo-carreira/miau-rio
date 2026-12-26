@@ -1,10 +1,11 @@
 // A cidade que cresceu: avenidas, túnel, metrô, o Centro com estádio, porto e roda-gigante, e o lado novo de Niterói.
-import { T, Geo, WORLD, THIN, damp, seeded } from './ink.js';
-import { H, CITY, PAV, AV, VIAS, ASFALTO, BLOCOS, MOEDAS, SEMA, chunk, boxS, cylS, caixaS, escorregador, tree, lamp, umbrella, building, roofs, placa, root } from './world.js';
+import { T, Geo, WORLD, THIN, damp, lerp, seeded } from './ink.js';
+import { manto, H, CITY, PAV, AV, VIAS, ASFALTO, BLOCOS, MOEDAS, SEMA, chunk, boxS, cylS, caixaS, escorregador, tree, lamp, umbrella, building, roofs, placa, root } from './world.js';
 import { G, store } from './state.js';
 import { pow, confetti, CONF } from './fx.js';
 import { pl, setPos } from './player.js';
 import { offer } from './life.js';
+import { balanco } from './balanco.js';
 import { conduz, stopDrive } from './games.js';
 import { addFish } from './cats.js';
 import { open as folha, el, mk } from './ui.js';
@@ -54,7 +55,10 @@ function tunel() {
   const x = AV, z0 = -195, z1 = -267, zm = (z0 + z1) / 2, D = z0 - z1, y = CITY;
   for (let z = z1; z < z0; z += 12) { const g = chunk(x, z + 6); for (const s of [-1, 1]) { g.bot(x + s * 6.5, y - .4, z + 6, .8, 7, 12, '#f1e4cb'); g.box(x + s * 6.06, y + 1.1, z + 6, .08, 1.3, 12, '#e88a5a'); g.box(x + s * 4.1, y + 6.16, z + 6, .5, .12, 5, '#fff1c4', { fx: [13] }); } g.box(x, y + 6.6, z + 6, 13.8, .6, 12, '#d8ccb4'); g.quad(x, y + .024, z + 6, 12.8, 12, ASF, { fx: [6] }); }
   for (const s of [-1, 1]) boxS(x + s * 6.6, zm, 1, D, 0, y + 6.4); boxS(x, zm, 13.4, D, y + 6.2, y + 13.4);
-  chunk(x, zm).half(x, y + 6.4, zm, 17.5, 7.4, D / 2 + 1, '#58ad58', { seg: 20, fx: [5] }); for (let i = 0; i < 9; i++) { const a = x - 5 + (i % 3) * 5, b = z1 + 10 + i * 6.4; chunk(a, b).sph(a, y + 13.4, b, 2 + R(), 1.7, 2 + R(), pk(['#3fae5d', '#2f9a55', '#5cbd52']), { seg: 9, fx: [12, .02] }); }
+  // a grama por cima emenda no morro dos dois lados: ninguém cai no vão entre o teto e a encosta
+  const teto = (a, b) => { const d = Math.abs(a - x), k = Math.max(0, Math.min(1, (d - 7.4) / 6.2)), t = Math.max(0, Math.min(1, (b - z1) / D)), e = Math.sign(a - x) * 13.8; return lerp(y + 12.15 + 1.5 * Math.sin(t * Math.PI), H(x + e, b) + .04, k * k * (3 - 2 * k)); };
+  const [m0, m1] = manto(x - 13.6, x + 13.6, z1 + .4, z0 - .4, teto, 18, 26, '#58ad58'); boxS(x, zm, 27.2, D - .8, Math.min(m0, y + 6.4), m1, { tp: teto });
+  for (let i = 0; i < 9; i++) { const a = x - 5 + (i % 3) * 5, b = z1 + 10 + i * 6.4; chunk(a, b).sph(a, teto(a, b) - .2, b, 2 + R(), 1.7, 2 + R(), pk(['#3fae5d', '#2f9a55', '#5cbd52']), { seg: 9, fx: [12, .02] }); }
   for (const [z, s] of [[z0, 1], [z1, -1]]) { // a boca do túnel é a boca do gato
     const g = chunk(x, z), c = '#f0a35a', d = '#fff0d6'; g.at(x, y, z, s > 0 ? 0 : Math.PI); for (const q of [-1, 1]) { g.bot(q * 9.9, -1, 0, 7.4, 13, 2.2, c); g.cone(q * 9.4, 14.6, 0, 3.6, 5.6, c, { seg: 5, rz: -q * .2 }); g.cone(q * 9.3, 14.2, 1.1, 2, 3.6, '#ffc9a8', { seg: 5, rz: -q * .2 }); g.sph(q * 4.7, 9.4, 1.2, 1.35, 1.6, .4, '#fffdf2', { seg: 16, fx: [4] }); g.sph(q * 4.5, 9.3, 1.55, .62, 1.15, .2, '#2c2233', { seg: 12 }); for (let k = -1; k <= 1; k++) g.box(q * 9.8, 6 + k * 1.1, 1.2, 5, .16, .12, '#4a2d3c', { rz: q * k * .16 }); g.box(q * 6.15, 3.1, .3, .5, 6.6, 2.4, d); }
     g.box(0, 9.3, 0, 12.6, 5.8, 2.2, c); g.box(0, 6.5, .3, 12.8, .6, 2.4, d); g.sph(0, 7.7, 1.2, .8, .5, .4, '#e8436d', { seg: 12 }); g.off(); for (const q of [-1, 1]) boxS(x + q * 9.9, z, 7.4, 2.2, 0, y + 12); boxS(x, z, 12.6, 2.2, y + 6.2, y + 12.2); placa('TÚNEL DO GATÃO', x, y + 11.7, z + s * 1.2, s > 0 ? 0 : Math.PI, 8.6);
@@ -77,7 +81,7 @@ function parquinho(cx, cz) {
     const m = (a, b, c, ...r) => [-c, b, a, ...r], Y = h + 4; g.sph(0, Y, 0, 1.6, 1.35, 1.75, K, { seg: 20 }); for (const s of [-1, 1]) { g.cone(...m(s * 1.02, Y + 1.35, 0), .62, 1.25, K, { seg: 5, rx: s * .3 }); g.cone(...m(s * 1, Y + 1.3, .2), .36, .8, '#ffb3c8', { seg: 5, rx: s * .3 }); g.sph(...m(s * .62, Y + .18, 1.42), .13, .36, .27, '#17121f', { seg: 12 }); g.sph(...m(s * .54, Y + .32, 1.55), .05, .12, .1, '#fff', { seg: 8 }); g.sph(...m(s * .3, Y - .42, 1.44), .26, .27, .36, '#fff6e2', { seg: 12 }); for (const k of [-1, 0, 1]) g.bar(m(s * .62, Y - .38 + k * .1, 1.52), m(s * 1.75, Y - .3 + k * .32, 1.3), .035, '#17121f', { seg: 4 }); g.box(...m(s * 1.42, Y + .1, .55), .9, .13, .3, D, { rx: s * .15 }); }
     g.sph(...m(0, Y - .2, 1.68), .12, .12, .17, '#e8436d', { seg: 9 }); for (const k of [-1, 0, 1]) g.box(...m(k * .36, Y + 1.02 - Math.abs(k) * .08, .95), .5, .3, .13, D, { rz: .7 });
   } }); cylS(cx - 6, cz + 5, 1.5, y + 6.1, y + 8.7);
-  { const a = cx + 7, b = cz + 8; for (const s of [-2.4, 2.4]) { g.bar([a + s, y, b - 1.2], [a + s, y + 3.4, b], .1, '#e8433f'); g.bar([a + s, y, b + 1.2], [a + s, y + 3.4, b], .1, '#e8433f'); } g.bar([a - 2.4, y + 3.4, b], [a + 2.4, y + 3.4, b], .1, '#e8433f'); for (const s of [-1.1, 1.1]) { for (const q of [-.35, .35]) g.bar([a + s + q, y + 3.4, b], [a + s + q, y + .8, b + s * .3], .025, '#555'); g.box(a + s, y + .75, b + s * .3, .9, .1, .45, '#ffd447'); } }
+  balanco(cx + 7, cz + 8, y, 0, { chao: '#e2c08c' });
   for (const [a, b] of [[-13, 13], [13, 13], [-13, -13], [13, -13]]) tree(cx + a, cz + b, .9); banco(cx, cz + 12.6, Math.PI); placa('PARQUINHO DAS MOLAS', cx, y + 3.4, cz + 15.6, 0, 6); for (const s of [-2.8, 2.8]) g.cyl(cx + s, y + 1.7, cz + 15.6, .1, 3.4, '#8a5a3a', { seg: 6 }); for (let i = 0; i < 6; i++) moeda(cx - 10 + i * 4, cz);
 }
 

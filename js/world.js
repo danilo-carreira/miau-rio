@@ -299,6 +299,14 @@ function terrainChunk(x0, z0, n, s) {
   alivia(g); const m = inkMesh(g, WORLD, { line: false, cast: false }); root.add(m); pedacos.push(m);
 }
 
+// manto: pele lisa por cima de uma construção, com o mesmo desenho para os olhos e para os pés. f(x, z): altura
+export function manto(x0, x1, z0, z1, f, nx, nz, c) {
+  const P = [], N = [], C = [], F = [], I = [], k = new T.Color(c); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = lerp(x0, x1, i / nx), z = lerp(z0, z1, j / nz), h = f(x, z), a = f(x + .5, z) - h, b = f(x, z + .5) - h, l = Math.hypot(a * 2, 1, b * 2); P.push(x, h, z); N.push(-a * 2 / l, 1 / l, -b * 2 / l); C.push(k.r, k.g, k.b); F.push(5, 0, 0, 0); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = j * (nx + 1) + i; I.push(v, v + nx + 1, v + 1, v + 1, v + nx + 1, v + nx + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setAttribute('aFx', new T.Float32BufferAttribute(F, 4)); g.setIndex(I); alivia(g); const m = inkMesh(g, WORLD, { line: false }); root.add(m); pedacos.push(m);
+  let y0 = 1e9, y1 = -1e9; for (let i = 1; i < P.length; i += 3) { y0 = Math.min(y0, P[i]); y1 = Math.max(y1, P[i]); } return [y0, y1];
+}
+
 function praca() {
   const { x, z } = SPOT.praca, g = chunk(x, z), y = PAV;
   g.cyl(x, y + .3, z, 4.2, .6, '#fff6e2', { seg: 36 }); g.cyl(x, y + .56, z, 3.7, .12, '#59c4e6', { seg: 36 }); g.cyl(x, y + 1.3, z, .5, 2, '#fff6e2', { top: .6, seg: 16 }); g.cyl(x, y + 2.2, z, 1.5, .3, '#fff6e2', { seg: 26 });
