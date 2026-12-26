@@ -1,6 +1,7 @@
 // A casa por dentro: gatinhos para cuidar, móveis e brinquedos comprados com peixinhos.
 import { T, Geo, clamp, angDiff, rnd, pick } from './ink.js';
-import { CASA, CITY, SPOT, PAV, boxS, cylS, push, root, nomeCasa } from './world.js';
+import { CASA, CITY, SPOT, PAV, boxS, cylS, push, root, nomeCasa, parede, salinha, tapete, mistura, ESPECIAIS } from './world.js';
+import { portas, passa, naRua } from './portas.js';
 import { makeCat, heroi } from './chars.js';
 import { G, store } from './state.js';
 import { catById } from './content.js';
@@ -73,8 +74,10 @@ function enfeite(g, k, x, y, z, s, i = 0) { // o símbolo de cada estilo, virado
   else { for (const a of [-.19, .19]) S(a, .1, 0, .24, .22, .14, i % 2 ? '#ff7bb0' : '#ff5d8f'); C(0, -.2, 0, .37, .5, i % 2 ? '#ff7bb0' : '#ff5d8f', { rx: Math.PI, seg: 14, rz2: .14 * s }); }
 }
 function desenhaFachada(g, k, x, y, z) { // casa com cara de gato
-  const [a, b, c, d, p] = ESTILOS[k].c; g.bot(x, y, z, 14, 6.4, 9, a, { c2: b }); g.bot(x, y + 6.4, z, 14.8, .5, 9.8, c); for (const s of [-1, 1]) { g.cone(x + s * 4.6, y + 8.4, z, 2.4, 3.6, a, { seg: 4, ry: .785, rz2: 1.8 }); g.cone(x + s * 4.6, y + 8.1, z + .7, 1.4, 2.2, d, { seg: 4, ry: .785 }); g.sph(x + s * 3.2, y + 4.3, z + 4.5, 1.15, 1.35, .25, '#fffdf2', { fx: [4] }); g.sph(x + s * 3.2, y + 4.2, z + 4.72, .45, .95, .12, '#2c2233'); for (let q = -1; q <= 1; q++) g.box(x + s * 5.8, y + 2.7 + q * .45, z + 4.6, 2.2, .08, .08, '#4a2d3c', { rz: q * .16 * s }); enfeite(g, k, x + s * 5.6, y + 1.2, z + 4.7, 1.3, s > 0 ? 1 : 0); }
-  g.sph(x, y + 3.2, z + 4.6, .5, .35, .25, '#e8436d'); g.half(x, y, z + 4.5, 1.7, 2.7, .3, p); enfeite(g, k, x, y + 8.5, z + 1.4, 2.7);
+  const [a, b, c, d, p] = ESTILOS[k].c, pw = PAREDES[ESTILOS[k].w][1], pf = PISOS[ESTILOS[k].f][1]; g.at(x, y, z + 4.5); parede(g, 14, 9, 6.4, 0, 3.4, 2.9, 2.7, a, undefined, b); for (const s of [-1, 1]) g.box(s * 1.55, 2.62, .01, .9, 1.7, .04, mistura(b, a, .42), { rz: s * .785, sl: 1 }); // os cantos arredondam a boca
+  salinha(g, 0, 3.4, 2.9, 2.7, { nu: 1, c: [pw, pf === '#ffffff' ? '#e9d9c4' : pf, d], arte: () => { enfeite(g, k, 0, 1.75, -2.5, .95, 1); g.box(-1.1, .4, -2.3, .7, .8, .5, a, { fx: [13] }); g.sph(-1.1, 1.05, -2.3, .26, .3, .2, '#5fb35f', { fx: [13], seg: 8 }); g.box(1.1, .4, -2.3, .7, .8, .5, a, { fx: [13] }); g.sph(1.1, 1, -2.3, .2, .24, .2, '#fff3c4', { fx: [13], seg: 8 }); } });
+  g.tor(0, 1.12, .02, 1.72, .15, p, { seg: 26 }); for (const s of [-1, 1]) g.cone(s * .72, 2.42, .12, .17, .46, '#ffffff', { rx: Math.PI, seg: 7 }); g.box(0, .035, .55, 2.2, .07, 3.1, '#ff8fa8', { sl: 1 }); g.cyl(0, .035, 2.1, 1.1, .07, '#ff8fa8', { seg: 20 }); g.box(0, .075, .7, .1, .02, 2.9, '#f26d8d', { sl: 1 }); g.off(); g.bot(x, y + 6.4, z, 14.8, .5, 9.8, c); for (const s of [-1, 1]) { g.cone(x + s * 4.6, y + 8.4, z, 2.4, 3.6, a, { seg: 4, ry: .785, rz2: 1.8 }); g.cone(x + s * 4.6, y + 8.1, z + .7, 1.4, 2.2, d, { seg: 4, ry: .785 }); g.sph(x + s * 3.2, y + 4.3, z + 4.5, 1.15, 1.35, .25, '#fffdf2', { fx: [4] }); g.sph(x + s * 3.2, y + 4.2, z + 4.72, .45, .95, .12, '#2c2233'); for (let q = -1; q <= 1; q++) g.box(x + s * 5.8, y + 2.7 + q * .45, z + 4.6, 2.2, .08, .08, '#4a2d3c', { rz: q * .16 * s }); enfeite(g, k, x + s * 5.6, y + 1.2, z + 4.7, 1.3, s > 0 ? 1 : 0); }
+  g.sph(x, y + 3.2, z + 4.6, .5, .35, .25, '#e8436d'); enfeite(g, k, x, y + 8.5, z + 1.4, 2.7);
 }
 let frente = null; function fachada() { if (frente) { frente.removeFromParent(); frente.geometry.dispose(); } const g = new Geo(); desenhaFachada(g, G.save.casa.estilo in ESTILOS ? G.save.casa.estilo : 'rosa', SPOT.casa.x, PAV, SPOT.casa.z); frente = g.mesh(); root.add(frente); }
 const hsl = {}; function tinge(c) { const t = estilo().tom; if (t === undefined || typeof c !== 'string') return c; const k = new T.Color(c); k.getHSL(hsl); return hsl.h > .88 && hsl.h < .985 && hsl.s > .4 ? '#' + k.setHSL(t, hsl.s * .8, hsl.l * .96).getHexString() : c; }
@@ -87,6 +90,7 @@ let sala, quadro, tela; const pecas = {}, gatos = []; let volta = null, foco = n
 const tem = k => k in MOVEIS && (MOVEIS[k].p === 0 || G.save.casa.tem.includes(k));
 
 export function buildCasa() { // paredes de colisão; os móveis começam desligados
+  portas.push({ ...ESPECIAIS.casa, entra: entraCasa });
   boxS(X, Z - 8.2, 26, 2, Y - 2, Y + 9); boxS(X, Z + 8.9, 26, 2, Y - 2, Y + 9); for (const s of [-1, 1]) boxS(X + s * 12.8, Z, 2, 20, Y - 2, Y + 9);
   for (const [k, m] of Object.entries(MOVEIS)) { const [x, z, ry] = m.at; m.k = k; if (m.c) m.s = boxS(X + x, Z + z, m.c[0], m.c[1], -98, -99, { ry }); if (m.mola) m.s = cylS(X + x, Z + z, m.mola[0], -98, -99, { bounce: m.mola[2] }); }
 }
@@ -95,7 +99,7 @@ function montaSala() {
   g.box(X, Y - .2, Z + .3, 24.4, .4, 16.6, '#b98a54'); for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) g.quad(X - 10 + i * 4, Y + .012, Z - 6 + j * 4 + .1, 4, 4.1, (f === PISOS.xadrez || f === PISOS.azulejo) && (i + j) % 2 ? '#fffaf0' : f[1], { fx: f[3] || undefined });
   if (f === PISOS.madeira) for (let i = 0; i < 17; i++) g.quad(X, Y + .016, Z - 7.5 + i, 24, .94, i % 2 ? '#dcab76' : '#cf9a62'); g.box(X, Y + alto / 2, Z - 7.8, 24.4, alto, .4, w[1], W); for (const s of [-1, 1]) g.box(X + s * 12.1, Y + alto / 2 - .8, Z - .6, .4, alto - 1.6, 14, w[1], W); g.box(X, Y + .25, Z - 7.55, 24, .5, .14, '#fff'); for (const s of [-1, 1]) g.box(X + s * 11.86, Y + .25, Z - .6, .14, .5, 14, '#fff'); g.box(X, Y + alto + .06, Z - 7.8, 24.8, .24, .7, '#fff'); for (const s of [-1, 1]) g.box(X + s * 12.1, Y + alto - 1.55, Z - .6, .7, .2, 14.2, '#fff');
   for (const x of [-8.6, 8.9]) { g.box(X + x, Y + 3.9, Z - 7.56, 2.7, 2.3, .16, '#fff'); g.box(X + x, Y + 3.9, Z - 7.48, 2.3, 1.9, .08, '#8fd8ff', { fx: [13] }); g.box(X + x, Y + 3.9, Z - 7.42, .1, 1.9, .06, '#fff'); for (const s of [-1, 1]) g.box(X + x + s * 1.35, Y + 3.8, Z - 7.36, .55, 2.5, .14, tinge('#ff9cc4'), { fx: [7, 3] }); }
-  { const x = X + 11.8; g.box(x, Y + 1.5, Z + 2.2, .2, 3, 1.9, '#e8743a'); g.sph(x - .16, Y + 1.4, Z + 1.6, .1, .1, .1, '#ffcf4a', { seg: 7 }); g.half(x - .12, Y + 2.2, Z + 2.2, .06, .5, .5, '#bfe9f5', { seg: 12 }); g.box(x - 1.1, Y + .04, Z + 2.2, 1.6, .06, 1.7, '#8fcf5e'); }
+  tapete(g, X, Y, Z + 7.55, 3.2, 1.5);
   if (w[4]) for (let i = 0; i < 40; i++) { const x = X - 11.4 + (i * 7.3 % 22.8), y = Y + 1.1 + (i * 3.7 % 4.8); if (Math.abs(x - X - 8.9) < 1.9 && y > Y + 2.4 || Math.abs(x - X + 8.6) < 1.9 && y > Y + 2.4) continue; if (w[4] === 'estrela') for (let q = 0; q < 5; q++) g.cone(x + Math.sin(q * 1.257) * .1, y + Math.cos(q * 1.257) * .1, Z - 7.52, .08, .2, '#ffe98a', { rz: -q * 1.257, seg: 4, rz2: .03, fx: [13] }); else if (w[4] === 'bolha') g.sph(x, y, Z - 7.56, .14 + (i % 4) * .07, .14 + (i % 4) * .07, .04, '#d9f6ff', { seg: 12 }); else g.sph(x, y, Z - 7.55, .18, .34, .05, i % 2 ? '#5fae5a' : '#7cc468', { rz: i, seg: 7 }); }
   { const k = G.save.casa.estilo; if (k in ESTILOS) { for (let i = 0; i < 13; i++) { const x = X - 11 + i * 1.83, y = Y + 5.85 - Math.sin(i / 12 * Math.PI) * .35; if (i < 12) g.bar([x, y + .42, Z - 7.4], [x + 1.83, Y + 6.27 - Math.sin((i + 1) / 12 * Math.PI) * .35, Z - 7.4], .025, '#fff', { seg: 4 }); enfeite(g, k, x, y, Z - 7.36, .62, i); } for (const s of [-1, 1]) enfeite(g, k, X + s * 4.5, Y + 4.55, Z - 7.38, 1.45, s > 0 ? 3 : 4); } }
   sala = g.mesh(); root.add(sala); poeArte();
@@ -137,13 +141,15 @@ G.ui.decorar = () => { const w = el('div', 'loja'); const pinta = () => { w.inne
   pinta(); G.mostra = (dt, cam) => { anima(dt); camera(dt, cam); }; folha('lateral', [el('h2', '', 'Decorar'), w], { onClose: () => { G.mostra = null; } }); };
 
 // ---------- entrar, sair e viver lá dentro ----------
-export function entraCasa() {
-  if (casa.on) return; if (G.mission) { G.ui.toast('Termine a aventura antes de ir para casa!', 'balao'); return; } const p = pl.p, V_ = pl.st === 'livre' && !pl.veh && p.x > -400 ? [p.x, p.y + .2, p.z, pl.yaw] : null;
-  G.ui.pageTurn(() => { evStop(); G.hint = null; G.home(); volta = V_; if (G.follow.length) dropHome(); G.home(); casa.on = 1; sky.casa = 1; document.body.classList.add('emcasa'); montaSala(); poeMoveis(); setPos(X + 7.4, Y + .05, Z + 2.6, -Math.PI / 2 + .5); pl.on = true; G.cam.over = (dt, c) => camera(dt, c); camT = 0; povoa(); snd.mood = 'casa'; G.marca('dif', 'casa'); if (!G.save.marcas.dica2) { G.marca('dica2', 1); setTimeout(() => G.ui.caption(G.save.cats.length ? 'Lar, doce miau! Chegue perto de um gatinho para cuidar dele.' : 'Lar, doce miau! Os gatinhos que você achar vêm morar aqui.'), 900); } });
+// porta: quando entra andando; sem porta é o atalho do botão, que depois devolve ao lugar de antes
+export function entraCasa(porta) {
+  if (casa.on || G.passando) return; if (G.mission) { G.ui.toast('Termine a aventura antes de ir para casa!', 'balao'); return; } const p = pl.p, V_ = pl.st === 'livre' && !pl.veh && p.x > -400 ? [p.x, p.y + .2, p.z, pl.yaw] : null;
+  const abre = () => { evStop(); G.hint = null; G.home(); volta = porta ? null : V_; if (G.follow.length) dropHome(); G.home(); casa.on = 1; sky.casa = 1; document.body.classList.add('emcasa'); montaSala(); poeMoveis(); setPos(X, Y + .05, Z + 7.3, Math.PI); pl.on = true; G.cam.over = (dt, c) => camera(dt, c); camT = 0; if (porta) { camT = 1; G.camera.position.set(X, Y + 2.4, Z + 10.6); } povoa(); snd.mood = 'casa'; G.marca('dif', 'casa'); if (!G.save.marcas.dica2) { G.marca('dica2', 1); setTimeout(() => G.ui.caption(G.save.cats.length ? 'Lar, doce miau! Chegue perto de um gatinho para cuidar dele.' : 'Lar, doce miau! Os gatinhos que você achar vêm morar aqui.'), 900); } return [0, -1]; };
+  porta ? passa([-Math.sin(porta.ry), -Math.cos(porta.ry)], abre, porta) : G.ui.pageTurn(abre);
 }
 // guarda a casa; também roda quando se sai por um atalho (praça, mural de brincadeiras)
 export function fechaCasa() { if (!casa.on) return; casa.on = 0; sky.casa = 0; document.body.classList.remove('emcasa'); G.cam.over = null; for (const k of gatos) k.m.free(); gatos.length = 0; snd.mood = 'dia'; G.pose = null; festaT = 0; }
-export function saiCasa() { G.ui.pageTurn(() => { G.home(); if (volta) setPos(...volta); else setPos(SPOT.casa.x, PAV + .1, 5, 0); }); }
+export function saiCasa(andando) { andando === 1 ? passa([0, 1], () => { G.home(); return naRua(ESPECIAIS.casa); }) : G.ui.pageTurn(() => { G.home(); volta ? setPos(...volta) : naRua(ESPECIAIS.casa); }); }
 // miado dentro de casa: a turma vem correndo
 export function chamaCasa() { G.sfx.miau(1.25, .26); speak(heroi().chama, () => pl.p, { dy: 1.7, l: 1.1, who: 'eu' }); gatos.forEach((k, i) => { const a = i * 2.4, r = 1.1 + Math.sqrt(i) * .45; k.st = 'corre'; k.t = 5; k.gx = clamp(pl.p.x + Math.sin(a) * r, X - LX, X + LX); k.gz = clamp(pl.p.z + Math.cos(a) * r, Z + Z0, Z + Z1); }); if (gatos[0]) setTimeout(() => G.sfx.miau(1.6, .16), 500); }
 let camT = 0; function camera(dt, c) { const pt = innerHeight > innerWidth, p = pl.p; G.cam.yaw = 0; V.set(X + (p.x - X) * (pt ? .92 : .72), Y + (pt ? 6.4 : 5.2), Z + (pt ? 9.4 : 8.8) + (p.z - Z) * .72); if (camT) c.position.lerp(V, 1 - Math.exp(-5 * dt)); else c.position.copy(V); camT = 1; c.lookAt(c.position.x + (p.x - c.position.x) * .5, Y + (pt ? .9 : 1.1), Z + (p.z - Z) * .72 - 1.6); const f = pt ? 62 : 52; if (Math.abs(c.fov - f) > .1) { c.fov = f; c.updateProjectionMatrix(); } }
@@ -157,7 +163,7 @@ function anima(dt) {
 export function updateCasa(dt) {
   if (!casa.on) return; const p = pl.p; anima(dt); p.x = clamp(p.x, X - 11.6, X + 11.6); p.z = clamp(p.z, Z - 7.1, Z + 7.8);
   if (festaT > 0) { festaT -= dt; if (Math.random() < dt * 24) spawn(pick([SH.nota, SH.confete, SH.estrela]), X + rnd(-10, 10), Y + rnd(2, 5), Z + rnd(-6, 6), { c: pick(CONF), g: 1, vy: rnd(-.5, 1), s: .3, l: 1.8 }); if (pecas.disco) pecas.disco.rotation.y += dt * 2; if (festaT <= 0) { snd.mood = 'casa'; G.pose = null; } }
-  if (pecas.trem) pecas.trem.rotation.y += dt * .9; if (G.mode !== 'jogo') return; if (Math.hypot(p.x - X - 11, p.z - Z - 2.2) < 1.9) offer('Sair de casa', 'pe', .3, saiCasa);
+  if (pecas.trem) pecas.trem.rotation.y += dt * .9; if (G.mode !== 'jogo') return; if (p.z > Z + 7.4 && Math.abs(p.x - X) < 1.7 && pl.v.z > .8 && !G.passando) saiCasa(1);
   let b = null, bd = 1.9; for (const k of gatos) { const d = Math.hypot(k.x - p.x, k.z - p.z); if (d < bd) { bd = d; b = k; } } if (b) { offer('Cuidar: ' + catById[b.id].n, 'coracao', 2 + bd * .2, () => G.ui.cuidar(b.id)); if (b.st !== 'dorme') b.yaw += angDiff(b.yaw, Math.atan2(p.x - b.x, p.z - b.z)) * Math.min(1, dt * 3); }
   for (const [k, m] of Object.entries(MOVEIS)) if (m.u && tem(k)) { const [x, z] = m.at, r = m.c ? Math.max(m.c[0], m.c[1]) / 2 + 1.4 : 2; const d = Math.hypot(p.x - X - x, p.z - Z - z); if (d < r) offer(m.u[0], m.u[1], 1 + d * .3, m.u[2]); }
 }

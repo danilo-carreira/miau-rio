@@ -86,7 +86,7 @@ NPCS.push(
   { id: 'rex', j: 1, n: 'Doutora Rex', at: [-104, 292], ry: 3.5, q: ['ovos'], o: { s: SKINS[4], h: '#1b1822', hs: 'coque', c: '#d9b070', p: '#8a5a3a', short: 1, x: 'palha', bolsa: 1 } },
   { id: 'guga', j: 1, n: 'Guga Jet', at: [478, 62], ry: -1.57, q: ['jetski'], o: { s: SKINS[2], h: '#e0a24a', hs: 'curto', c: '#ff5d9d', p: '#2b2a38', short: 1, x: 'oculos' } },
   { id: 'fresca', j: 1, n: 'Vó Raquete', at: [496, 76], ry: -1.57, q: ['frescobol'], o: { s: SKINS[1], h: '#d9d6e0', hs: 'rabo', c: '#ffd447', p: '#ff7bb0', short: 1, x: 'bone', xc: '#fff' } },
-  { id: 'noel', j: 1, n: 'Papai Noel', at: [598, 24.5], ry: 0, q: ['natal'], o: { s: SKINS[0], h: '#fff', hs: 'careca', c: '#d9363a', p: '#d9363a', slv: 1, belly: 1, x: 'noel' } },
+  { id: 'noel', j: 1, n: 'Papai Noel', at: [601.4, 25], ry: 0, q: ['natal'], o: { s: SKINS[0], h: '#fff', hs: 'careca', c: '#d9363a', p: '#d9363a', slv: 1, belly: 1, x: 'noel' } },
   { id: 'clara', j: 1, n: 'Curadora Clara', at: [506, -97], ry: .5, q: ['arte'], o: { s: SKINS[4], h: '#1b1822', hs: 'black', c: '#fff', p: '#33303f', dress: 1, x: 'flor', xc: '#c77bef' } },
   { id: 'zefa', n: 'Dona Zefa', at: [95, -252], ry: -.5, q: ['gato', 'entrega', 'pistas'], o: { s: SKINS[4], h: '#d9d6e0', hs: 'black', c: '#ff7a5c', p: '#33303f', dress: 1, x: 'flor', bolsa: 1 } },
   { id: 'ferraz', n: 'Seu Ferraz', at: [646, 45], ry: -1.2, q: ['gato', 'entrega', 'pistas'], o: { s: SKINS[3], h: '#d9d6e0', hs: 'curto', c: '#2f8f5b', p: '#c98f58', x: 'palha', bigode: 1 } },

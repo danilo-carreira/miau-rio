@@ -1,6 +1,6 @@
 // Física de desenho animado: gente desvia, nada atravessa nada e batida só faz POF!
 import { clamp, rnd, pick } from './ink.js';
-import { push, H, waterAt, ground, CITY } from './world.js';
+import { push, H, waterAt, ground } from './world.js';
 import { G } from './state.js';
 import { SH, burst, pow } from './fx.js';
 import { VEH } from './chars.js';

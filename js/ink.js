@@ -241,7 +241,7 @@ export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h)
 
 const E = new T.Euler(), M4 = new T.Matrix4();
 export class Geo {
-  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.base = null; this.q = 1; } // q: capricho nas curvas
+  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.base = null; this.q = 1; } // q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
   off() { this.base = null; return this; }
   // o: {rx,ry,rz, sl:sem contorno, fx:[t,a,b,c], win:[tipo,larg,alt,seed], c2, piv:[x,y,z,amp]}
@@ -264,7 +264,7 @@ export class Geo {
       else this.F.push(0, 0, 0, 0);
       if (this.V) { if (P3) this.V.push(P3[0], P3[1], P3[2], P3[3]); else this.V.push(0, 0, 0, 0); }
     }
-    for (const i of q.i) this.I.push(i + v0); return this;
+    for (const i of q.i) { this.I.push(i + v0); if (!o.sl) this.J.push(i + v0); } return this; // J: só o que leva contorno
   }
   box(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y, z, w, h, d, c, o); }          // centro
   bot(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y + h / 2, z, w, h, d, c, o); }  // apoiado
@@ -275,6 +275,7 @@ export class Geo {
   tor(x, y, z, r, t, c, o = {}) { return this.add(P.tor(Math.round(t / r * 100) / 100, this.sg(o.seg || 16), o.arc || Math.PI * 2), x, y, z, r, r, r, c, o); }
   half(x, y, z, rx, ry, rz, c, o = {}) { return this.add(P.half(this.sg(o.seg || 12)), x, y, z, rx, ry, rz, c, o); }
   folha(x, y, z, rx, ry, rz, c, o) { return this.add(P.folha(), x, y, z, rx, ry, rz, c, o); }
+  face(x, y, z, w, h, c, o) { return this.add(prim('face', () => new T.PlaneGeometry(1, 1)), x, y, z, w, h, 1, c, { sl: 1, ...o }); } // um lado só, virado para +z
   geom(key, make, x, y, z, s, c, o = {}) { return this.add(prim(key, make), x, y, z, s, s, s, c, o); }
   // barra entre dois pontos
   bar(a, b, r, c, o = {}) {
@@ -289,13 +290,15 @@ export class Geo {
   build() {
     const g = new T.BufferGeometry(); const f = (n, a, k) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
     f('position', this.P, 3); f('normal', this.N, 3); f('aSn', this.S, 3); f('color', this.C, 3); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4);
-    g.setIndex(this.P.length / 3 > 65535 ? new T.BufferAttribute(new Uint32Array(this.I), 1) : new T.BufferAttribute(new Uint16Array(this.I), 1)); g.computeBoundingSphere(); return g;
+    const A = this.P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setIndex(new T.BufferAttribute(new A(this.I), 1)); g.computeBoundingSphere(); if (this.J.length < this.I.length * .97) g.userData.linha = new T.BufferAttribute(new A(this.J), 1); return g;
   }
   mesh(mats = WORLD, { line = true, cast = true, receive = true } = {}) { return inkMesh(this.build(), mats, { line, cast, receive }); }
 }
 export function inkMesh(g, mats = WORLD, { line = true, cast = true, receive = true } = {}) {
   const m = new T.Mesh(g, mats.main); m.castShadow = cast; m.receiveShadow = receive;
-  if (line) { const o = new T.Mesh(g, mats.line); o.matrixAutoUpdate = false; m.add(o); m.userData.line = o; }
+  if (line) {
+    let l = g; const J = g.userData.linha; if (J) { l = new T.BufferGeometry(); for (const k in g.attributes) l.setAttribute(k, g.attributes[k]); l.setIndex(J); l.boundingSphere = g.boundingSphere; g.addEventListener('dispose', () => l.dispose()); } // o contorno pula o que é liso
+    const o = new T.Mesh(l, mats.line); o.matrixAutoUpdate = false; m.add(o); m.userData.line = o; }
   return m;
 }
 export const P_HALF = () => P.half(14);
