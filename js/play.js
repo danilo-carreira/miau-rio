@@ -27,7 +27,7 @@ export function setTarget(x, y, z, c = '#ffd447') { if (x === null) { G.target =
 // ---------- missões ----------
 const thanks = ['Você é demais!', 'Que coragem!', 'Isso merece até um gibi!', 'Nem acredito! Obrigado!', 'Uau, que rapidez!'];
 export function endMission(txt, fish = 30, medal) {
-  const m = G.mission; if (!m) return; m.clean && m.clean(); G.mission = null; setTarget(null); G.pose = 'viva'; setTimeout(() => { if (G.pose === 'viva') G.pose = null; }, 1600); setFace('feliz', 2.4); G.sfx.vence(); confetti(pl.p, 60); G.save.miss++; addFish(fish); m.npc.cd = medal ? 2 : 40; if (medal) { const s = G.save.medals, rk = { bronze: 1, prata: 2, ouro: 3 }; if ((rk[s[m.k]] || 0) < rk[medal]) s[m.k] = medal; G.prize(m.k, medal); } G.did(medal ? 'jogo' : 'miss'); store(); snd.mood = 'dia'; G.ui.win(m, txt || pick(thanks), fish, medal); G.evT = Math.max(G.evT, 14);
+  const m = G.mission; if (!m) return; m.clean && m.clean(); G.mission = null; setTarget(null); G.pose = 'viva'; setTimeout(() => { if (G.pose === 'viva') G.pose = null; }, 1600); setFace('feliz', 2.4); G.sfx.vence(); confetti(pl.p, 60); G.save.miss++; addFish(fish); m.npc.cd = medal ? 2 : 40; if (medal) { const s = G.save.medals, rk = { bronze: 1, prata: 2, ouro: 3 }; if ((rk[s[m.k]] || 0) < rk[medal]) s[m.k] = medal; G.prize(m.k, medal); } G.did(medal ? 'jogo' : 'miss'); store(); snd.mood = 'dia'; G.ui.win(m, txt || pick(thanks), fish, medal); G.evT = Math.max(G.evT, 45);
 }
 export function quitMission() { const m = G.mission; if (!m) return; m.clean && m.clean(); G.ui.semConta(); G.mission = null; G.longe = G.freeze = 0; setTarget(null); snd.mood = 'dia'; G.pose = null; G.cam.over = null; m.npc.cd = 8; G.ui.toast('Aventura guardada para depois.', 'balao'); }
 const ITEM = [['um coco gelado', 'coco', '#6fbf4a'], ['um bolo de fubá', 'bolo', '#ffd98c'], ['um rádio antigo', 'radio', '#e8433f'], ['uma carta de amor', 'carta', '#fff6e2'], ['um pastel gigante', 'pastel', '#f2b25c'], ['uma melancia', 'melancia', '#3f9e58']];
@@ -113,10 +113,11 @@ function startBarao(i) {
       return st === 2 && t > 0 && y > 60; }; }, end() { G.evProg = null; snd.mood = 'dia'; } });
 }
 function endBarao(i) { const B = BAR[i]; G.save.barao = i + 1; const [s, k] = B.gift; if (!G.save.own.includes(k)) G.save.own.push(k); addFish(40); store(); setEvT(null); confetti(pl.p, 70); G.sfx.vence(); G.pose = 'viva'; setTimeout(() => { G.pose = null; }, 1500); G.ui.dialog({ n: 'Barão Atchim', o: BARAO, id: 'barao' }, B.out, [[i === 2 ? 'Claro que pode!' : 'Tchau, Barão!', () => G.ui.toast(`Ganhou: ${LOOK[s][k].n}! Vista na Lojinha.`, 'cabide')]]); }
-G.checkStory = () => { if (G.save.cats.length >= CATS.length && G.save.fim < 2) { G.save.fim = 2; store(); setTimeout(() => G.ui.ending(), 3200); for (let i = 0; i < 12; i++) setTimeout(() => confetti(pl.p, 30), 400 * i); } };
+G.checkStory = () => { const b = BAR[G.save.barao]; if (b && G.save.cats.length >= b.at) G.evT = Math.min(G.evT, 25); // o Barão faz parte da história: não espera a vez das surpresas
+  if (G.save.cats.length >= CATS.length && G.save.fim < 2) { G.save.fim = 2; store(); setTimeout(() => G.ui.ending(), 3200); for (let i = 0; i < 12; i++) setTimeout(() => confetti(pl.p, 30), 400 * i); } };
 // ---------- sorteio ----------
 function evBegin(id, E) { if (G.ev) evStop(); evG = new T.Group(); G.world.add(evG); G.ev = { id, E, f: null }; G.ui.banner(E.n, 'Extra! Extra!', E.d); G.sfx.vira(); G.ev.f = E.make(); G.save.ev++; }
-export function evStop() { const e = G.ev; if (!e) return; e.E.end && e.E.end(); G.ev = null; setEvT(null); evG.children.slice().forEach(kill); evG.removeFromParent(); evG = null; G.evT = rnd(32, 55); }
+export function evStop() { const e = G.ev; if (!e) return; e.E.end && e.E.end(); G.ev = null; setEvT(null); evG.children.slice().forEach(kill); evG.removeFromParent(); evG = null; G.evT = rnd(170, 300); }
 export function rollEvent(id) { if (id) { evBegin(id, EV[id]); return; } const b = BAR[G.save.barao]; if (b && G.save.cats.length >= b.at && pl.p.y < 20) { startBarao(G.save.barao); return; } const o = Object.entries(EV).filter(([k, e]) => !evLast.includes(k) && (!e.ok || e.ok())); let s = 0; o.forEach(([, e]) => s += e.w); let r = Math.random() * s; for (const [k, e] of o) { r -= e.w; if (r <= 0) { evLast.push(k); if (evLast.length > 6) evLast.shift(); evBegin(k, e); return; } } }
 export { startBarao, EV };
 

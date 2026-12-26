@@ -24,6 +24,7 @@ import { updateLojas, saiLoja, fechaLoja, abreLojas, loja } from './lojas.js';
 import { updatePlatina } from './platina.js';
 import { updateFisica } from './fisica.js';
 import { updatePortas, portas } from './portas.js';
+import { buildMoradores, updateMoradores, fixos, MORADORES } from './moradores.js';
 import './novas.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const bar = p => { const b = $('#carga i'); if (b) b.style.width = p + '%'; }, tickFrame = () => new Promise(r => setTimeout(r, 0));
@@ -34,7 +35,7 @@ async function boot(hot) {
   const cv = $('#tela'); ren = G.renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); ren.outputColorSpace = T.LinearSRGBColorSpace; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.info.autoReset = true;
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); store(); setTimeout(() => location.reload(), 600); });
   scene = G.scene = new T.Scene(); cam = G.camera = new T.PerspectiveCamera(60, 1, .2, 1300); G.world = root; buildWorld([buildPonte, buildNiteroi, buildIlha, buildMar, buildCasa, buildCidade, buildAeroporto]); abreLojas(); scene.add(root); fundoBg = new T.Color(); bar(60); await tickFrame(); buildSky(scene); initFx(scene); bar(68); await tickFrame();
-  G.hero = buildHero(G.save.look); scene.add(G.hero.root); buildRides(); buildVehicles(); buildCars(); bar(78); await tickFrame(); buildPeds(); buildZoo(); buildFish(); buildPlay(); buildGames(); buildVida(); buildMap(); aplica(); bar(90); await tickFrame(); try { catPic(CATS[0]); } catch (e) { }
+  G.hero = buildHero(G.save.look); scene.add(G.hero.root); buildRides(); buildVehicles(); buildCars(); bar(78); await tickFrame(); buildPeds(); buildZoo(); buildFish(); buildPlay(); buildGames(); buildVida(); buildMoradores(); buildMap(); aplica(); bar(90); await tickFrame(); try { catPic(CATS[0]); } catch (e) { }
   G.makeBoard = () => { const g = new Geo(); g.sph(0, 0, 0, .34, .05, 1, '#ff5d9d', { seg: 12 }); g.box(0, .03, 0, .06, .05, 1.7, '#fff'); return g.mesh(); };
   G.dress = () => { // veste de novo e leva junto o que estava preso em quem joga (veículo, encomenda, raquete)
     const o = G.hero, n = G.hero = buildHero(G.save.look); for (const k of ['root', 'head', 'armR']) for (const c of [...o[k].children]) if (!o.partes.has(c)) { n[k].add(c); if (k === 'root') c.scale.multiplyScalar(o.root.scale.x / n.root.scale.x); }
@@ -53,7 +54,7 @@ G.emCasa = () => !!(casa.on || loja.on); G.entraCasa = () => entraCasa(); G.saiC
 G.buzina = () => { const k = pl.veh.k; if (k === 'trice') { sfx.miau(.45, .3); pow('MUUUF!', pl.p, { dy: 2.6 }); } else { sfx.bibi(); pow(k === 'bike' || k === 'patinete' ? 'TRIM TRIM!' : 'BIBI!', pl.p, { dy: 2, c: '#ffd447' }); } burst(SH.nota, pl.p, 4, { c: '#ffd447', g: -1, y: 1.6 }); };
 function resize() { const w = innerWidth, h = innerHeight; pr = [Math.min(devicePixelRatio || 1, 2), Math.min(devicePixelRatio || 1, 1.5), Math.min(devicePixelRatio || 1, 1.1), .8][q]; ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); U.uDot.value = clamp(4.1 * pr, 3.2, 8); U.uPix.value = 2 * Math.tan(cam.fov * Math.PI / 360) / h * 1.5; fxMesh.material.uniforms.uH.value = h * pr * .9; }
 // 30 quadros por segundo (modo economia) só tira um degrau de qualidade
-function quality(dt) { acc += dt; nf++; if (nf < 70) return; const ms = acc / nf * 1000; acc = nf = 0; if (document.hidden || G.t < 3) return; if (ms > (q ? 38 : 27) && q < 3) { q++; if (q < 3) { light.shadow.map && light.shadow.map.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(q > 1 ? 512 : 1024); } if (q === 3) { light.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } resize(); } }
+function quality(dt) { G.nivelQ = q; U.uFino.value = q > 1 ? 0 : 1; acc += dt; nf++; if (nf < 70) return; const ms = acc / nf * 1000; acc = nf = 0; if (document.hidden || G.t < 3) return; if (ms > (q ? 38 : 27) && q < 3) { q++; if (q < 3) { light.shadow.map && light.shadow.map.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(q > 1 ? 512 : 1024); } if (q === 3) { light.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } resize(); } }
 
 // ---------- capa ----------
 function capaScene() { sky.hour = 15.4; sky.frozen = true; const x = 66, z = 88.5; setPos(x, CITY + .05, z, -Math.PI / 2 + .12); pl.on = true; const add = (c, dx, dz, r, s) => { const m = makeCat(c, s); m.position.set(x + dx * .86, CITY + .05, z + dz * .86); m.rotation.y = r; scene.add(m); cast.push(m); }; add(CATS[0].c.sono ? { ...CATS[0].c, sono: 0 } : CATS[0].c, -.75, -.95, -1.2, 1.05); add(CATS[11].c, -.55, .95, -1.9, 1); add(CATS[14].c, .5, 1.6, -1.9, .9); add(CATS[1].c, .4, -1.7, -1.3, .9);
@@ -74,10 +75,10 @@ function intro() {
   const w = el('div', 'gibi'), g = el('div', 'quadros'); w.append(g); $('#jogo').append(w); let i = -1; const bt = el('button', 'bt'); bt.type = 'button'; const nx = () => { i++; if (i > 3) { w.classList.add('sai'); setTimeout(() => w.remove(), 420); start(false); return; } sfx.vira(); const p = el('figure', 'quadro q' + i); p.append(pics[i], el('figcaption', '', T_[i][0]), el('b', '', T_[i][1])); g.append(p); say(T_[i][0] + ' ' + T_[i][1]); bt.textContent = i < 3 ? 'Próximo' : 'Bora!'; if (i === 1) sfx.atchim(); if (i === 2) [0, 150, 330].forEach(d => setTimeout(() => sfx.miau(rnd(.8, 1.6)), d)); }; bt.onclick = nx; w.append(bt); nx();
 }
 function start(cont) {
-  $('#capa').hidden = true; cast.forEach(m => m.free()); cast.length = 0; G.cam.over = null; G.hero.root.visible = true; G.pose = null; sky.frozen = false; sky.hour = cont ? rnd(8, 15) : 8.8; sky.wx = 'sol'; sky.left = 80; G.home(); G.cam.look.copy(pl.p); G.cam.dist = 6; placePeds(); G.mode = 'jogo'; document.body.classList.add('jogando'); G.ui.refresh(); setFace('feliz', 1.5); G.evT = cont ? 26 : 34; if (cont) G.ui.caption(`${G.save.name ? G.save.name + ' v' : 'V'}oltou! Toque na casinha para ver seus gatinhos!`); }
+  $('#capa').hidden = true; cast.forEach(m => m.free()); cast.length = 0; G.cam.over = null; G.hero.root.visible = true; G.pose = null; sky.frozen = false; sky.hour = cont ? rnd(8, 15) : 8.8; sky.wx = 'sol'; sky.left = 80; G.home(); G.cam.look.copy(pl.p); G.cam.dist = 6; placePeds(); G.mode = 'jogo'; document.body.classList.add('jogando'); G.ui.refresh(); setFace('feliz', 1.5); G.evT = rnd(110, 180); if (cont) G.ui.caption(`${G.save.name ? G.save.name + ' v' : 'V'}oltou! Toque na casinha para ver seus gatinhos!`); }
 // ---------- tutorial curtinho ----------
 let moved = 0, glided = 0;
-function tutorial(dt) { const s = G.save; if (s.tut > 2) return; if (s.tut === 0) { moved += (pl.speed || 0) * dt; if (moved > 5) { s.tut = 1; store(); sfx.peixe(); } } else if (s.tut === 1) { if (s.cats.includes('pacoca')) { G.hint = null; s.tut = 2; store(); } else G.hint = { x: 21, z: 9, t: 5 }; } else { if (pl.glide) glided += dt; if (glided > .7) { s.tut = 3; store(); sfx.vence(); confetti(pl.p, 30); setTimeout(() => G.ui.caption('Muito bem! A patinha faz você miar e chama gatinhos. Toque no troféu para ver as brincadeiras!'), 600); G.evT = 24; } } }
+function tutorial(dt) { const s = G.save; if (s.tut > 2) return; if (s.tut === 0) { moved += (pl.speed || 0) * dt; if (moved > 5) { s.tut = 1; store(); sfx.peixe(); } } else if (s.tut === 1) { if (s.cats.includes('pacoca')) { G.hint = null; s.tut = 2; store(); } else G.hint = { x: 21, z: 9, t: 5 }; } else { if (pl.glide) glided += dt; if (glided > .7) { s.tut = 3; store(); sfx.vence(); confetti(pl.p, 30); setTimeout(() => G.ui.caption('Muito bem! A patinha faz você miar e chama gatinhos. Toque no troféu para ver as brincadeiras!'), 600); G.evT = rnd(110, 180); } } }
 // ---------- laço principal ----------
 let last = 0, st = 0, hushT = 0;
 function loop(now) {
@@ -86,7 +87,7 @@ function loop(now) {
 function frame(dt) {
   G.t += dt; G.dt = dt; U.uTime.value = G.t % 3600; const M = G.mode;
   if (M === 'jogo') {
-    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
+    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateMoradores(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
   } else if (M === 'capa') { cast.forEach((m, i) => { m.tail.value = Math.sin(G.t * 2 + i) * .5; m.rotation.z = Math.sin(G.t * 1.6 + i) * .05; }); }
   if (M === 'capa' || M === 'jogo') updateHero(dt); else if (M === 'menu') updateHero(dt * .6);
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro') updateCam(dt);
@@ -95,5 +96,5 @@ function frame(dt) {
   if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
   if (M !== 'intro') ren.render(scene, cam);
 }
-window.__G = G; window.__dbg = { GAMES, nivel,  frame, sky, setWx, rollEvent, talk, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
+window.__G = G; window.__dbg = { GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
 export default () => { const h = window.claude && window.claude.hot; if (h && h.ready) h.ready(d => boot(d)); else boot(h ? h.data : null); };

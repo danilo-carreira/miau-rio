@@ -7,6 +7,7 @@ import { VEH } from './chars.js';
 import { pl, setFace } from './player.js';
 import { npcs } from './play.js';
 import { peds, cars, vehs, zoo } from './life.js';
+import { fixos } from './moradores.js';
 const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z);
 // corpo de cada veículo: círculos na frente e atrás [distância do centro, raio]
 const GRANDE = [[.74, .8], [-.74, .8]], FINO = [[.42, .4], [-.42, .4]], PE = [[0, .4]];
@@ -14,10 +15,11 @@ export const corpo = k => VEH[k].big ? GRANDE : FINO;
 const circ = (x, z, yaw, C) => C.map(([d, r]) => ({ x: x + Math.sin(yaw) * d, z: z + Math.cos(yaw) * d, r }));
 
 // ---------- quem está por perto neste quadro ----------
-const corpos = [];
+const corpos = [], av = [-1.5, 0, 1.5].map(d => ({ d, x: 0, z: 0, y: 0, r: .72, m: { visible: false } })); // av: o corpo do aviãozinho estacionado
 function junta(solto) {
+  { const a = G.aviao; for (const q of av) { q.m.visible = !!a; if (a) { q.x = a.x + Math.sin(a.yaw) * q.d; q.z = a.z + Math.cos(a.yaw) * q.d; q.y = a.y; } } }
   corpos.length = 0; for (const p of peds) if (p.k && p.m.visible) corpos.push({ x: p.x, z: p.z, r: .38, q: p });
-  for (const n of npcs) if (n.m.visible && near(n.x, n.z) < 70) corpos.push({ x: n.x, z: n.z, r: .45, q: n });
+  for (const L of [npcs, fixos, av]) for (const n of L) if (n.m.visible && near(n.x, n.z) < 70) corpos.push({ x: n.x, z: n.z, r: n.r || .45, q: n });
   for (const v of vehs) if (!v.rider && near(v.x, v.z) < 70) for (const c of circ(v.x, v.z, v.yaw, corpo(v.k))) corpos.push({ ...c, q: v });
   if (solto) corpos.push({ x: pl.p.x, z: pl.p.z, r: pl.veh ? 1.1 : .45, q: pl });
 }
@@ -56,8 +58,8 @@ export function updateFisica(dt) {
   for (const q of peds) { if (!q.k || near(q.x, q.z) > 14 || Math.abs(q.y - p.y) > 1.8) continue; const dx = q.x - p.x, dz = q.z - p.z, u = dx * s + dz * c, w = dx * c - dz * s;
     if (vel > 2.5 && u > 0 && u < vel * .75 + 1.6 && Math.abs(w) < 1.5 && !(q.pulo > 0)) { const l = Math.sign(w || rnd(-1, 1)); q.pulo = .5; q.lx = c * l * 5; q.lz = -s * l * 5; if (falaT < 0) { falaT = .8; pow(pick(FALA), { x: q.x, y: q.y, z: q.z }, { dy: q.h, s: 28, c: '#fff' }); } }
     for (const o of eu()) { const ex = q.x - o.x, ez = q.z - o.z, d = Math.hypot(ex, ez) || .01, pen = o.r + .36 - d; if (pen <= 0) continue; const nx = ex / d, nz = ez / d, r = { x: q.x + nx * pen, z: q.z + nz * pen }; push(r, .35, q.y, 1.6, .4); if (V || pl.speed > 1) { q.x = r.x; q.z = r.z; } const g2 = o.r + .36 - Math.hypot(q.x - o.x, q.z - o.z); if (g2 > .01) { empurra(-nx, -nz, g2, dt); if (V) pl.sp *= .5; } } }
-  // quem dá missão não sai do lugar
-  for (const n of npcs) { if (!n.m.visible || near(n.x, n.z) > 5 || Math.abs(n.y - p.y) > 1.8) continue; for (const o of eu()) { const ex = o.x - n.x, ez = o.z - n.z, d = Math.hypot(ex, ez) || .01, pen = o.r + .4 - d; if (pen > 0) { if (V && pl.sp > 4) { pl.sp = -1.5; if (falaT < 0) { falaT = .8; pow('OPA!', { x: n.x, y: n.y, z: n.z }, { dy: 2.2, s: 30, c: '#fff' }); } } empurra(ex / d, ez / d, pen, dt); } } }
+  // quem dá missão, os moradores e as rodinhas não saem do lugar
+  for (const L of [npcs, fixos, av]) for (const n of L) { if (!n.m.visible || near(n.x, n.z) > 5 || Math.abs(n.y - p.y) > 1.8) continue; for (const o of eu()) { const ex = o.x - n.x, ez = o.z - n.z, d = Math.hypot(ex, ez) || .01, pen = o.r + (n.r || .4) - d; if (pen > 0) { if (V && pl.sp > 4) { pl.sp = -1.5; if (falaT < 0) { falaT = .8; pow('OPA!', { x: n.x, y: n.y, z: n.z }, { dy: 2.2, s: 30, c: '#fff' }); } } empurra(ex / d, ez / d, pen, dt); } } }
   // veículos parados: rolam um pouquinho quando levam uma batida
   for (const v of vehs) { if (v === V || v.rider || near(v.x, v.z) > 6 || Math.abs(v.y - p.y) > .9) continue; for (const o of eu()) for (const e of circ(v.x, v.z, v.yaw, corpo(v.k))) { const ex = o.x - e.x, ez = o.z - e.z, d = Math.hypot(ex, ez) || .01, pen = o.r + e.r - d; if (pen <= 0) continue; const nx = ex / d, nz = ez / d; if (V) { v.vx = (v.vx || 0) - nx * Math.max(1, Math.abs(vel) * .35); v.vz = (v.vz || 0) - nz * Math.max(1, Math.abs(vel) * .35); const h = Math.hypot(v.vx, v.vz); if (h > 9) { v.vx *= 9 / h; v.vz *= 9 / h; } } empurra(nx, nz, pen, dt); } }
   // bichinhos

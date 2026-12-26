@@ -19,13 +19,17 @@ export function buildSky(scene) {
     vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position.z=gl_Position.w*.9999; }',
     fragmentShader: `varying vec3 v; uniform vec3 uTop,uHor,uSunP,uMoonP,uRidge; uniform float uBow,uCl,uNight,uTime,uDot; ${GLSL_FIN}
     float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+    float puf(float x){ x=fract(x)-.5; return sqrt(max(0.,1.-4.*x*x)); }
     void main(){ vec3 d=normalize(v); float y=clamp(d.y,0.,1.); float t=pow(y,.55); vec2 gp=mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/(uDot*1.5); float dd=length(fract(gp)-.5);
       vec3 c=mix(uHor,uTop,smoothstep(.0,.85,t)); float band=smoothstep(.55,.12,t); c=mix(c,mix(uHor,vec3(1.),.35),step(dd,.42*band)*.35*(1.-uNight*.8));
       float s=distance(d,uSunP); float an=atan(d.y-uSunP.y, dot(d-uSunP,normalize(cross(uSunP,vec3(0.,1.,0.))))); float ray=.128+.018*step(.5,fract(an*12./6.283+uTime*.05)); float vis=(1.-uCl*.75)*smoothstep(-.12,.0,uSunP.y);
+      c+=vec3(1.,.72,.36)*(exp(-s*4.2)*.30+exp(-s*13.)*.16)*vis*(1.-uNight*.5);   // claridade em volta do sol
       if(s<ray*1.0) c=mix(c,vec3(1.,.86,.36),vis*.9); if(s<.085) c=mix(c,vec3(1.,.95,.62),vis); if(abs(s-.087)<.003) c=mix(c,vec3(.75,.42,.12),vis*.8);
       float m=distance(d,uMoonP); float mv=uNight*(1.-uCl*.6); if(m<.085){ float cr=step(distance(d,uMoonP+vec3(.028,.02,.01)),.018)+step(distance(d,uMoonP+vec3(-.03,-.012,.02)),.013); c=mix(c,mix(vec3(1.,.97,.82),vec3(.86,.83,.74),min(cr,1.)),mv); } if(abs(m-.087)<.003) c=mix(c,vec3(.1,.1,.25),mv);
       vec2 g=vec2(atan(d.x,d.z)*20.,d.y*34.), id=floor(g), f=fract(g)-.5; float r=h2(id); if(r>.86&&d.y>.05){ float tw=.6+.4*sin(uTime*2.+r*90.); float st=min(abs(f.x),abs(f.y))*4.+length(f); c=mix(c,vec3(1.,.97,.8),step(st,.20*tw)*mv); }
       if(uBow>.01){ float q=distance(d,normalize(vec3(-.35,-.18,-1.))); float b=(q-.62)/.13; if(b>0.&&b<1.){ float i=floor(b*7.)/7.; vec3 rc=clamp(abs(fract((1.-i)*.83+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); c=mix(c,mix(rc,vec3(1.),.18),uBow*.8); } }
+      { float a=(atan(d.x,d.z)+3.1416)/6.2832+uTime*.00018, e=.35+.65*smoothstep(-.35,.6,sin(a*12.566+.8)+.5*sin(a*31.416)), h=.018+e*(.052*puf(a*13.)+.040*puf(a*29.+.3)+.020*puf(a*61.+.6)), k=1.-uNight*.86;                 // nuvens fofas empilhadas lá no fundo
+        float h2_=.004+e*(.040*puf(a*17.+.45)+.026*puf(a*43.+.1)); if(d.y>-.01&&d.y<h){ vec3 n=mix(uHor,vec3(1.),.66*k); n=mix(n,mix(uHor,uTop,.17),step(d.y,h2_)*.6); c=mix(c,n,.88*(1.-uCl*.45)); if(d.y>h-.0035) c=mix(c,mix(uTop,uHor,.35),.45*k); } }
       float az=atan(d.x,-d.z); float rd=.045+.035*sin(az*3.+1.)+.03*sin(az*7.+.4)+.018*sin(az*13.); rd*=smoothstep(1.95,1.25,abs(az)); if(d.y<rd) c=mix(uRidge,uHor,.25+.3*step(d.y,rd-.006)); if(d.y<0.) c=mix(c,uHor,.6);
       gl_FragColor=vec4(fin(c,0.),1.); }` }));
   dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
@@ -49,12 +53,12 @@ export function updateSky(dt, pl, cam) {
   const u = dome.material.uniforms; u.uTop.value.copy(a[3]).lerp(b[3], t).lerp(tB.copy(g).multiplyScalar(.8), q.dk * .9); u.uHor.value.copy(a[4]).lerp(b[4], t).lerp(tB.copy(g).multiplyScalar(1.12), q.dk * .85 + q.fog * .25);
   U.uFog.value.copy(u.uHor.value); U.uFogR.value.set(lerp(85, 14, q.fog * .8), lerp(250, 78, q.fog * .8)); u.uRidge.value.copy(u.uHor.value).lerp(tB.set(n > .5 ? '#20285e' : '#5b9aa0'), .5);
   const sa = (h - 6) / 12 * Math.PI, el = Math.sin(sa); u.uSunP.value.set(-Math.cos(sa) * -.75, el * .8, .55).normalize(); const ma = ((h + 6) % 24) / 12 * Math.PI - .0; u.uMoonP.value.set(Math.cos(ma) * -.6, Math.max(.25, Math.sin(ma) * .7), -.75).normalize();
-  const src = h > 5.6 && h < 18.8 ? u.uSunP.value : u.uMoonP.value; U.uSun.value.set(src.x, Math.max(src.y, .38), src.z).normalize();
+  sky.lua = u.uMoonP.value; const src = h > 5.6 && h < 18.8 ? u.uSunP.value : u.uMoonP.value; U.uSun.value.set(src.x, Math.max(src.y, .38), src.z).normalize();
   u.uBow.value = lerp(u.uBow.value, sky.wx === 'arco' && n < .3 ? 1 : 0, 1 - Math.exp(-dt)); u.uCl.value = q.cl; U.uWind.value = q.wind; U.uWet.value = clamp(U.uWet.value + (q.rain > .2 ? dt * .12 : -dt * .04), 0, 1);
   cmat.main.uniforms.uC.value.set('#ffffff').lerp(g, q.dk * .75).multiply(tB.copy(U.uLit.value).lerp(C1, .35)); cmat.main.uniforms.uS.value.copy(u.uHor.value).lerp(u.uTop.value, .35).lerp(cmat.main.uniforms.uC.value, .3);
   clouds.rotation.y += dt * .004 * q.wind; for (const c of clouds.children) { const v = c.userData.k < q.cl * .9 + .12; const s = lerp(c.scale.x, v ? 1 : .001, 1 - Math.exp(-dt * .8)); c.scale.setScalar(s); c.visible = s > .02; } clouds.position.set(cam.position.x * .6, 0, cam.position.z * .6);
   rain.material.uniforms.uAmt.value = q.rain; rain.visible = q.rain > .01;
-  U.uFogR.value.y *= 1.25; dome.visible = clouds.visible = !(sky.fundo > 0 || sky.casa);
+  U.uNuv.value = sky.casa || sky.fundo > 0 ? 0 : U.uFino.value * .5 * (1 - n) * SS(.0, .3, q.cl + .12) * (1 - SS(.6, .9, q.cl)); U.uFogR.value.y *= 1.25; dome.visible = clouds.visible = !(sky.fundo > 0 || sky.casa);
   if (sky.casa) { rain.visible = false; U.uNight.value = 0; U.uWet.value = 0; U.uLit.value.set('#fffaf0'); U.uShade.value.set('#b3a4d6'); U.uSun.value.set(-.45, .78, .55).normalize(); U.uFog.value.set('#9fdcf0'); U.uFogR.value.set(200, 400); }
   else if (sky.fundo > 0) { // debaixo d'água: azul que escurece com a profundidade
     const f = sky.fundo, p = SS(0, 24, f), e = SS(18, 64, f), k = lerp(1, .5, n * (1 - e)); rain.visible = false; U.uFog.value.copy(M0).lerp(M1, p).lerp(M2, e).multiplyScalar(k); U.uFogR.value.set(lerp(3, 2, e), lerp(70, 62, e)); U.uLit.value.lerp(tB.set('#a8f0ff'), .55).multiplyScalar(lerp(1, .5, e)); U.uShade.value.lerp(tB.set('#2f7fc0'), .6).multiplyScalar(lerp(1, .42, e)); U.uNight.value = Math.max(U.uNight.value, SS(10, 34, f)); U.uWet.value = 0; }

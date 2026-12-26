@@ -1,6 +1,6 @@
 // Brincadeiras: surfe, avião, trilha com asa-delta e minigames. Todas dão medalha, e o ouro dá uma roupa.
 import { T, U, Geo, inkMats, clamp, lerp, damp, SS, rnd, pick, GLSL_FIN } from './ink.js';
-import { H, ground, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
+import { H, ground, push, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
 import { G, store } from './state.js';
 import { M, near, gy, part, kill, setTarget, endMission, quitMission, npcs, talk } from './play.js';
 import { pl, avisa, setPos, setFace, dismount } from './player.js';
@@ -124,12 +124,21 @@ export function buildGames() {
   const g = new Geo(), v = '#ff5d5d', m = inkMats({ width: 1.2 }); g.sph(0, 0, 0, .58, .52, 1.75, v, { seg: 14 }); g.sph(0, .28, -.15, .4, .3, .6, '#5b2a42', { seg: 10 }); g.sph(0, 0, 1.45, .5, .47, .5, '#ffd447', { seg: 12 }); for (const y of [-.12, 1.35]) g.box(0, y, .35, 5.2, .1, 1, y > 0 ? '#ffd447' : v); for (const s of [-1, 1]) { g.cyl(s * 1.9, .62, .35, .05, 1.45, '#fff', { seg: 5 }); g.cyl(s * .5, .62, .55, .04, 1.45, '#fff', { seg: 5 }); g.cyl(s * .55, -.62, .5, .25, .14, '#2b2a38', { rz: 1.57 }); g.bar([s * .2, -.3, .5], [s * .5, -.6, .5], .04, '#fff'); g.cone(s * .3, .55, 1.35, .13, .28, '#ffd447', { seg: 5, rz: -s * .2 }); g.sph(s * .2, .14, 1.88, .09, .12, .05, '#17121f', { seg: 7 }); } g.sph(0, -.02, 1.95, .07, .05, .05, '#e8436d', { seg: 6 }); g.box(0, .1, -1.6, 1.9, .08, .55, '#ffd447'); g.box(0, .45, -1.65, .08, .75, .6, '#ffd447');
   aviao = g.mesh(m); helice = part(q => { q.box(0, 0, 0, 1.9, .16, .05, '#8a5a3a'); q.sph(0, 0, .04, .12, .12, .12, '#fff', { seg: 7 }); }); helice.position.set(0, 0, 2.02); aviao.add(helice); estaciona();
 }
-function estaciona() { G.world.add(aviao); aviao.scale.setScalar(ESC); aviao.position.set(PISTA.x + 6, CITY + .95, PISTA.z + 13); aviao.rotation.set(0, Math.PI / 2, 0); }
-let fum = '#ffffff'; const topo = (x, z) => Math.max(ground(x, z, 400).y, waterAt(x, z));
-export function voar(b) { // b: outra montaria com asas (pterodáctilo)
-  if (pl.veh) dismount(0); const m = b ? b.m : aviao; if (b) setPos(b.x, b.y, b.z, b.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z, Math.PI / 2); G.hero.root.add(m); m.scale.setScalar((b ? 1 : ESC) / G.hero.root.scale.x); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : estaciona;
+const VAGA = { x: PISTA.x + 6, y: CITY + .95, z: PISTA.z + 13, yaw: Math.PI / 2 };
+function estaciona(p = VAGA) { G.aviao = p; G.world.add(aviao); aviao.scale.setScalar(ESC); aviao.position.set(p.x, p.y, p.z); aviao.rotation.set(0, p.yaw, 0); }
+// dá para pousar aqui? precisa de um pedaço reto e seco pela frente
+function pistaLivre() { const p = pl.p, s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), y = topo(p.x, p.z); if (p.y - y > 16) return false; for (let d = 0; d <= 26; d += 5) { const x = p.x + s * d, z = p.z + c * d, q = { x, z }; if (Math.abs(topo(x, z) - y) > .75 || waterAt(x, z) > H(x, z) + .1 || push(q, 1.9, y, 3)) return false; } return true; }
+G.chamaAviao = () => estaciona(); let fum = '#ffffff'; const topo = (x, z) => Math.max(ground(x, z, 400).y, waterAt(x, z));
+export function voar(b, livre) { // b: outra montaria com asas (pterodáctilo) · livre: sai de onde o avião está parado
+  if (pl.veh) dismount(0); const m = b ? b.m : aviao; const o = b || livre && G.aviao; if (o) setPos(o.x, o.y, o.z, o.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z, Math.PI / 2); if (!b) G.aviao = null; let pouso = 0, olha = 0, da = false; G.hero.root.add(m); m.scale.setScalar((b ? 1 : ESC) / G.hero.root.scale.x); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : () => estaciona();
   G.drive = dt => {
-    const I = G.input, p = pl.p; t += dt; pl.sp = damp(pl.sp, 21 + (G.pow.turbo > 0 ? 7 : 0), .8, dt); const li = SS(8, 16, pl.sp); let gira = I.x; if (fora(p.x, p.z, 14)) { const a = Math.atan2(clamp(p.x, MAPA.x0 + 70, MAPA.x1 - 70) - p.x, clamp(p.z, MAPA.z0 + 70, MAPA.z1 - 70) - p.z), d = Math.atan2(Math.sin(a - pl.yaw), Math.cos(a - pl.yaw)); if (Math.abs(d) > .5) gira = -Math.sign(d) * 1.6; }
+    const I = G.input, p = pl.p; t += dt;
+    if (pouso) { // desce, freia e desliga
+      pouso += dt; pl.sp = Math.max(0, pl.sp - 8.5 * dt); pl.yaw -= I.x * dt * .5; pl.bank = damp(pl.bank, 0, 4, dt); pl.tilt = damp(pl.tilt, pouso < 1 ? .1 : 0, 4, dt); p.x += Math.sin(pl.yaw) * pl.sp * dt; p.z += Math.cos(pl.yaw) * pl.sp * dt; const q = { x: p.x, z: p.z }; if (push(q, 1.7, topo(p.x, p.z), 2)) { p.x = q.x; p.z = q.z; pl.sp *= .8; } const y = topo(p.x, p.z) + .95; if (p.y - y > .06) { p.y = damp(p.y, y, 2.6, dt); if (p.y - y <= .06) { sfx.puf(); burst(SH.fumaca, p, 10, { y: -.7, s: .5 }); } } else p.y = damp(p.y, y, 12, dt); helice.rotation.z += dt * (4 + pl.sp * 1.3);
+      if (pl.sp < .6 && Math.abs(p.y - y) < .2) { const v = { x: p.x, y, z: p.z, yaw: pl.yaw }; solta = () => estaciona(v); stopDrive(); let l = 1; for (const s of [1, -1]) { const q = { x: v.x + Math.cos(v.yaw) * 3 * s, z: v.z - Math.sin(v.yaw) * 3 * s }; if (!push(q, .4, y - .9)) { l = s; break; } } const x = v.x + Math.cos(v.yaw) * 3 * l, z = v.z - Math.sin(v.yaw) * 3 * l; setPos(x, gy(x, z), z, v.yaw); pow('POUSO PERFEITO!', p, { dy: 2 }); confetti(p, 26); if (G.marca('dif', 'pouso')) G.ganha(15, 'Primeiro pouso!'); store(); } return pl.sp;
+    }
+    if (livre) { olha -= dt; if (olha < 0) { olha = .15; da = t > 3 && pistaLivre(); } if (da) offer('Pousar', 'aviao', .5, () => { pouso = .01; G.ui.toast('Descendo... segure firme!', 'aviao'); }); }
+    pl.sp = damp(pl.sp, 21 + (G.pow.turbo > 0 ? 7 : 0), .8, dt); const li = SS(8, 16, pl.sp); let gira = I.x; if (fora(p.x, p.z, 14)) { const a = Math.atan2(clamp(p.x, MAPA.x0 + 70, MAPA.x1 - 70) - p.x, clamp(p.z, MAPA.z0 + 70, MAPA.z1 - 70) - p.z), d = Math.atan2(Math.sin(a - pl.yaw), Math.cos(a - pl.yaw)); if (Math.abs(d) > .5) gira = -Math.sign(d) * 1.6; }
     pl.yaw -= gira * dt * 1.2 * li; pl.bank = damp(pl.bank, gira * .7, 4, dt); pl.v.y = damp(pl.v.y, (I.y * 10 + (t < 3.2 ? 4 : 0)) * li, 2.4, dt); p.x += Math.sin(pl.yaw) * pl.sp * dt; p.z += Math.cos(pl.yaw) * pl.sp * dt; p.y = Math.min(88, p.y + pl.v.y * dt); avisa(borda(p));
     const chao = Math.max(topo(p.x, p.z), topo(p.x + Math.sin(pl.yaw) * 9, p.z + Math.cos(pl.yaw) * 9)) + .95; if (p.y < chao) { p.y = damp(p.y, chao, 9, dt); pl.v.y = Math.max(pl.v.y, 0); }
     pl.tilt = damp(pl.tilt, -pl.v.y * .05, 5, dt); helice.rotation.z += dt * 28; G.cam.yaw += Math.atan2(Math.sin(pl.yaw + Math.PI - G.cam.yaw), Math.cos(pl.yaw + Math.PI - G.cam.yaw)) * (1 - Math.exp(-2.6 * dt));
@@ -224,6 +233,7 @@ M.pesca = mesa('pesca', 'Segure o dedo para descer o anzol e solte para subir. C
 export function updateGames(dt) {
   const s = G.save, v = nivel(s.xp); if (v.n > s.lv) { s.lv++; gifts.push({ lv: s.lv }); gT = Math.max(gT, G.t + 2.4); store(); }
   if (!s.des.length) desafios(); if (gifts.length && G.t > gT && !G.mission && !G.freeze && !G.drive && pl.st !== 'asa' && s.tut > 2) abrePresente(gifts.shift());
-  if (pl.st === 'aviao' && !G.mission) offer('Pular!', 'asa', 1, () => { const y = pl.p.y, { x, z } = pl.p; stopDrive(); pl.p.set(x, y + 1, z); pl.v.y = 6; pl.on = false; pl.flap = 1; pow('GERÔNIMOOO!', pl.p); });
-  else if (!G.drive && !G.mission && pl.st === 'livre' && near(PISTA.x, PISTA.z - 27) < 5) offer('Voar à vontade', 'aviao', .6, () => { fum = pick(CONF); voar(); });
+  if (pl.st === 'aviao' && !G.mission) offer('Pular!', 'asa', 1, () => { const y = pl.p.y, { x, z } = pl.p; stopDrive(); G.ui.toast('O aviãozinho voltou sozinho para o aeroporto.', 'aviao'); pl.p.set(x, y + 1, z); pl.v.y = 6; pl.on = false; pl.flap = 1; pow('GERÔNIMOOO!', pl.p); });
+  else if (!G.drive && !G.mission && pl.st === 'livre' && G.aviao && G.aviao !== VAGA && near(VAGA.x, VAGA.z) < 6 && near(G.aviao.x, G.aviao.z) > 12) offer('Chamar o aviãozinho', 'aviao', .9, () => { estaciona(); pow('VRUUUM!', aviao.position, { dy: 1.5 }); sfx.puf(); });
+  else if (!G.drive && !G.mission && pl.st === 'livre' && G.aviao && near(G.aviao.x, G.aviao.z) < 4.6 && Math.abs(pl.p.y - G.aviao.y) < 3) offer('Pilotar o aviãozinho', 'aviao', .5, () => { fum = pick(CONF); voar(null, 1); if (G.marca('dica', 'voo')) G.ui.caption('Arraste para cima para subir e para os lados para virar. Perto do chão aparece o botão Pousar!'); });
 }

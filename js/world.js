@@ -147,18 +147,18 @@ export function vao(cx, cz, f, y, L, D, T, lx, w, h, p) { // colisão: dá para 
 }
 
 export function building(cx, cz, w, d, h, c, face) {
-  const g = chunk(cx, cz), y = PAV, sd = R() * 90, bal = R() < .4;
+  const g = chunk(cx, cz), y = PAV, sd = Math.floor(R() * 90), bal = R() < .4;
   const win = [bal ? 8 : 1, 2.6, 3.1, sd]; g.bot(cx, y + 3.1, cz, w, h - 3.1, d, c, { win });
   g.bot(cx, y + h, cz, w + .5, .5, d + .5, '#fbf4e6');
   // térreo com loja e toldo
   const fx = Math.sin(face), fz = Math.cos(face), fw = Math.abs(fx) > .5 ? d : w, off = (Math.abs(fx) > .5 ? w : d) / 2, px = fw * .26, a = px - .95, b = px + .95;
   const porta = vao(cx + fx * off, cz + fz * off, face, y, fw, off * 2, h + .5, px, 1.9, 2.55, 2.1);
   g.at(cx + fx * off, y, cz + fz * off, face); parede(g, fw, off * 2, 3.1, px, 1.9, 2.55, 2.1, c, win);
-  const cf = pk(['#fff3da', '#ffe1cc', '#dff0ea', '#e6def5']); g.box((a - fw / 2) / 2, 1.55, 0, a + fw / 2 + .03, 3.1, .3, cf); g.box((b + fw / 2) / 2, 1.55, 0, fw / 2 - b + .03, 3.1, .3, cf); g.box(px, 2.83, 0, 1.9, .55, .3, cf); g.box(-fw * .22, 1.35, .13, fw * .42, 1.7, .12, '#8fd3ea', { fx: [4] }); salinha(g, px, 1.9, 2.55, 2.1, { f: pk(AWN), n: LOJAS.length });
+  const cf = pk(['#fff3da', '#ffe1cc', '#dff0ea', '#e6def5']); g.box((a - fw / 2) / 2, 1.55, 0, a + fw / 2 + .03, 3.1, .3, cf); g.box((b + fw / 2) / 2, 1.55, 0, fw / 2 - b + .03, 3.1, .3, cf); g.box(px, 2.83, 0, 1.9, .55, .3, cf); g.box(-fw * .22, 1.35, .13, fw * .42 + .22, 1.92, .1, '#fffaf0'); g.box(-fw * .22, 1.35, .15, fw * .42, 1.7, .12, '#fff', { win: [15, 1.15, 1.7, LOJAS.length] }); salinha(g, px, 1.9, 2.55, 2.1, { f: pk(AWN), n: LOJAS.length });
   const ac = pk(AWN); g.box(0, 3.05, .95, fw * .92, .12, 2, ac, { rx: .32, fx: [7, 7] }); g.off();
   boxS(cx + fx * (off + .95), cz + fz * (off + .95), Math.abs(fx) > .5 ? 2 : fw * .92, Math.abs(fx) > .5 ? fw * .92 : 2, y + 2.7, y + 3.1, { bounce: 17 });
   const s = { x: cx + fx * (off + .2), y: y + 3.95, z: cz + fz * (off + .2), ry: face, w: Math.min(fw * .8, 6), t: Math.floor(R() * SHOPS.length) }; signs.push(s);
-  { const lx = fw * .26, k = off + 1.1; LOJAS.push({ x: cx + fx * k + lx * fz, z: cz + fz * k - lx * fx, ry: face, s, porta }); }
+  { const lx = fw * .26, k = off + 1.1; LOJAS.push({ x: cx + fx * k + lx * fz, z: cz + fz * k - lx * fx, ry: face, s, porta, h, fw }); }
   // telhado
   const ty = y + h + .5, k = R();
   if (k < .35) { g.cyl(cx - w * .2, ty + 1.5, cz + d * .1, 1.1, 1.8, '#4d8fd1', { seg: 10 }); g.cyl(cx - w * .2, ty + .3, cz + d * .1, .9, .6, '#6b6f80', { seg: 8 }); cylS(cx - w * .2, cz + d * .1, 1.1, ty, ty + 2.4); }
@@ -420,18 +420,24 @@ function water() {
   const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-1000, 426, 1500, 1100); far(-1000, 130, -222, 426); far(822, 130, 1500, 426); far(214, -1000, 1500, -450); far(822, -450, 1500, -212); 
   { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -140 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -140, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(D, 1)); g.setIndex(I);
-  sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK; varying vec3 vW; varying float vD; void main(){ vK=aD; vW=position; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK; varying vec3 vW; varying float vD; uniform float uTime,uNight,uWet; uniform vec3 uLit,uShade,uSun; ${GLSL_FIN}
+  sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK; varying vec3 vW; varying float vD; void main(){ vK=aD; vW=position; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK; varying vec3 vW; varying float vD; uniform float uTime,uNight,uWet,uNuv; uniform vec3 uLit,uShade,uSun; ${GLSL_FIN}
   float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
+  float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
   void main(){ float k=vK + .16*sin(vW.x*.5+uTime*.9)*sin(vW.z*.35-uTime*.6);
     vec3 c = mix(vec3(.47,.88,.83), vec3(.20,.66,.82), smoothstep(.3,.9,k)); c = mix(c, vec3(.13,.48,.75), step(2.2,k)*.9);
     float near_=1.-smoothstep(40.,130.,vD);
     float row=floor(vW.z/3.2), ph=hh(vec2(row,3.)); float fz=fract(vW.z/3.2 + .10*sin(vW.x*.9+row*2.+uTime*1.3)); float mk=hh(vec2(floor(vW.x/4.+ph*9.+uTime*.12*(ph-.5)),row));
     float seg=abs(fract(vW.x/4.+ph*9.+uTime*.12*(ph-.5))-.5); float ln=smoothstep(.055,.03,abs(fz-.5))*step(seg,.34)*step(.55,mk);
+    c *= 1. + .07*sin(vW.x*.11 + sin(vW.z*.09 + uTime*.3)*1.6 + uTime*.25)*sin(vW.z*.15 - uTime*.2);
+    vec3 V = normalize(cameraPosition - vW); float fr = pow(1. - clamp(V.y, 0., 1.), 5.); c = mix(c, uFog*1.02, fr*.55);      // longe, a água espelha o céu
     c = mix(c, vec3(1.), ln*(.25+.6*near_));
-    float sw = .30+.24*sin(uTime*.7+vW.x*.03); float foam = smoothstep(sw,sw-.05,k) ; c = mix(c, vec3(1.), foam*.92);
+    float sw = .30+.24*sin(uTime*.7+vW.x*.03); float foam = smoothstep(sw,sw-.05,k); float lc = abs(vn(vW.xz*1.5 + vec2(uTime*.22, -uTime*.16)) - vn(vW.xz*1.9 - vec2(uTime*.13, uTime*.2) + 5.)), renda = max(smoothstep(.17,.08,lc), smoothstep(sw-.20, sw-.10, k)); c = mix(c, vec3(.74,.95,.92), foam*.55); c = mix(c, vec3(1.), foam*mix(.72, renda, near_)*.95);   // espuma rendada
     float f2 = smoothstep(.05,.02,abs(k-sw-.22)); c = mix(c, vec3(1.), f2*.5);
-    c *= mix(uShade, uLit, .82); c *= 1.-.18*uWet;
-    float gl = step(.965, hh(floor(vW.xz*1.6+floor(uTime*3.)))) * near_; c += gl*mix(.35,.22,uNight);
+    c *= mix(uShade, uLit, .88); c *= 1.-.18*uWet;
+    { vec2 g = vW.xz*.8, id = floor(g), q = abs(fract(g)-.5); float r = hh(id), t = max(0., sin(uTime*(1.2+r*1.6) + r*60.)), es = min(q.x,q.y)*7. + length(q)*1.5;          // estrelinhas de sol na água
+      vec2 h = normalize(uSun.xz + 1e-4); float cam = smoothstep(.72, .99, dot(normalize(-V.xz + 1e-4), h)); c += step(es, .42*t)*step(.80 - .22*cam, r)*near_*mix(.75, .4, uNight)*(1.-uWet*.7);
+      float br = step(.62, sin(vW.x*2.1 + sin(vW.z*1.7 + uTime*1.6)*1.3)*.5 + .5)*step(.5, fract(vW.z*.9 + .2*sin(vW.x + uTime*2.))); c += uLit*br*cam*cam*.20*(1.-uWet)*(1.-smoothstep(60.,240.,vD)*.5); }
+    float aro = smoothstep(sw+.02, sw, k)*(1.-smoothstep(sw-.05, sw-.09, k)); c = mix(c, vec3(.80,.95,.97), aro*.5);
     gl_FragColor = vec4(fin(c,vD*.8),1.); }` }));
   root.add(sea);
   // véu da cachoeira
