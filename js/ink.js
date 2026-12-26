@@ -17,7 +17,7 @@ export const U = {
   uLit: { value: new T.Color(1, 1, 1) }, uShade: { value: new T.Color(.6, .6, .8) },
   uNight: { value: 0 }, uFog: { value: new T.Color(.8, .9, 1) }, uFogR: { value: new T.Vector2(70, 210) },
   uGray: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
-  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uLuz: { value: 11 },
+  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, // uTq/uTk: onde alguém encostou na folhagem e com que força
 };
 // cada material leva a sua cópia: o estúdio das figurinhas não tem sombra e não pode mexer no mundo
 const lights = () => T.UniformsUtils.clone(T.UniformsLib.lights);
@@ -32,7 +32,7 @@ vec3 fin(vec3 c, float d){
   return mix(g, vec3(smoothstep(.0,1.,l)), uGray);
 }`;
 const GLSL_LIMB = `
-attribute vec4 aFx; uniform float uTime; uniform float uWind;
+attribute vec4 aFx; uniform float uTime; uniform float uWind; uniform vec4 uTq[3]; uniform float uTk[3];
 #ifdef LIMB
 attribute vec4 aPiv; uniform float uSwing; uniform float uTail;
 #endif
@@ -44,7 +44,9 @@ void limb(inout vec3 p, inout vec3 n){
   else if(abs(a) > .01){ float r = uSwing*a, c = cos(r), s = sin(r); p -= aPiv.xyz;
     p = vec3(p.x, c*p.y-s*p.z, s*p.y+c*p.z); n = vec3(n.x, c*n.y-s*n.z, s*n.y+c*n.z); p += aPiv.xyz; }
 #endif
-  if(aFx.x > 11.5 && aFx.x < 12.5){ float w = sin(uTime*1.7 + p.x*.35 + p.z*.27) * aFx.y * uWind; p.x += w; p.z += w*.5; }
+  if(aFx.x > 11.5 && aFx.x < 12.5){ float w = sin(uTime*1.7 + p.x*.35 + p.z*.27) * aFx.y * uWind; p.x += w; p.z += w*.5;
+    for(int i = 0; i < 3; i++) if(uTk[i] > .01){ vec3 d = p - uTq[i].xyz; float f = uTk[i]*(1. - smoothstep(uTq[i].w*.4, uTq[i].w, length(d)));   // alguém encostou: treme e se abre
+      if(f > 0.){ p += f*.15*vec3(sin(uTime*31. + p.y*4. + p.x*2.), .5*sin(uTime*37. + p.x*5.), cos(uTime*27. + p.z*4.)); if(i == 0) p.xz += normalize(d.xz + 1e-4)*f*.2; } } }
 }`;
 
 const VS = `
@@ -275,6 +277,7 @@ const rgbCache = new Map();
 export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h); if (!c) { const k = new T.Color(h); rgbCache.set(h, c = [k.r, k.g, k.b]); } return c; }
 
 const E = new T.Euler(), M4 = new T.Matrix4();
+export const FOLHAS = []; // moitas e copas do mundo: [x, y, z, raio], para farfalhar quando alguém passa
 export class Geo {
   constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.base = null; this.q = 1; } // q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
@@ -282,7 +285,7 @@ export class Geo {
   // o: {rx,ry,rz, sl:sem contorno, fx:[t,a,b,c], win:[tipo,larg,alt,seed], c2, piv:[x,y,z,amp]}
   add(q, x, y, z, sx, sy, sz, color, o = {}) {
     const v0 = this.P.length / 3, n = q.p.length / 3; E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); const e = M4.makeRotationFromEuler(E).elements;
-    const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win;
+    const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win; if (this.mundo && fx && fx[0] === 12 && sy > .3 && sx > .35) FOLHAS.push(b ? [b.x + (x * b.c + z * b.s) * b.k, b.y + y * b.k, b.z + (-x * b.s + z * b.c) * b.k, Math.max(sx, sz) * b.k] : [x, y, z, Math.max(sx, sz)]);
     let P3 = pv; if (pv && b) P3 = [b.x + (pv[0] * b.c + pv[2] * b.s) * b.k, b.y + pv[1] * b.k, b.z + (-pv[0] * b.s + pv[2] * b.c) * b.k, pv[3]];
     for (let i = 0; i < n; i++) {
       const j = i * 3; let px = q.p[j] * sx, py = q.p[j + 1] * sy, pz = q.p[j + 2] * sz;

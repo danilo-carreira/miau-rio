@@ -3,7 +3,7 @@ import { T, U, Geo, inkMesh, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './
 
 export const CITY = 1.2, PAV = 1.36;
 // o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa
-export const MAPA = { x0: -206, x1: 810, z0: -436, z1: 416 };
+export const MAPA = { x0: -206, x1: 810, z0: -506, z1: 416 };
 export const fora = (x, z, m = 10) => x < MAPA.x0 + m || x > MAPA.x1 - m || z < MAPA.z0 + m || z > MAPA.z1 - m;
 export function borda(p) { if (p.x < -400) return false; const x = clamp(p.x, MAPA.x0, MAPA.x1), z = clamp(p.z, MAPA.z0, MAPA.z1), m = x !== p.x || z !== p.z; p.x = x; p.z = z; return m; } // true quando bateu no fim da página
 export const PONTE = -56, ponteY = x => CITY + .12 + 19 * SS(214, 318, x) * (1 - SS(372, 474, x));
@@ -11,11 +11,13 @@ export const ILHA = { x: -110, z: 330 }, VULCAO = { x: -134, z: 348 }, FOSSA = {
 export const ESPECIAIS = {}; // portas que não são de loja comum
 export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [];
 // caminhos que cortam o relevo: [pontos, meia largura]. O chão fica plano em volta deles.
-export const AV = 80, AERO = { x: 140, z: -8 };
+export const AV = 80, AERO = { x: 268, z: -244 };
+// Os Arcos, os morros e o Centro ficam 70 m ao norte: no vão entre eles e a cidade mora o Parque dos Arcos. antes(z): onde aquele chão ficava, para o relevo continuar igual
+export const NORTE = 70; const antes = z => z < -140 ? z + NORTE : Math.max(z, -70);
 const volta = (cx, cz, rx, rz, n) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.sin(i / n * 6.2832) * rx, cz + Math.cos(i / n * 6.2832) * rz]);
 export const VIAS = {
-  tunel: [[[AV, -64], [AV, -238]], 5.8], floresta: [[[-90, -60], [-99, -80], [-98, -104], [-90, -128], [-85, -160], [-90, -198], [-104, -238]], 4],
-  lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4],
+  tunel: [[[AV, -64], [AV, -308]], 5.8], floresta: [[[-90, -60], [-94.5, -140], [-99, -150], [-98, -174], [-90, -198], [-85, -230], [-90, -268], [-104, -308]], 4],
+  lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4], aero: [[[172, -308], [188, -296], [206, -292], [250, -292]], 5.4],
   mac: [[[498, -56], [528, -56], [528, -44]], 5], parque: [[[661, -44], [661, -60], [692, -76]], 4.4],
 };
 const viaG = new Map(), VC = 16; // só confere os trechos que passam perto
@@ -28,15 +30,15 @@ const mound = (x, z, cx, cz, R, h, fl) => { const t = Math.hypot(x - cx, z - cz)
 
 export const SPOT = {
   praca: { x: 15, z: -1 }, casa: { x: -27, z: -10 }, loja: { x: -18, z: 9 }, galpao: { x: 57, z: -8 }, feira: { x: 15, z: -43 },
-  corcovado: { x: -10, z: -160 }, urca: { x: 150, z: 50 }, pao: { x: 186, z: 92 }, morro: { x: 150, z: -125 }, pedra: { x: -188, z: 62 },
-  lagoa: { x: -142, z: -8 }, floresta: { x: -140, z: -135 }, ilha: { x: -60, z: 178 }, praia: { x: 0, z: 108 }, arcos: { x: 20, z: -86 },
-  pond: { x: -150, z: -140 }, pier: { x: 44, z: 140 }, pista: AERO, campo: { x: -62, z: 109 }, estacao: { x: -62, z: -92 },
+  corcovado: { x: -10, z: -230 }, urca: { x: 150, z: 50 }, pao: { x: 186, z: 92 }, morro: { x: 150, z: -195 }, pedra: { x: -188, z: 62 },
+  lagoa: { x: -142, z: -8 }, floresta: { x: -140, z: -205 }, ilha: { x: -60, z: 178 }, praia: { x: 0, z: 108 }, arcos: { x: 20, z: -156 },
+  pond: { x: -150, z: -210 }, pier: { x: 44, z: 140 }, pista: AERO, campo: { x: -62, z: 109 }, estacao: { x: -62, z: -162 },
 };
 const TRILHA0 = [[40, 1.6], [35, 2], [30, 2.45], [25, 2.1], [20, 1.6], [15, 2.1], [9, 2.6]].map(([r, a]) => [-188 + Math.sin(a) * r, 62 + Math.cos(a) * r]); // caminho antigo: ainda decide onde há árvore, para o resto da cidade não mudar de lugar
 export const TRILHA = []; // os sete carimbos da trilha, preenchidos em pedra()
-export const REGIONS = [['MAC', 492, -120, 32], ['Campo de São Bento', 619, 40, 38], ['Parque da Cidade', 705, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -160, 48], ['Morro Colorido', 150, -125, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -140, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
-export const NOVOS = ['Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
-export function regionAt(x, z) { if (x < -900) return 'Caverna do Ronco'; if (x < -400) return z > 30 ? 'Loja' : 'Minha casa'; if (x > 124 && x < 330 && z > -50 && z < 24) return 'Aeroporto Santos Miau'; if (z < -226 && x < 214) return x > 177 ? 'Porto dos Murais' : Math.abs(x + 58) < 46 && z < -330 ? 'Miaucanã' : x > -112 ? 'Centro' : 'Floresta dos Micos'; if (Math.abs(x - 724) < 21 && Math.abs(z - 61) < 21) return 'Parquinho das Molas'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 86) < 13 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -72 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
+export const REGIONS = [['MAC', 492, -120, 32], ['Campo de São Bento', 619, 40, 38], ['Parque da Cidade', 705, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -230, 48], ['Morro Colorido', 150, -195, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -210, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
+export const NOVOS = ['Parque dos Arcos', 'Lago dos Sapos', 'Parque do Aterro', 'Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
+export function regionAt(x, z) { if (x < -900) return 'Caverna do Ronco'; if (x < -400) return z > 30 ? 'Loja' : 'Minha casa'; if (x > 200 && x < 444 && z > -308 && z < -204) return 'Aeroporto Santos Miau'; if (z > -140 && z < -70 && x < 206) return x < -124 ? 'Lago dos Sapos' : 'Parque dos Arcos'; if (x > 118 && x < 206 && z >= -70 && z < 17) return 'Parque do Aterro'; if (z < -296 && x < 214) return x > 177 ? 'Porto dos Murais' : Math.abs(x + 58) < 46 && z < -400 ? 'Miaucanã' : x > -112 ? 'Centro' : 'Floresta dos Micos'; if (Math.abs(x - 724) < 21 && Math.abs(z - 61) < 21) return 'Parquinho das Molas'; if (Math.abs(z - PONTE) < 9 && x > 206 && x < 480) return 'Ponte Rio-Niterói'; if (x > 462 && x < 517 && z > -30 && z < 130) return 'Praia de Icaraí'; for (const r of REGIONS) if (Math.hypot(x - r[1], z - r[2]) < r[3]) return r[0]; if (z > 330 && Math.hypot(x - 140, z - 368) < 60) return 'Fossa do Gato'; if (z > shoreZ(x) && x < 205 || x > 205 && x < 470 || z > 206) return 'Mar'; if (x > 470) return 'Niterói'; if (z > 82 && x < 130) return 'Praia das Ondas'; if (Math.abs(z + 156) < 16 && x > -90 && x < 110) return 'Arcos do Bonde'; if (z < -142 && x < -70) return 'Floresta dos Micos'; return 'Cidade'; }
 
 const fundo = (x, z) => 62 * SS(206, 325, z) + 42 * (1 - SS(0, 1, Math.hypot(x - 140, z - 368) / 55));
 function niteroi(x, z) {
@@ -48,24 +50,27 @@ function niteroi(x, z) {
   return lerp(h, -9, SS(-208, -236, z)) - fundo(x, z);
 }
 export function H(x, z) {
-  if (x < -400) return x < -900 ? -14 : CITY; if (x > 330) return niteroi(x, z); // além de -900 fica a Caverna do Ronco, com abismo
-  const ds = z - (shoreZ(x) - 30);
+  if (x < -400) return x < -900 ? -14 : CITY; const h = x > 330 ? niteroi(x, z) : rio(x, z); // além de -900 fica a Caverna do Ronco, com abismo
+  return x > 200 && x < 444 && z < -200 && z > -312 ? lerp(h, Math.max(h, CITY), Math.max(SS(243, 254, x) * SS(443, 439, x) * SS(-310, -299, z) * (x > 352 ? SS(-211, -215, z) : SS(-203, -214, z)), x < 256 ? SS(12, 7.6, Math.abs(z + 292)) : 0)) : h; // ilha do aeroporto e a estrada até ela
+}
+function rio(x, z) {
+  const q = antes(z), ds = z - (shoreZ(x) - 30);
   let h = ds > 0 ? (ds < 30 ? CITY * (1 - ds / 30) : Math.max(-5, -(ds - 30) * .1)) : CITY;
-  const norte = SS(-206, -232, z), mf = SS(-72, -104, z) * SS(-62, -92, x) * (1 - norte);
-  if (mf > 0) h += mf * (3 + 9 * noise(x * .035, z * .035) + 2 * noise(x * .11, z * .11));
-  h += SS(-165, -205, z) * (1 - norte) * 8 * noise(x * .04 + 5, z * .04) + norte * SS(-112, -140, x) * (3 + 15 * noise(x * .03 + 9, z * .03));
-  if (z < -118 && z > -204 && x > 40 && x < 120) { const d = Math.abs(x - AV); h += SS(-118, -132, z) * SS(-204, -190, z) * SS(6.4, 11, d) * SS(38, 20, d) * 14; } // o morro por onde passa o túnel
+  const norte = SS(-206, -232, q), mf = SS(-72, -104, q) * SS(-62, -92, x) * (1 - norte);
+  if (mf > 0) h += mf * (3 + 9 * noise(x * .035, q * .035) + 2 * noise(x * .11, q * .11));
+  h += SS(-165, -205, q) * (1 - norte) * 8 * noise(x * .04 + 5, q * .04) + norte * SS(-112, -140, x) * (3 + 15 * noise(x * .03 + 9, q * .03));
+  if (q < -118 && q > -204 && x > 40 && x < 120) { const d = Math.abs(x - AV); h += SS(-118, -132, q) * SS(-204, -190, q) * SS(6.4, 11, d) * SS(38, 20, d) * 14; } // o morro por onde passa o túnel
   h = lerp(h, -9, SS(204, 232, x)) - fundo(x, z);
   if (z > 220 && x < 10) { const r = Math.hypot(x - ILHA.x, z - ILHA.z); if (r < 105) { h = Math.max(h, -66 + mound(x, z, ILHA.x, ILHA.z, 105, 70, .42)); if (r < 46) h += (1 - SS(30, 46, r)) * 3 * noise(x * .07, z * .07) + mound(x, z, VULCAO.x, VULCAO.z, 25, 25, .14) - mound(x, z, VULCAO.x, VULCAO.z, 6, 8, .3); } }
-  h += mound(x, z, 150, -125, 62, 32, .16) + mound(x, z, -10, -160, 64, 60, .08) + mound(x, z, 150, 50, 31, 22, .28);
+  h += mound(x, z, 150, -195, 62, 32, .16) + mound(x, z, -10, -230, 64, 60, .08) + mound(x, z, 150, 50, 31, 22, .28);
   const pa = mound(x, z, -188, 62, 46, 44, .12), it = mound(x, z, -60, 178, 27, 9, .2); if (pa) h = Math.max(h, -5 + pa); if (it) h = Math.max(h, -5 + it);
   const tp = Math.hypot(x - 186, z - 92) / 25; if (tp < 1) h = Math.max(h, -5 + 63 * Math.pow(1 - Math.pow(tp, 2.6), .75));
   const rl = Math.hypot((x + 142) / 40, (z + 8) / 32); if (rl < 1.02) h = lerp(h, -2.4, SS(1.02, .78, rl));
-  const rp = Math.hypot(x + 150, z + 140); if (rp < 24) { h = lerp(h, 4.6, SS(24, 15, rp)); h = lerp(h, 2.2, SS(12, 7, rp)); }
-  if (x > 190 && x < 332 && z > -40 && z < 26) h = lerp(h, CITY, SS(330, 326, x) * SS(-39, -35, z) * SS(25, 21, z)); // aterro da pista
+  const rp = Math.hypot(x + 150, z + 210); if (rp < 24) { h = lerp(h, 4.6, SS(24, 15, rp)); h = lerp(h, 2.2, SS(12, 7, rp)); }
+  if (x < -126 && z < -84 && z > -126) { const rs = Math.hypot((x + 152) / 21, (z + 105) / 18); if (rs < 1.02) { h = lerp(h, -1.5, SS(1.02, .74, rs)); h = lerp(h, .95, SS(5.4, 3, Math.hypot(x + 152, z + 105))); } } // Lago dos Sapos
   const v = z < -58 || x < -84 || x > 118 ? via(x, z) : 0; return v ? lerp(h, CITY, v) : h;
 }
-export function waterAt(x, z) { if (x < -900) return -60; if (Math.hypot(x + 150, z + 140) < 13) return 3.7; return 0; }
+export function waterAt(x, z) { if (x < -900) return -60; if (Math.hypot(x + 150, z + 210) < 13) return 3.7; return 0; }
 
 // ---------- colisões ----------
 const CELL = 8, grid = new Map();
@@ -96,7 +101,9 @@ export function blocked(x, y, z) { if (H(x, z) > y - .2) return true; for (const
 
 // ---------- montagem ----------
 const chunks = new Map(), CH = 70;
-export function chunk(x, z) { const k = Math.floor(x / CH) + '_' + Math.floor(z / CH); let g = chunks.get(k); if (!g) chunks.set(k, g = new Geo()); return g; }
+export function chunk(x, z) { const k = Math.floor(x / CH) + '_' + Math.floor(z / CH); let g = chunks.get(k); if (!g) { chunks.set(k, g = new Geo()); g.mundo = 1; } return g; }
+export const OBJ = [], ARV = []; // o que se empurra e as árvores que balançam (objetos.js)
+export const objeto = (k, x, z, y, ry, c, o = {}) => OBJ.push({ k, x, z, y, ry, c, ...o });
 export const ABRIGOS = []; // onde dá para se esconder da chuva: { x, z, v: vagas }
 export const lamps = [], doors = [], trash = [];
 export const root = new T.Group();
@@ -113,18 +120,18 @@ export function palm(x, z, h = 7, y = H(x, z)) {
   let p = [x, y - .2, z]; for (let i = 1; i <= 4; i++) { const t = i / 4, q = [x + lx * t * t, y + h * t, z + lz * t * t]; g.bar(p, q, .26 - .03 * i, i % 2 ? '#a9764a' : '#93623c', { seg: 6 }); p = q; }
   const n = 8, a0 = R() * 6; for (let i = 0; i < n; i++) { const a = a0 + i * 6.283 / n, L = 2.5 + R() * .6, sa = Math.sin(a), ca = Math.cos(a), c = i % 2 ? '#38ad62' : '#57cc74'; let r = 0, yy = p[1] + .1, inc = .55; for (let k = 0; k < 4; k++) { const d = L * .29, rm = r + Math.cos(inc) * d / 2, ym = yy + Math.sin(inc) * d / 2; g.folha(p[0] + sa * rm, ym, p[2] + ca * rm, [.26, .46, .42, .25][k], .1, d * .78, c, { ry: a, rx: -inc, fx: [12, .03 + .035 * k] }); r += Math.cos(inc) * d; yy += Math.sin(inc) * d; inc -= .52; } }
   for (let i = 0; i < 3; i++) g.sph(p[0] + Math.sin(i * 2.1) * .28, p[1] - .15, p[2] + Math.cos(i * 2.1) * .28, .2, .2, .2, '#7a4a28', { seg: 8 });
-  cylS(x + lx * .1, z + lz * .1, .3, y - 1, y + h * .8);
+  cylS(x + lx * .1, z + lz * .1, .3, y - 1, y + h * .8); ARV.push({ x: x + lx * .1, z: z + lz * .1, y, h, R: 2.4, t: .3, k: 'palma' });
 }
 export function tree(x, z, s = 1, c = pk(['#3fae5d', '#2f9a55', '#5cbd52', '#7cc653']), fora_ = 0) {
   const g = fora_ ? new Geo() : chunk(x, z), y = H(x, z); g.cyl(x, y + 1.1 * s, z, .28 * s, 2.6 * s, '#8a5a3a', { top: .7, seg: 6 });
   g.sph(x, y + 3.2 * s, z, 1.6 * s, 1.3 * s, 1.6 * s, c, { seg: 10, fx: [12, .03] }); g.sph(x + .9 * s, y + 2.7 * s, z + .3 * s, 1. * s, .85 * s, 1. * s, c, { seg: 8, fx: [12, .03] }); g.sph(x - .8 * s, y + 2.8 * s, z - .4 * s, 1.05 * s, .9 * s, 1.05 * s, c, { seg: 8, fx: [12, .03] });
   if (R() < .22) for (let i = 0; i < 6; i++) g.sph(x + Math.sin(i) * 1.45 * s, y + (3 + Math.cos(i * 2.3) * .6) * s, z + Math.cos(i) * 1.45 * s, .17, .17, .17, pk(['#ffb327', '#ff6f91', '#f6e04a']), { seg: 5 });
-  if (fora_) return; cylS(x, z, .35 * s, y - 1, y + 2 * s); cylS(x, z, 1.5 * s, y + 1.9 * s, y + 4.3 * s, { copa: 1 }); // copa: só a câmera desvia
+  if (fora_) return; cylS(x, z, .35 * s, y - 1, y + 2 * s); cylS(x, z, 1.5 * s, y + 1.9 * s, y + 4.3 * s, { copa: 1 }); ARV.push({ x, z, y, h: 3 * s, R: 1.7 * s, t: .35 * s, k: 'copa' }); // copa: só a câmera desvia
 }
 export function lamp(x, z, y = H(x, z)) { const g = chunk(x, z); g.cyl(x, y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); g.cone(x, y + 4.98, z, .42, .26, '#3b4457', { seg: 8 }); lamps.push([x, y, z]); cylS(x, z, .18, y, y + 4); }
-export function umbrella(x, z, c, y = H(x, z), r = 1.7) { ABRIGOS.push({ x, z, v: [[-.75, 0], [.15, -.85], [.1, .85]] }); const g = chunk(x, z); g.cyl(x, y + 1.2, z, .06, 2.5, '#b98552', { seg: 5 }); g.cone(x, y + 2.75, z, r, .75, c, { seg: 20, fx: [7, 5] }); g.sph(x, y + 3.14, z, .1, .1, .1, '#fff', { seg: 5 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
+export function umbrella(x, z, c, y = H(x, z), r = 1.7) { ABRIGOS.push({ x, z, v: [[-.75, 0], [.15, -.85], [.1, .85]] }); objeto('sol', x, z, y, 0, c, { s: r / 1.7 }); cylS(x, z, .14, y - .5, y + 2.2, { vaza: 1 }); cylS(x, z, r * .95, y + 2.35, y + 2.8, { bounce: 15.5 }); }
 export const quiosque = (x, z) => ABRIGOS.push({ x, z, v: [.4, 1.2, 2, 4.3, 5.1, 5.9].map(a => [Math.sin(a) * 2.5, Math.cos(a) * 2.5]) });
-export function chair(g, x, z, y, ry, c = '#e2a04c') { g.at(x, y, z, ry); g.box(0, .5, 0, .6, .07, .6, c); g.box(0, .95, -.3, .6, .55, .07, c, { rx: -.15 }); g.bar([-.25, 0, -.25], [.25, .5, .25], .03, '#30343f'); g.bar([.25, 0, -.25], [-.25, .5, .25], .03, '#30343f'); g.off(); }
+export const chair = (g, x, z, y, ry, c = '#e2a04c') => objeto('banco', x, z, y, ry, c);
 
 // quanto o chão sobe por metro, e para que lado
 export function ladeira(x, z) { const e = .45, a = (H(x + e, z) - H(x - e, z)) / (2 * e), b = (H(x, z + e) - H(x, z - e)) / (2 * e); return [a, b, Math.hypot(a, b)]; }
@@ -223,7 +230,7 @@ export function canteiro(cx, cz, L, W, ry, n) { // meio-fio, grama, moitas flori
 export function buildWorld(mais = []) {
   // relevo por pedaços
   const n = 20, s = CH / n;
-  for (let ci = -3; ci < 12; ci++) for (let cj = -7; cj < 6; cj++) terrainChunk(ci * CH, cj * CH, n, s);
+  for (let ci = -3; ci < 12; ci++) for (let cj = -8; cj < 6; cj++) terrainChunk(ci * CH, cj * CH, n, s);
 
   // ruas e quarteirões
   chunk(10, 0).quad(15, CITY + .02, -2, 230, 134, '#6b6e80', { fx: [6] });
@@ -259,7 +266,7 @@ export function buildWorld(mais = []) {
 }
 
 // perto de cada centro, as doze primeiras portas são doze lojas diferentes (a padaria é sempre a mais perto)
-function nomeiaLojas() { const o = [0, 1, 6, 11, 8, 2, 4, 3, 10, 5, 9, 7]; for (const [x, z, f] of [[15, -1, l => l.x < 330 && l.z > -200], [556, 40, l => l.x > 330], [103, -261, l => l.x < 330 && l.z < -200]]) LOJAS.filter(f).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).forEach((l, i) => { l.s.t = o[i % 12]; }); }
+function nomeiaLojas() { const o = [0, 1, 6, 11, 8, 2, 4, 3, 10, 5, 9, 7]; for (const [x, z, f] of [[15, -1, l => l.x < 330 && l.z > -270], [556, 40, l => l.x > 330], [103, -331, l => l.x < 330 && l.z < -270]]) LOJAS.filter(f).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).forEach((l, i) => { l.s.t = o[i % 12]; }); }
 const pedacos = [];
 // depois de subir para a placa de vídeo, a cópia na memória comum pode ir embora
 function larga() { this.array = null; }
@@ -268,17 +275,18 @@ export function recorta(x, z) { for (const m of pedacos) { const b = m.geometry.
 function terrainChunk(x0, z0, n, s) {
   const P = [], N = [], C = [], F = [], I = []; const c = new T.Color(), a = new T.Color();
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
-    const x = x0 + i * s, z = z0 + j * s, h = H(x, z), hx = H(x + 1, z) - h, hz = H(x, z + 1) - h, l = Math.hypot(hx, 1, hz), slope = Math.hypot(hx, hz);
+    const x = x0 + i * s, z = z0 + j * s, q = antes(z), h = H(x, z), hx = H(x + 1, z) - h, hz = H(x, z + 1) - h, l = Math.hypot(hx, 1, hz), slope = Math.hypot(hx, hz);
     P.push(x, h, z); N.push(-hx / l, 1 / l, -hz / l);
     const ds = z - (shoreZ(x) - 32), rl = Math.hypot((x + 142) / 40, (z + 8) / 32), isl = Math.hypot(x + 60, z - 178) < 30;
     let sand = 0; const ri = Math.hypot(x - ILHA.x, z - ILHA.z), rv = Math.hypot(x - VULCAO.x, z - VULCAO.z);
     if (h < -6) { c.set('#e6d3a2').lerp(a.set('#8d97b4'), SS(-12, -34, h)).lerp(a.set('#575c80'), SS(-34, -70, h)); if (slope > 1.1) c.multiplyScalar(.82); sand = 1; }
     else if (ri < 70) { if (rv < 25 && h > 7) c.set(slope > .9 ? '#7a5d50' : '#8f7060'); else if (h < 2.6) { c.set('#f6dfa4'); sand = 1; } else c.set('#64b653'); }
     else if (x > 330) { if (x < 504 && z > -30 && z < 132 || h < 0) { c.set('#f6e2b4'); sand = 1; } else if (slope > 1.3) c.set('#b3a08c'); else c.set(Math.hypot(x - 705, z + 140) < 66 ? '#54ab58' : '#7fcb62'); }
-    else if (x > 198 && h < .9 && z < 30 && z > -206) { c.set('#eed9a6'); sand = 1; }
+    else if (x > 198 && h < .9 && z < 30 && (q > -206 || x > 212 && z > -312)) { c.set('#eed9a6'); sand = 1; }
     else if ((ds > 0 && h < 1.7) || (isl && h < 3.1) || (rl < 1.08 && h < .9)) { c.set('#f8dda0'); sand = 1; if (h < 0) c.lerp(a.set('#7cc9c4'), clamp(-h * .3, 0, .8)); }
-    else if (slope > 1.25 && (Math.hypot(x - 186, z - 92) < 27 || Math.hypot(x + 10, z + 160) < 62 && h > 30 || Math.hypot(x + 188, z - 62) < 46)) c.set(slope > 2 ? '#a3907f' : '#b9a48e');
-    else { c.set('#7fcb62'); if (z < -70 && x < -65) c.set('#5fb75a'); if (Math.hypot(x - 150, z + 125) < 60) c.set('#b7cf74'); if (x > 60 && x < 100 && z < -118 && z > -204 && h > 1.6) c.set('#58ad58'); if (Math.hypot(x + 10, z + 160) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
+    else if (x < -126 && z < -84 && z > -126 && h < .9) { c.set(h < 0 ? '#8fae8a' : '#a8bf6a'); sand = 1; }
+    else if (slope > 1.25 && (Math.hypot(x - 186, z - 92) < 27 || Math.hypot(x + 10, z + 230) < 62 && h > 30 || Math.hypot(x + 188, z - 62) < 46)) c.set(slope > 2 ? '#a3907f' : '#b9a48e');
+    else { c.set('#7fcb62'); if (q < -70 && x < -65) c.set('#5fb75a'); if (Math.hypot(x - 150, z + 195) < 60) c.set('#b7cf74'); if (x > 60 && x < 100 && q < -118 && q > -204 && h > 1.6) c.set('#58ad58'); if (Math.hypot(x + 10, z + 230) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
     C.push(c.r, c.g, c.b); F.push(5, sand, 0, 0);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
@@ -315,7 +323,7 @@ function galpao() {
   for (const s of [-1, 1]) g.box(x + s * 2.9, y + 2.2, z + 4.6, .6, 4.4, .34, '#a8502e'); g.box(x, y + 4.2, z + 4.6, 6.4, .6, .34, '#a8502e'); g.box(x, y + .03, z + 5.6, 4.2, .05, 1.4, '#49c6e5'); for (let i = 0; i < 3; i++) g.sph(x - 1.8 + i * 1.8, y + 3.6, z + 4.95, .3, .18, .3, '#ffd873', { fx: [4] });
   for (const s of [-9, 9]) { g.box(x + s, y + 3.6, z + 4.56, 4.4, 2.6, .16, '#8fc7dd', { win: [1, 1.1, 1.3, 5] }); }
   signs.push({ x, y: y + 5.6, z: z + 4.8, ry: 0, w: 8, t: 14 });
-  for (const [a, b] of [[-9, 12], [-1, 14], [8, 12], [-5, 20], [5, 20]]) { umbrella(x + a, z + b, '#2ca45f', y, 2.3); g.cyl(x + a, y + .85, z + b, .9, .08, '#5b606e', { seg: 12 }); chair(g, x + a - 1.4, z + b, y, Math.PI / 2); chair(g, x + a + 1.4, z + b, y, -Math.PI / 2); }
+  for (const [a, b] of [[-9, 12], [-1, 14], [8, 12], [-5, 20], [5, 20]]) { umbrella(x + a, z + b, '#2ca45f', y, 2.3); g.cyl(x + a, y + .85, z + b, .9, .08, '#5b606e', { seg: 12 }); cylS(x + a, z + b, .8, y, y + .9); chair(g, x + a - 1.4, z + b, y, Math.PI / 2); chair(g, x + a + 1.4, z + b, y, -Math.PI / 2); }
   for (let i = 0; i < 6; i++) { g.box(x - 13.5, y + .9, z + 8 + i * 2.4, .1, .1, 2.4, '#e23a3a'); g.cyl(x - 13.5, y + .45, z + 7 + i * 2.4, .06, .9, '#e23a3a', { seg: 5 }); }
   // carrinho de picolé
   g.at(x + 12, y, z + 9, -.5); g.box(0, .9, 0, 1.8, 1, 1.1, '#5cc6e8'); g.box(0, 1.45, 0, 1.9, .12, 1.2, '#fff'); g.cyl(-.6, .35, .55, .35, .12, '#333', { rx: Math.PI / 2 }); g.cyl(.6, .35, .55, .35, .12, '#333', { rx: Math.PI / 2 }); g.cyl(0, 2.2, 0, .05, 1.6, '#eee'); g.cone(0, 3.1, 0, 1.4, .6, '#ff7bb0', { fx: [7, 5] }); g.off(); cylS(x + 12, z + 9, 1.1, y, y + 1.5);
@@ -332,7 +340,7 @@ function praia() {
   for (let x = -136; x <= 104; x += 16) { palm(x, 93.2, 6.5 + R() * 2, CITY); lamp(x + 8, 81.8, CITY); }
   for (const [a, b] of CANTEIROS) for (let i = 0, n = b - a > 20 ? 3 : 1; i < n; i++) palm(lerp(a, b, (i + .5) / n), CEN, 5.6, CITY + .2);
   const cs = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f'];
-  for (let i = 0; i < 34; i++) { const x = -134 + i * 7.1 + R() * 3, z = 100 + R() * 15; if (Math.abs(x + 62) < 17 || Math.abs(x - 44) < 5) continue; umbrella(x, z, cs[i % 6]); const g = chunk(x, z), y = H(x, z); g.at(x + 1.5, y, z + .7, R() * 6); g.box(0, .32, 0, .8, .1, 1.5, cs[(i + 2) % 6], { fx: [7, 4] }); g.box(0, .7, -.8, .8, .8, .1, cs[(i + 2) % 6], { rx: -.5 }); g.off(); }
+  for (let i = 0; i < 34; i++) { const x = -134 + i * 7.1 + R() * 3, z = 100 + R() * 15; if (Math.abs(x + 62) < 17 || Math.abs(x - 44) < 5) continue; umbrella(x, z, cs[i % 6]); objeto('cadeira', x + 1.7, z + .8, H(x + 1.7, z + .8), R() * 6, cs[(i + 2) % 6]); }
   for (const x of [-105, -28, 22, 82]) { const g = chunk(x, 90), y = CITY; quiosque(x, 91); g.cyl(x, y + 1, 91, 1.9, 2, '#ffd28a', { seg: 12 }); g.cyl(x, y + 1.15, 91, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(x, y + 3.6, 91, 3.2, 1.7, '#c99a4e', { seg: 10 }); g.cone(x, y + 4.4, 91, 2.1, 1.2, '#ddb163', { seg: 10 }); for (let i = 0; i < 5; i++) g.sph(x - 1 + i * .5, y + 1.42, 92.6, .22, .24, .22, '#4caf50', { seg: 6 }); cylS(x, 91, 2, 0, y + 1.3); cylS(x, 91, 2.8, y + 2.8, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(x + Math.sin(i * 2.1) * 1.8, y + 2, 91 + Math.cos(i * 2.1) * 1.8, .08, 2.4, '#a8683c', { seg: 5 }); }
   // campinho
   { const { x, z } = SPOT.campo; for (const s of [-1, 1]) { const g = chunk(x + s * 13, z), y = H(x, z), gx = x + s * 13; g.cyl(gx, y + 1.3, z - 2.6, .1, 2.6, '#fff'); g.cyl(gx, y + 1.3, z + 2.6, .1, 2.6, '#fff'); g.bar([gx, y + 2.6, z - 2.6], [gx, y + 2.6, z + 2.6], .1, '#fff'); for (let i = 0; i < 6; i++) { g.bar([gx, y + 2.6, z - 2.6 + i * 1.04], [gx + s * 1.3, y, z - 2.6 + i * 1.04], .025, '#fff'); } for (let i = 1; i < 4; i++) g.bar([gx + s * 1.3 * (1 - i / 4), y + 2.6 * i / 4, z - 2.6], [gx + s * 1.3 * (1 - i / 4), y + 2.6 * i / 4, z + 2.6], .025, '#fff'); boxS(gx + s * 1.1, z, .5, 5.2, y, y + 1.4); } }
@@ -344,22 +352,22 @@ function praia() {
   // barquinhos
   for (const [x, z, c] of [[-20, 150, '#ff6b4a'], [92, 140, '#3f8fd6'], [-110, 146, '#ffd447'], [130, 120, '#ef6fa6']]) { const g = chunk(x, z); g.at(x, 0, z, x); g.sph(0, .2, 0, 1.3, .8, 3, c, { seg: 10 }); g.box(0, .75, 0, 1.7, .12, 3.6, '#fff6e2'); g.cyl(0, 2.6, 0, .08, 4, '#a8683c', { seg: 5 }); g.geom('vela', () => new T.ConeGeometry(1, 1, 3), .05, 2.9, .9, 1, '#fff', {}); g.off(); cylS(x, z, 1.6, -1, .85); }
 }
-const CURVA = Array.from({ length: 11 }, (_, i) => { const t = i / 10, u = 1 - t, p = (a, b, c) => u * u * a + 2 * u * t * b + t * t * c; return [p(74, 83.9, 97), p(13.3, 13.3, 13.9), p(-86, -86, -94.4)]; });
-export const TRAM = [[-92, CITY, -86], [-74, CITY + .3, -86], [-46, 13.3, -86], ...CURVA, [104.5, 14.2, -99.2], [112, 14.8, -104], [116, 17, -108]];
+const CURVA = Array.from({ length: 11 }, (_, i) => { const t = i / 10, u = 1 - t, p = (a, b, c) => u * u * a + 2 * u * t * b + t * t * c; return [p(74, 83.9, 97), p(13.3, 13.3, 13.9), p(-156, -156, -164.4)]; });
+export const TRAM = [[-92, CITY, -156], [-74, CITY + .3, -156], [-46, 13.3, -156], ...CURVA, [104.5, 14.2, -169.2], [112, 14.8, -174], [116, 17, -178]];
 function arcos() {
   const mk = () => { const s = new T.Shape(); s.moveTo(-4, 0); s.lineTo(4, 0); s.lineTo(4, 12); s.lineTo(-4, 12); const hole = (w, y0, y1) => { const h = new T.Path(); h.moveTo(-w, y0); h.lineTo(-w, y1); h.absarc(0, y1, w, Math.PI, 0, true); h.lineTo(w, y0); h.lineTo(-w, y0); return h; }; s.holes.push(hole(2.8, .02, 2.6), hole(2.4, 6.6, 8.2)); return new T.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false, curveSegments: 6 }); };
-  for (let x = -42; x < 78; x += 8) { chunk(x, -86).geom('arco', mk, x, CITY - .1, -87.5, 1, '#fffaf0'); boxS(x - 4, -86, 2.4, 3, 0, 12); }
-  chunk(74, -86).bot(74.6, CITY - .1, -86, 1.2, 12, 3, '#fffaf0'); boxS(74, -86, 2.4, 3, 0, 12); // a avenida passa pelo vão grande
-  for (let x = -42; x <= 70; x += 8) { const g = chunk(x, -86); g.box(x, 12.9, -86, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -87.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -84.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -86.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -85.4, 8.1, .08, .12, '#666'); }
-  boxS(14, -86, 120, 4, 11.4, 13.15);
+  for (let x = -42; x < 78; x += 8) { chunk(x, -156).geom('arco', mk, x, CITY - .1, -157.5, 1, '#fffaf0'); boxS(x - 4, -156, 2.4, 3, 0, 12); }
+  chunk(74, -156).bot(74.6, CITY - .1, -156, 1.2, 12, 3, '#fffaf0'); boxS(74, -156, 2.4, 3, 0, 12); // a avenida passa pelo vão grande
+  for (let x = -42; x <= 70; x += 8) { const g = chunk(x, -156); g.box(x, 12.9, -156, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -157.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -154.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -156.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -155.4, 8.1, .08, .12, '#666'); }
+  boxS(14, -156, 120, 4, 11.4, 13.15);
   // rampa
-  for (let i = 0; i < 14; i++) { const t = (i + .5) / 14, x = lerp(-74, -46, t), y = lerp(CITY + .2, 13.1, t); const g = chunk(x, -86); g.bot(x, 0, -86, 2.05, y, 3.6, '#fff3df'); boxS(x, -86, 2.05, 3.6, 0, y); }
+  for (let i = 0; i < 14; i++) { const t = (i + .5) / 14, x = lerp(-74, -46, t), y = lerp(CITY + .2, 13.1, t); const g = chunk(x, -156); g.bot(x, 0, -156, 2.05, y, 3.6, '#fff3df'); boxS(x, -156, 2.05, 3.6, 0, y); }
   // trecho até o morro
-  { const P = TRAM.slice(3).map(([a, b, c]) => [a, b - .15, c]), n = P.length, g = chunk(90, -94), rt = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]]; P.push([117.2, 17.7, -109.2]);
+  { const P = TRAM.slice(3).map(([a, b, c]) => [a, b - .15, c]), n = P.length, g = chunk(90, -164), rt = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]]; P.push([117.2, 17.7, -179.2]);
     g.fita(P, rt(-2, 2, -.5, 0), '#f2e4cc'); for (const s of [-1, 1]) { g.fita(P, rt(s * 1.9 - .1, s * 1.9 + .1, -.1, .6), '#e8d5b5'); g.fita(P, rt(s * .6 - .06, s * .6 + .06, 0, .09), '#666'); }
     for (let i = 0; i < n; i++) { const a = P[i], b = P[i + 1], r = Math.atan2(b[0] - a[0], b[2] - a[2]), L = Math.hypot(b[0] - a[0], b[2] - a[2]), mx = (a[0] + b[0]) / 2, mz = (a[2] + b[2]) / 2, sn = Math.sin(r), cs = Math.cos(r); boxS(mx, mz, 4, L + .3, Math.min(a[1], b[1]) - .6, Math.max(a[1], b[1]), { ry: r, tp: (x, z) => lerp(a[1], b[1], clamp(((x - a[0]) * sn + (z - a[2]) * cs) / L, 0, 1)) }); for (const s of [-1, 1]) caixaS(mx, mz, r, s * 1.9, 0, .2, L, a[1], Math.max(a[1], b[1]) + .75, { vaza: 1 });
       if (i === 7 || i > 9 && i < n - 1) { const y = H(a[0], a[2]); if (a[1] - y > 1.5) { g.bot(a[0], y - 1, a[2], 1.6, a[1] - y + .6, 1.6, '#fffaf0', { ry: r }); g.box(a[0], a[1] - .8, a[2], 3, .7, 1.9, '#f2e4cc', { ry: r }); boxS(a[0], a[2], 1.6, 1.6, y - 1, a[1] - .4, { ry: r }); } } } }
-  { const g = chunk(-86, -90); g.box(-86, CITY + .15, -89.5, 9, .3, 2.6, '#f0a31c'); g.box(-86, 4.6, -89.5, 9.4, .2, 3.4, '#e8433f', { fx: [7, 8] }); for (const s of [-4, 4]) g.cyl(-86 + s, 2.8, -90.3, .1, 3.4, '#fff'); signs.push({ x: -86, y: 5.3, z: -88.2, ry: 0, w: 5, t: 15 }); }
+  { const g = chunk(-86, -160); g.box(-86, CITY + .15, -159.5, 9, .3, 2.6, '#f0a31c'); g.box(-86, 4.6, -159.5, 9.4, .2, 3.4, '#e8433f', { fx: [7, 8] }); for (const s of [-4, 4]) g.cyl(-86 + s, 2.8, -160.3, .1, 3.4, '#fff'); signs.push({ x: -86, y: 5.3, z: -158.2, ry: 0, w: 5, t: 15 }); }
 }
 export let TRAIN = [];
 function corcovado() {
@@ -378,7 +386,7 @@ function corcovado() {
   const a = [SPOT.estacao.x, SPOT.estacao.z], e = [x - 6, z + 9]; for (let i = 0; i <= 24; i++) { const t = i / 24, px = lerp(a[0], e[0], t), pz = lerp(a[1], e[1], t); TRAIN.push([px, H(px, pz) + .25, pz]); }
   for (let i = 0; i < 24; i++) { const p = TRAIN[i], q = TRAIN[i + 1], h = chunk(p[0], p[2]); h.bar([p[0] - .6, p[1], p[2] - .5], [q[0] - .6, q[1], q[2] - .5], .07, '#6a5a55', { seg: 4 }); h.bar([p[0] + .6, p[1], p[2] + .5], [q[0] + .6, q[1], q[2] + .5], .07, '#6a5a55', { seg: 4 }); for (let k = 0; k < 2; k++) { const t = k / 2; h.bar([lerp(p[0], q[0], t) - .9, lerp(p[1], q[1], t) - .08, lerp(p[2], q[2], t) - .75], [lerp(p[0], q[0], t) + .9, lerp(p[1], q[1], t) - .08, lerp(p[2], q[2], t) + .75], .09, '#a8683c', { seg: 4 }); } }
   { const [sx, sz] = a, h = chunk(sx, sz), sy = H(sx, sz); h.box(sx - 5, sy + .2, sz + 2, 7, .4, 4, '#f0a31c'); h.box(sx - 5, sy + 4, sz + 2, 7.6, .25, 4.8, '#2f8f5b', { fx: [7, 8] }); for (const s of [-3, 3]) for (const q of [-1.7, 1.7]) h.cyl(sx - 5 + s, sy + 2, sz + 2 + q, .1, 3.8, '#fff'); signs.push({ x: sx - 5, y: sy + 4.7, z: sz + 4.4, ry: 0, w: 5.4, t: 16 }); boxS(sx - 5, sz + 2, 7, 4, 0, sy + .4); }
-  for (let i = 0; i < 46; i++) { const an = R() * 6.28, r = 18 + R() * 42, tx = x + Math.sin(an) * r, tz = z + Math.cos(an) * r; if (tz > -100 || tz < -204) continue; const dl = Math.abs((e[1] - a[1]) * tx - (e[0] - a[0]) * tz + e[0] * a[1] - e[1] * a[0]) / Math.hypot(e[1] - a[1], e[0] - a[0]); if (dl > 4) tree(tx, tz, .9 + R() * .5); }
+  for (let i = 0; i < 46; i++) { const an = R() * 6.28, r = 18 + R() * 42, tx = x + Math.sin(an) * r, tz = z + Math.cos(an) * r; if (tz > -170 || tz < -274) continue; const dl = Math.abs((e[1] - a[1]) * tx - (e[0] - a[0]) * tz + e[0] * a[1] - e[1] * a[0]) / Math.hypot(e[1] - a[1], e[0] - a[0]); if (dl > 4) tree(tx, tz, .9 + R() * .5); }
 }
 export const CABLE = [], CMID = [];
 function urca() {
@@ -391,7 +399,7 @@ function urca() {
 }
 function morro() {
   const { x, z } = SPOT.morro; const cs = ['#ff7a5c', '#ffb327', '#4cc3c9', '#ff7bb0', '#8f7bea', '#7bcf6a', '#ffe06a', '#5aa9ee', '#f59fd0', '#ff9d5c'];
-  const ok = []; for (let ring = 0; ring < 5; ring++) { const r = 19 + ring * 8, m = Math.floor(r * 6.28 / 8.2); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * .4, hx = x + Math.sin(a) * r + (R() - .5) * 2, hz = z + Math.cos(a) * r + (R() - .5) * 2; if (hx > 202 || hz < -202 || R() < .18) continue; let da = Math.atan2(Math.sin(a - 3.5), Math.cos(a - 3.5)); if (Math.abs(da) < 3.6 / r * 1.1) continue; if (Math.abs(Math.atan2(Math.sin(a + 1.12), Math.cos(a + 1.12))) < .2 && ring > 1) continue; if (hx < 113 && hz < -112) continue; ok.push([hx, hz, a]); } }
+  const ok = []; for (let ring = 0; ring < 5; ring++) { const r = 19 + ring * 8, m = Math.floor(r * 6.28 / 8.2); for (let i = 0; i < m; i++) { const a = i / m * 6.283 + ring * .4, hx = x + Math.sin(a) * r + (R() - .5) * 2, hz = z + Math.cos(a) * r + (R() - .5) * 2; if (hx > 202 || hz < -272 || R() < .18) continue; let da = Math.atan2(Math.sin(a - 3.5), Math.cos(a - 3.5)); if (Math.abs(da) < 3.6 / r * 1.1) continue; if (Math.abs(Math.atan2(Math.sin(a + 1.12), Math.cos(a + 1.12))) < .2 && ring > 1) continue; if (hx < 113 && hz < -182) continue; ok.push([hx, hz, a]); } }
   for (const [hx, hz, a] of ok) { const g = chunk(hx, hz), y = H(hx, hz), w = 4.4 + R() * 1.6, d = 4 + R() * 1.4, h = pk([3.1, 3.1, 6.2, 6.2]), c = pk(cs); g.at(hx, y - 2, hz, a); g.bot(0, 0, 0, w, h + 2, d, c); g.box(-.9, 3.6, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1.1, 3.1, d / 2, .95, 2, .12, pk(cs)); if (h > 4) { g.box(-1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); g.box(1, 6.7, d / 2, 1, 1.1, .12, '#bfe9f5', { fx: [4] }); } g.bot(0, h + 2, 0, w + .5, .25, d + .5, '#d9825b'); if (R() < .5) { g.cyl(w * .25, h + 2.9, -d * .2, .6, 1.2, '#4d8fd1', { seg: 8 }); caixaS(hx, hz, a, w * .25, -d * .2, 1.1, 1.1, y + h, y + h + 1.5); } g.off(); boxS(hx, hz, w, d, y - 3, y + h + .25, { ry: a, roof: 1 }); if (R() < .3) roofs.push({ x: hx, z: hz, y: y + h + .25, w, d }); }
   // escadaria de azulejos, da base ao alto
   { const A = 3.5, p = r => [x + Math.sin(A) * r, z + Math.cos(A) * r]; escadaria([p(56.4), p(10.4)], 4, { azulejo: 1, passo: .46 }); }
@@ -404,14 +412,14 @@ function lagoa() {
   { const g = chunk(-104, -8); for (let i = 0; i < 7; i++) g.box(-103 - i * 1.8, 1.2, -8, 1.6, .2, 3.4, i % 2 ? '#c98f58' : '#b67c48'); for (const s of [-1.5, 1.5]) for (let i = 0; i < 3; i++) g.cyl(-104 - i * 5, .2, -8 + s, .16, 3, '#8a5a3a', { seg: 6 }); boxS(-108.4, -8, 12.6, 3.4, 0, 1.3); }
   for (let i = 0; i < 16; i++) { const a = R() * 6.28, x = cx + Math.sin(a) * 33, z = cz + Math.cos(a) * 26, g = chunk(x, z); for (let k = 0; k < 3; k++) g.cyl(x + R() * 1.6, .05, z + R() * 1.6, .7, .08, '#4caf6a', { seg: 9 }); if (R() < .6) g.sph(x, .3, z, .3, .25, .3, '#ff9fc6', { seg: 6 }); }
 }
-export const WFALL = { x: -159, z: -149 };
+export const WFALL = { x: -159, z: -219 };
 function floresta() {
-  let c = 0; for (let i = 0; i < 260 && c < 120; i++) { const x = -204 + R() * 132, z = -204 + R() * 128; if (Math.hypot(x + 150, z + 140) < 19 || Math.hypot(x + 10, z + 160) < 66 || (x > -96 && z > -96) || Math.hypot(x + 108, z + 112) < 9 || via(x, z) > 0) continue; c++; if (R() < .16) palm(x, z, 7); else tree(x, z, 1.1 + R() * 1, undefined); }
-  for (let i = 0; i < 60; i++) { const x = -200 + R() * 128, z = -200 + R() * 122; if (Math.hypot(x + 150, z + 140) < 13 || via(x, z) > .2) continue; const g = chunk(x, z), y = H(x, z); if (R() < .6) g.sph(x, y + .2, z, .9, .6, .9, '#3d9e53', { seg: 7, fx: [12, .02] }); else { g.cyl(x, y + .2, z, .12, .6, '#fff3dc', { seg: 6 }); g.half(x, y + .45, z, .45, .4, .45, pk(['#ff5d5d', '#ff9d2e', '#b06bea'])); } }
+  let c = 0; for (let i = 0; i < 260 && c < 120; i++) { const x = -204 + R() * 132, z = -274 + R() * 128; if (Math.hypot(x + 150, z + 210) < 19 || Math.hypot(x + 10, z + 230) < 66 || (x > -96 && z > -166) || Math.hypot(x + 108, z + 182) < 9 || via(x, z) > 0) continue; c++; if (R() < .16) palm(x, z, 7); else tree(x, z, 1.1 + R() * 1, undefined); }
+  for (let i = 0; i < 60; i++) { const x = -200 + R() * 128, z = -270 + R() * 122; if (Math.hypot(x + 150, z + 210) < 13 || via(x, z) > .2) continue; const g = chunk(x, z), y = H(x, z); if (R() < .6) g.sph(x, y + .2, z, .9, .6, .9, '#3d9e53', { seg: 7, fx: [12, .02] }); else { g.cyl(x, y + .2, z, .12, .6, '#fff3dc', { seg: 6 }); g.half(x, y + .45, z, .45, .4, .45, pk(['#ff5d5d', '#ff9d2e', '#b06bea'])); } }
   // cachoeira
-  { const g = chunk(-160, -150), x = -161, z = -151; for (const [a, b, r, h] of [[0, 0, 6, 15], [-5, 4, 5, 12], [5, -4, 5, 13], [-6, -5, 6, 10], [9, -7, 4, 8], [-9, 7, 4, 7]]) { g.cyl(x + a, 3 + h / 2, z + b, r, h, '#a3907f', { seg: 7, top: .72, ry: a }); g.half(x + a, 3 + h - .1, z + b, r * .76, 1.2, r * .76, '#5fb75a', { seg: 7 }); cylS(x + a, z + b, r * .86, 0, 3 + h + .6); } }
+  { const g = chunk(-160, -220), x = -161, z = -221; for (const [a, b, r, h] of [[0, 0, 6, 15], [-5, 4, 5, 12], [5, -4, 5, 13], [-6, -5, 6, 10], [9, -7, 4, 8], [-9, 7, 4, 7]]) { g.cyl(x + a, 3 + h / 2, z + b, r, h, '#a3907f', { seg: 7, top: .72, ry: a }); g.half(x + a, 3 + h - .1, z + b, r * .76, 1.2, r * .76, '#5fb75a', { seg: 7 }); cylS(x + a, z + b, r * .86, 0, 3 + h + .6); } }
   // casa na árvore
-  { const x = -108, z = -112, g = chunk(x, z), y = H(x, z); g.cyl(x, y + 3.5, z, 1.1, 8, '#8a5a3a', { seg: 9, top: .8 }); g.box(x, y + 4, z, 6.4, .3, 6.4, '#c98f58'); g.bot(x, y + 4.2, z, 4, 2.6, 4, '#e2a36b'); g.cone(x, y + 7.9, z, 3.8, 2.4, '#d6524a', { seg: 4, ry: .785 }); g.box(x, y + 5.3, z + 2.02, 1.1, 2, .1, '#5b3423'); g.sph(x - 2.6, y + 9, z, 2.2, 1.7, 2.2, '#3fae5d', { seg: 8, fx: [12, .03] }); g.sph(x + 2.4, y + 9.4, z - 1, 2.4, 1.8, 2.4, '#5cbd52', { seg: 8, fx: [12, .03] }); boxS(x, z, 6.4, 6.4, y + 3.7, y + 4.15); boxS(x, z, 4, 4, y + 4.1, y + 6.8); cylS(x, z, 1.1, y - 1, y + 4); g.cyl(x + 5, y + .4, z + 3, 1.2, .8, '#ff5d5d', { seg: 10 }); g.half(x + 5, y + .6, z + 3, 1.8, .9, 1.8, '#ff5d5d'); cylS(x + 5, z + 3, 1.7, y - 1, y + 1.4, { bounce: 17 }); }
+  { const x = -108, z = -182, g = chunk(x, z), y = H(x, z); g.cyl(x, y + 3.5, z, 1.1, 8, '#8a5a3a', { seg: 9, top: .8 }); g.box(x, y + 4, z, 6.4, .3, 6.4, '#c98f58'); g.bot(x, y + 4.2, z, 4, 2.6, 4, '#e2a36b'); g.cone(x, y + 7.9, z, 3.8, 2.4, '#d6524a', { seg: 4, ry: .785 }); g.box(x, y + 5.3, z + 2.02, 1.1, 2, .1, '#5b3423'); g.sph(x - 2.6, y + 9, z, 2.2, 1.7, 2.2, '#3fae5d', { seg: 8, fx: [12, .03] }); g.sph(x + 2.4, y + 9.4, z - 1, 2.4, 1.8, 2.4, '#5cbd52', { seg: 8, fx: [12, .03] }); boxS(x, z, 6.4, 6.4, y + 3.7, y + 4.15); boxS(x, z, 4, 4, y + 4.1, y + 6.8); cylS(x, z, 1.1, y - 1, y + 4); g.cyl(x + 5, y + .4, z + 3, 1.2, .8, '#ff5d5d', { seg: 10 }); g.half(x + 5, y + .6, z + 3, 1.8, .9, 1.8, '#ff5d5d'); cylS(x + 5, z + 3, 1.7, y - 1, y + 1.4, { bounce: 17 }); }
 }
 function pedra() {
   const { x, z } = SPOT.pedra, y = H(x, z), g = chunk(x, z); g.box(x + 1, y + .35, z + 2, 5, .3, 9, '#c98f58', { rx: .08 }); g.box(x + 1, y + .5, z + 5.6, 5, .1, 1, '#ffd447'); boxS(x + 1, z + 2, 5, 9, 0, y + .5); g.cyl(x - 3, y + 2, z, .08, 4, '#eee'); g.cone(x - 2.2, y + 3.7, z, .4, 1.7, '#ff6b4a', { rz: -Math.PI / 2, fx: [7, 1, 3], seg: 8 });
@@ -428,12 +436,12 @@ function ilha() {
 function extras() {
   // gramado entre a cidade e a lagoa, coqueiros, arbustos
   for (let i = 0; i < 26; i++) { const x = -99 + R() * 5, z = -60 + R() * 118; if (Math.abs(z + 8) < 5 || via(x, z) > 0 || Math.abs(z + 22) < 7 || Math.abs(z - 20) < 7) continue; if (R() < .6) tree(x, z, .85); }
-  for (let i = 0; i < 22; i++) { const x = -70 + R() * 150, z = -74 - R() * 4; if (x > -24 && x < 12 || x > 70) continue; tree(x, z, .8); }
-  for (let i = 0; i < 16; i++) { const x = 60 + R() * 50, z = -140 - R() * 55; if (Math.abs(x - AV) < 17) continue; tree(x, z, 1.1); }
+  for (let i = 0; i < 22; i++) { const x = -70 + R() * 150, z = -144 - R() * 4; if (x > -24 && x < 12 || x > 70) continue; tree(x, z, .8); }
+  for (let i = 0; i < 16; i++) { const x = 60 + R() * 50, z = -210 - R() * 55; if (Math.abs(x - AV) < 17) continue; tree(x, z, 1.1); }
 }
 
 // ---------- letreiros, luzes, água, borda da página ----------
-export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU', 'CAVERNA DO RONCO', 'TRILHA DO MIRANTE'];
+export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU', 'CAVERNA DO RONCO', 'TRILHA DO MIRANTE', 'PARQUE DOS ARCOS', 'PARQUE DO ATERRO', 'LABIRINTO DO MIAU', 'LAGO DOS SAPOS', 'PISTA RADICAL', 'CAMINHO NAS ÁRVORES'];
 export function nomeCasa(n, de = 'DA') { SIGNS[13] = n ? `CASA ${de} ` + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null;
 function signMesh() {
@@ -458,11 +466,11 @@ function glowMesh() {
 }
 export let sea;
 function water() {
-  const n = 174, nz = 146, s = 6, P = [], D = [], I = []; const o = -222, oz = -450; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
+  const n = 174, nz = 158, s = 6, P = [], D = [], I = []; const o = -222, oz = -522; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) { const x = o + i * s, z = oz + j * s; add(x, 0, z, -H(x, z)); }
   for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; if (Math.max(D[v], D[v + 1], D[v + n + 1], D[v + n + 2]) < -1.5) continue; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
-  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-1000, 426, 1500, 1100); far(-1000, 130, -222, 426); far(822, 130, 1500, 426); far(214, -1000, 1500, -450); far(822, -450, 1500, -212); 
-  { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -140 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -140, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
+  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-1000, 426, 1500, 1100); far(-1000, 130, -222, 426); far(822, 130, 1500, 426); far(214, -1000, 1500, -522); far(822, -522, 1500, -212); 
+  { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -210 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -210, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(D, 1)); g.setIndex(I);
   sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK; varying vec3 vW; varying float vD; void main(){ vK=aD; vW=position; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK; varying vec3 vW; varying float vD; uniform float uTime,uNight,uWet,uNuv; uniform vec3 uLit,uShade,uSun; ${GLSL_FIN}
   float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -485,7 +493,7 @@ function water() {
     gl_FragColor = vec4(fin(c,vD*.8),1.); }` }));
   root.add(sea);
   // véu da cachoeira
-  const f = new T.Mesh(new T.PlaneGeometry(5, 15), new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'varying vec2 v; varying float vD; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying float vD; uniform float uTime; uniform vec3 uLit; ${GLSL_FIN} void main(){ float s=fract(v.x*7.+sin(v.y*3.)*.1); float w=step(.5,fract(v.y*2.5+uTime*1.4+floor(v.x*7.)*.37)); vec3 c=mix(vec3(.55,.85,.95),vec3(1.),w*.75); if(s<.08) c*=.75; if(v.y<.09+.03*sin(uTime*9.+v.x*30.)) c=vec3(1.); gl_FragColor=vec4(fin(c*uLit,vD),1.); }` })); f.position.set(-155.6, 11, -145.6); f.rotation.y = .785; f.rotation.x = 0; root.add(f);
+  const f = new T.Mesh(new T.PlaneGeometry(5, 15), new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'varying vec2 v; varying float vD; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying float vD; uniform float uTime; uniform vec3 uLit; ${GLSL_FIN} void main(){ float s=fract(v.x*7.+sin(v.y*3.)*.1); float w=step(.5,fract(v.y*2.5+uTime*1.4+floor(v.x*7.)*.37)); vec3 c=mix(vec3(.55,.85,.95),vec3(1.),w*.75); if(s<.08) c*=.75; if(v.y<.09+.03*sin(uTime*9.+v.x*30.)) c=vec3(1.); gl_FragColor=vec4(fin(c*uLit,vD),1.); }` })); f.position.set(-155.6, 11, -215.6); f.rotation.y = .785; f.rotation.x = 0; root.add(f);
 }
 export const edge = [];
 function pageEdge() {

@@ -146,7 +146,7 @@ export function voar(b, livre) { // b: outra montaria com asas (pterodáctilo) �
   };
 }
 const volta = () => { stopDrive(); const x = PISTA.x + 11, z = PISTA.z + 12.6; setPos(x, gy(x, z), z, Math.PI / 2); };
-const ROTA = [[222, 14, -8], [272, 27, 14], [264, 34, 62], [222, 36, 112], [166, 30, 126], [112, 26, 112], [60, 19, 122], [0, 15, 118], [-60, 20, 124], [-116, 30, 80], [-142, 18, 0], [-112, 28, -64], [-54, 25, -100], [8, 30, -72], [70, 34, -58], [128, 26, -46]];
+const ROTA = [[350, 14, -244], [398, 27, -218], [390, 34, -152], [336, 36, -84], [268, 34, -4], [218, 34, 84], [152, 30, 124], [76, 20, 122], [0, 15, 118], [-68, 20, 120], [-122, 28, 74], [-142, 18, -4], [-104, 28, -82], [-24, 27, -112], [70, 32, -108], [176, 40, -112]];
 M.argolas = n => {
   let a, b, i = 0, ok = 0; const poe = () => { const q = ROTA[i], w = ROTA[i + 1], o = ROTA[i - 1] || [PISTA.x, 2, PISTA.z]; a.position.set(...q); a.rotation.y = Math.atan2(q[0] - o[0], q[2] - o[2]); b.visible = !!w; if (w) { b.position.set(...w); b.rotation.y = Math.atan2(w[0] - q[0], w[2] - q[2]); } setTarget(q[0], q[1] - 3, q[2]); };
   return { t: 'Argolas do céu', busy: 1, say: 'O avião está pronto! Para cima sobe, para baixo desce. Passe pelas dezesseis argolas em volta do Rio!', text: 'Voe pelas argolas', max: ROTA.length, get n() { return ok; }, start() { a = hoop('#ffd447', 5.2); b = hoop('#ffffff', 5.2); G.world.add(a, b); fum = '#fff'; voar(); snd.mood = 'acao'; poe(); }, upd(dt) {
@@ -181,7 +181,7 @@ M.trilha = n => {
 
 // ---------- basquete ----------
 M.basquete = n => {
-  const cx = 150, cz = -125; let bola, y, tiro = 0, pts = 0, st = 'mira', t = 0, m = 0, bom = 0, med; const zona = () => .3 - tiro * .025;
+  const cx = 150, cz = -195; let bola, y, tiro = 0, pts = 0, st = 'mira', t = 0, m = 0, bom = 0, med; const zona = () => .3 - tiro * .025;
   return { t: 'Cesta!', busy: 1, say: 'Seis arremessos! Toque quando o marcador estiver no verde.', max: 6, get n() { return tiro; }, get text() { return `Toque no verde · ${pts} ${pts === 1 ? 'cesta' : 'cestas'}`; }, start() {
     if (pl.veh) dismount(0); y = H(cx, cz) + .08; G.freeze = 999; setPos(cx + 1.2, y, cz, Math.PI / 2); bola = part(g => { g.sph(0, 0, 0, .27, .27, .27, '#ff8a3c', { seg: 14 }); g.tor(0, 0, 0, .272, .012, '#2b2a38', { seg: 16 }); g.tor(0, 0, 0, .272, .012, '#2b2a38', { rx: 1.57, seg: 16 }); }); G.world.add(bola); document.body.classList.add('emritmo');
     med = el('div', 'medidor'); med.innerHTML = '<div><s></s><i></i></div>'; const b = mk('button', 'bt', 'Arremessar!'); med.append(b); $('#jogo').append(med); const joga = () => { if (st !== 'mira' || G.mode !== 'jogo') return; const v = Math.abs(m - .5); st = 'voa'; t = 0; bom = v < zona() / 2 ? 2 : v < zona() / 2 + .06 ? 1 : 0; if (bom === 1) bom = Math.random() < .5 ? 2 : 0; G.sfx.pulo(); pl.squash = .7; }; b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); joga(); }); G.onTap = joga;

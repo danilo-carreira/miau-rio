@@ -1,6 +1,6 @@
 // Ponte e Niterói: Icaraí, MAC, Parque da Cidade e o Campo de São Bento enfeitado para o Natal.
 import { U, Geo, damp, SS, seeded, rnd, pick } from './ink.js';
-import { escorregador, escadaria, caracol, CAMINHOS, H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, chair, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
+import { escorregador, escadaria, caracol, CAMINHOS, H, CITY, PAV, PONTE, ponteY, chunk, boxS, cylS, solid, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, objeto, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
 import { G } from './state.js';
 import { spawn, SH } from './fx.js';
 import { pl, setPos } from './player.js';
@@ -45,7 +45,7 @@ export function buildNiteroi() {
   icarai(); campo(); mac(); parque();
 }
 function icarai() {
-  const cs = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f']; for (let i = 0; i < 17; i++) { const z = -16 + i * 8 + R() * 2, x = 484 + R() * 14; if (Math.abs(z - 20) < 9 || Math.abs(z - 62) < 6 || Math.abs(z - 79) < 6) continue; umbrella(x, z, cs[i % 6]); chair(chunk(x, z), x - 1.4, z + .5, H(x, z), R() * 6, cs[(i + 2) % 6]); }
+  const cs = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f']; for (let i = 0; i < 17; i++) { const z = -16 + i * 8 + R() * 2, x = 484 + R() * 14; if (Math.abs(z - 20) < 9 || Math.abs(z - 62) < 6 || Math.abs(z - 79) < 6) continue; umbrella(x, z, cs[i % 6]); objeto('cadeira', x - 1.6, z + .7, H(x - 1.6, z + .7), R() * 6, cs[(i + 2) % 6]); }
   // Pedra de Itapuca
   { const g = chunk(462, -26); for (const [a, b, r, h] of [[0, 0, 4.2, 5.5], [5, 2.5, 3, 3.6], [-4.5, 3, 2.6, 3], [2, -4.5, 2.8, 3.4]]) { g.sph(462 + a, .6, -26 + b, r, h, r * .9, '#a08c7c', { seg: 9 }); cylS(462 + a, -26 + b, r * .82, -9, h * .8); } g.sph(462.6, 5.7, -26, 2.2, .7, 1.9, '#6fb85e', { seg: 8 }); }
   for (const z of [4, 88]) { const g = chunk(511, z), y = CITY; quiosque(511, z); g.cyl(511, y + 1, z, 1.9, 2, '#8fd8cf', { seg: 12 }); g.cyl(511, y + 2.1, z, 2.2, .16, '#a8683c', { seg: 12 }); g.cone(511, y + 3.7, z, 3.2, 1.6, '#ff8a3c', { seg: 10, fx: [7, 6] }); cylS(511, z, 2, 0, y + 2.2); cylS(511, z, 2.8, y + 2.9, y + 4.2, { bounce: 18 }); for (let i = 0; i < 3; i++) g.cyl(511 + Math.sin(i * 2.1) * 1.8, y + 2.4, z + Math.cos(i * 2.1) * 1.8, .08, 2, '#a8683c', { seg: 5 }); }

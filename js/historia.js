@@ -143,7 +143,7 @@ const treinoMiau = prox => {
 };
 const yG = () => H(SPOT.corcovado.x, SPOT.corcovado.z);
 const lenda = () => { const y = yG(); return [
-  { h: 17, em: [-10, y, -160], cam: [[-15, y + 10.5, -139], [-10, y + 10.6, -160], 46], monta(add) { fiosDeOuro(add, y); }, t: 'O Gatão do Alto tinha seis Bigodes de Ouro.', b: 'Eles faziam a cidade inteira ronronar.' },
+  { h: 17, em: [-10, y, -230], cam: [[-15, y + 10.5, -209], [-10, y + 10.6, -230], 46], monta(add) { fiosDeOuro(add, y); }, t: 'O Gatão do Alto tinha seis Bigodes de Ouro.', b: 'Eles faziam a cidade inteira ronronar.' },
   { h: 18, em: [15, 1, 20], cam: [[15, 3, 27], [15, 4.6, 14], 54], monta(add) { const s = add(tripulado()); s.position.set(19.4, 4.6, 14); s.scale.setScalar(.6); s.rotation.y = 1.2; const b = add(makePerson({ ...BARAO, br: [1.3, 1.3] }, 1.5)); b.position.set(12.4, PAV, 19.5); b.rotation.y = .5; b.rotation.x = .16; for (let i = 0; i < 6; i++) { const w = add(bigode(1.1)); w.position.set(14.6 + (i % 3) * 1.5, 3.2 + Math.floor(i / 3) * 1.9 + (i % 2) * .5, 18.5); w.rotation.z = .5 - i * .4; } }, t: 'O espirro do Barão soprou todos eles para longe!', b: 'AAA... TCHIM!', som: 1 },
   { h: 9, em: [15, 1, 9], cam: [[15.7, PAV + 1, 11.5], [15.1, PAV + 1.05, 9], 46], monta(add) { boneco(add, 15, PAV, 9, .1, 'heroi'); const b = add(bigode(.6)); b.position.set(15.4, PAV + 2.05, 9.1); }, t: 'Cada Bigode guarda um dom de gato. Quem juntar os seis salva a cidade!', b: 'Deixa comigo!' }]; };
 export function fiosDeOuro(add, y) { add(part(g => { g.at(SPOT.corcovado.x, y + 3.2, SPOT.corcovado.z); for (const s of [-1, 1]) for (const k of [-1, 0, 1]) g.box(s * 2.05, 7.8 + k * .35, 1.55, 2.3, .17, .17, '#ffcf4a', { rz: s * k * .2, ry: s * .4, fx: [13] }); })); }
@@ -193,7 +193,7 @@ CAP.push({ n: 'O Narizmóvel', min: 4, dono: 'gigi', quem: 'Gigi Rodinha', onde:
   mundo(ok) { if (ok && !narizV) narizV = poeVeiculo('nariz', 58, 88, -1.4); else if (!ok && narizV) { if (pl.veh === narizV) dismount(0); vehs.splice(vehs.indexOf(narizV), 1); kill(narizV.m); narizV = null; } } });
 
 // ---------- capítulo 3: a fábrica no estádio ----------
-export const EST = { x: -58, z: -376 }; const EY = PAV + .05, ENTRA = [-58, -360.5];
+export const EST = { x: -58, z: -446 }; const EY = PAV + .05, ENTRA = [-58, -430.5];
 const furtivo = prox => {
   const CX = [[-9, 5.5, 5, 1.5], [9, 5.5, 5, 1.5], [0, .5, 1.6, 6], [-11, -3, 1.5, 5], [11, -3, 1.5, 5], [0, -7, 6, 1.5]], AL = [[-16.5, -7], [16.5, -7], [0, -12.6]], RO = [[[-14, 9.4], [14, 9.4], 3.2], [[-5.6, 2.8], [-5.6, -10], 2.6], [[5.6, -10], [5.6, 2.8], 2.6], [[-15, 1], [-15, -4], 1.8], [[15, -4], [15, 1], 1.8]], S = [], L = [], R = []; let g0, n = 0, pego = 0, de, bo;
   return { text: 'Desligue as alavancas. Fuja da luz!', dica: 'Desligue as três alavancas, mas não passe na luz dos robôs!', max: 3, get n() { return n; }, area: [EST.x, EST.z, 50], la: [ENTRA[0], ENTRA[1] + 22, 9, 'Vá até o estádio Miaucanã'], start() {
@@ -237,5 +237,5 @@ CAP.push({ n: 'A Fábrica de Espirrobôs', min: 8, dono: 'zefa', quem: 'Dona Zef
   prox => conversa([[BAR, 'Alô? Alô? Aqui é o telão! Você quebrou minha fábrica! Eu só queria parar de espirrar...'], [LEN, 'Senhor Barão, gato solta pelo. Pelo é sujeira. E sujeira... se elimina.'], [BAR, 'Credo, Lencinho. Fala mais baixinho. Às vezes você me assusta.'], [EU, 'Olha! O Bigode foi parar lá no alto!', 'Vou subir!']])(prox),
   escalada,
   prox => conversa([[quem('zefa'), 'O estádio é nosso de novo! E uns Espirrobôs pediram para mudar de lado. Agora eles plantam flores na pracinha do Centro.'], [quem('zefa'), 'Metade dos Bigodes já voltou. Você cresceu, hein?', 'Cresci mesmo!']])(prox)],
-  mundo(ok) { if (ok && !amigos.length) for (let i = 0; i < 3; i++) { const m = robo(CONF[i + 2], 1.15, 1), x = 98 + i * 5, z = -270.5; m.position.set(x, gy(x, z), z); G.world.add(m); amigos.push(m); } else if (!ok) { amigos.forEach(kill); amigos = []; } },
-  vive(dt) { if (!amigos.length || near(103, -270) > 60) return; amigos.forEach((m, i) => { m.rotation.y = Math.sin(G.t * 1.4 + i * 2) * 1.1; m.position.y = gy(m.position.x, m.position.z) + Math.abs(Math.sin(G.t * 4 + i)) * .16; }); if (Math.random() < dt * .25 && G.mode === 'jogo' && near(103, -270) < 20) { const m = pick(amigos); speak(pick(['BIP! Adubar é legal.', 'Eu era mau. Agora sou jardineiro.', 'Atchim! Opa, foi o pólen.']), () => m.position, { dy: 2, who: m }); } } });
+  mundo(ok) { if (ok && !amigos.length) for (let i = 0; i < 3; i++) { const m = robo(CONF[i + 2], 1.15, 1), x = 98 + i * 5, z = -340.5; m.position.set(x, gy(x, z), z); G.world.add(m); amigos.push(m); } else if (!ok) { amigos.forEach(kill); amigos = []; } },
+  vive(dt) { if (!amigos.length || near(103, -340) > 60) return; amigos.forEach((m, i) => { m.rotation.y = Math.sin(G.t * 1.4 + i * 2) * 1.1; m.position.y = gy(m.position.x, m.position.z) + Math.abs(Math.sin(G.t * 4 + i)) * .16; }); if (Math.random() < dt * .25 && G.mode === 'jogo' && near(103, -340) < 20) { const m = pick(amigos); speak(pick(['BIP! Adubar é legal.', 'Eu era mau. Agora sou jardineiro.', 'Atchim! Opa, foi o pólen.']), () => m.position, { dy: 2, who: m }); } } });
