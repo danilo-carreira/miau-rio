@@ -15,7 +15,7 @@ import { heroPic } from './snap.js';
 import { snd, say } from './audio.js';
 import { open as folha, el, mk, ic } from './ui.js';
 
-const X = -1200, Z = 300, CH = -30, TE = -17, D = () => pl.p.z - Z, g_ = () => G.save.gruta, LUZ = { fx: [13] }, ZONA = [.2, 5.6, 5.2];
+const X = -2800, Z = 300, CH = -30, TE = -17, D = () => pl.p.z - Z, g_ = () => G.save.gruta, LUZ = { fx: [13] }, ZONA = [.2, 5.6, 5.2];
 // muros: [metro, x do furo, y do furo] · correntes: [de, até, empurrão de lado, empurrão para cima]
 const MUROS = [[20, -4.4, -27], [29, 4.6, -21.4], [38, 0, -27.4], [47, -5, -21], [56, 4.8, -26.4]], FURO = 2.3, CORRE = [[21, 28.5, 3.4, 0], [30, 37.5, 0, -2.6], [39, 46.5, -3.4, 0], [48, 55.5, 0, -3]];
 const GELA = [[24.5, 0, -24, 5.6, 0], [33.5, 1, -25, 0, 4.6], [42.5, -2, -24, 5.4, 1.4], [51.5, 0, -24, 3, 4]]; // águas-vivas: metro, x, y, vai de lado, vai para cima

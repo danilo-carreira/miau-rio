@@ -33,6 +33,9 @@ export const GAMES = [
   { k: 'jetski', h: 'guga', n: 'Jet-ski', d: 'Corra pelas argolas da baía', i: 'onda', g: ['casaco', 'neon'] },
   { k: 'frescobol', h: 'fresca', n: 'Frescobol', d: 'Vinte batidas sem cair', i: 'bola', g: ['casaco', 'praia'] },
   { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'] },
+  { k: 'lagoa', h: 'jaci', n: 'Faxina na Lagoa', d: 'Recolha o lixo montando no Jajá', i: 'onda', g: ['orelha', 'jacare'] },
+  { k: 'pipas', h: 'tico', n: 'Festival de Pipas', d: 'Junte estrelas com a rabiola', i: 'estrela', g: ['casaco', 'pipa'] },
+  { k: 'charme', h: 'zizi', n: 'Baile do Viaduto', d: 'Faça o passinho em grupo', i: 'nota', g: ['casaco', 'baile'] },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
 G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador' }[k] || k };

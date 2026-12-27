@@ -16,7 +16,7 @@ import { snd, say } from './audio.js';
 import { open as folha, el, mk, ic } from './ui.js';
 
 export const cova = { on: 0 };
-const X = -1200, Y = 2, CP = [0, 2], R = () => G.save.ronc, D = () => -pl.p.z; // D: quantos metros caverna adentro
+const X = -2800, Y = 2, CP = [0, 2], R = () => G.save.ronc, D = () => -pl.p.z; // D: quantos metros caverna adentro
 const COR = ['#ff5d9d', '#ffd447', '#49c6e5', '#7be06a'], CRI = [[-5.6, 24.6], [-2, 27.2], [2, 27.2], [5.6, 24.6]];
 // abismo: [x, metros, raio, tipo] · a: abrigo, m: anda, q: quebra, i: ilha
 const PLAT = [[0, 43, 1.9, ''], [-4.3, 48, 1.8, ''], [0, 53, 2, 'a'], [0, 59.4, 1.9, 'm'], [0, 66, 3.3, 'i'], [4.4, 71.6, 1.7, 'q'], [-.2, 76, 1.7, 'q'], [-4.4, 80.6, 1.7, 'q']];

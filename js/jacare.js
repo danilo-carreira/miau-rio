@@ -1,0 +1,58 @@
+// Jacarés-de-papo-amarelo da lagoa da Barra: tomam sol, nadam, atravessam a avenida com os filhotes. O Jajá leva a criança nas costas.
+import { clamp, damp, angDiff, rnd, pick } from './ink.js';
+import { H, CITY, LAGOA, ground } from './world.js';
+import { G, store } from './state.js';
+import { Creature, VEH, makeVeh } from './chars.js';
+import { pl, mount, dismount, setPos, setFace } from './player.js';
+import { SH, spawn, burst, pow, speak, confetti, CONF } from './fx.js';
+import { offer, PARE, vehs } from './life.js';
+import { M, part, kill, setTarget, endMission } from './play.js';
+import { addFish } from './cats.js';
+import { snd } from './audio.js';
+const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z), md = (t, a, b) => t < a ? 'ouro' : t < b ? 'prata' : 'bronze';
+
+// comprido em z, a boca abre com 'boca' (0 fechada, 1 aberta)
+export function jacareGeo(g, o = {}) {
+  const k = o.k || 1, c = o.c || '#7a9a4a', d = o.d || '#5f7d38', p = '#ffd76a', b = o.boca || 0, an = o.anda; g.at(0, o.y || 0, 0, 0, k);
+  g.sph(0, .36, 0, .46, .27, .95, c, { seg: 14 }); g.sph(0, .27, .12, .4, .2, .9, p, { seg: 12 }); g.sph(0, .4, .95, .34, .22, .42, c, { seg: 12 }); g.sph(0, .3, .98, .3, .16, .4, p, { seg: 10 });
+  g.box(0, .3 - b * .02, 1.62, .46, .13, .95, p, { rx: b * .12 }); g.sph(0, .3 - b * .07, 2.08, .23, .08, .16, p, { seg: 9 }); g.box(0, .47 + b * .3, 1.58, .48, .15, .95, c, { rx: -b * .62 }); g.sph(0, .48 + b * .58, 2.0, .25, .12, .18, c, { seg: 9 }); for (const s of [-1, 1]) { g.sph(s * .1, .58 + b * .62, 2.06, .05, .05, .05, d, { seg: 6 }); g.sph(s * .2, .64, 1.06, .14, .15, .14, c, { seg: 9 }); g.sph(s * .23, .68, 1.15, .085, .1, .06, '#fffbe0', { seg: 8 }); g.sph(s * .23, .68, 1.2, .03, .08, .03, '#17121f', { seg: 6 }); for (let i = 0; i < 4; i++) g.cone(s * .2, .4 + b * (.12 + i * .1), 1.3 + i * .2, .035, .1, '#fffdf2', { rx: Math.PI, seg: 4 }); for (const z of [.55, -.5]) { const v = [s * .4, .3, z, an ? s * (z > 0 ? 1 : -1) * .9 : 0]; g.sph(s * .5, .17, z + .05, .14, .15, .2, d, { seg: 8, piv: v }); g.sph(s * .54, .06, z + .18, .13, .06, .17, c, { seg: 7, piv: v }); } }
+  let q = [0, .34, -.8]; for (let i = 1; i < 8; i++) { const w = [0, .34 - i * .025, -.8 - i * .26]; g.bar(q, w, .3 - i * .034, i % 2 ? c : d, { seg: 9, piv: [0, .34, -.8, 10.5] }); q = w; } for (let i = 0; i < 6; i++) for (const s of [-1, 1]) g.cone(s * .13, .64 - Math.abs(i - 2) * .03, .72 - i * .3, .07, .16, d, { seg: 4 }); for (let i = 0; i < 5; i++) g.cone(0, .56 - i * .05, -1 - i * .3, .06, .2, d, { seg: 4, piv: [0, .34, -.8, 10.5] });
+  if (o.laco) { for (const s of [-1, 1]) g.sph(s * .13, .88, .96, .13, .09, .06, '#ff5d9d', { rz: s * .4, seg: 7 }); g.sph(0, .88, .98, .05, .05, .05, '#ffd447', { seg: 6 }); } if (o.oculos) for (const s of [-1, 1]) g.sph(s * .23, .7, 1.2, .13, .1, .05, '#2b2a38', { seg: 9 }); g.off();
+}
+VEH.jacare = { n: 'Jajá, o jacaré', v: 13, turn: 2.6, h: .56, pose: 'senta', big: 1, water: 1, build: g => { jacareGeo(g, { k: 1.35, y: -.34, c: '#8ab04f', d: '#6b8f3a' }); g.sph(0, .5, -.2, .42, .1, .42, '#e8433f', { seg: 10 }); } };
+
+const L = [], FALA = ['Nhac! Brincadeira.', 'Zzz... sol gostoso...', 'Sorria! Eu tenho oitenta dentes.', 'Meu papo é amarelo de tanto rir.', 'Lagoa limpa, jacaré feliz!', 'Não precisa ter medo. Só não me dê biscoito.', 'Eu bocejo para esfriar a cabeça!'], FATO = ['Olhe de longe: jacaré de verdade não é bichinho de estimação!', 'O jacaré-de-papo-amarelo mora mesmo nas lagoas da Barra.', 'O jacaré abre a boca para não esquentar demais no sol.'];
+let familia, atrT = 26, falaT = 5;
+export function buildJacare() {
+  const { x, z, rx, rz } = LAGOA; [[.35, 1], [1.05, 1.2], [1.9, .9], [2.5, 1.15], [3.4, 1], [3.95, 1.3], [4.6, .95], [5.2, 1.1], [5.9, 1]].forEach(([a, k], i) => { // cada um tem a sua beirinha, de frente para a água
+    const c = Math.sin(a), s = Math.cos(a); let r = .9; while (r < 1.3 && H(x + c * rx * r, z + s * rz * r) < .28) r += .01; const X = x + c * rx * (r + .01), Z = z + s * rz * (r + .02), m = new Creature(g => jacareGeo(g, { k: 1.05 * k, boca: i % 3 === 0 ? 1 : 0, anda: 1, oculos: i === 4, laco: i === 7 })); m.position.set(X, H(X, Z), Z); m.rotation.order = 'YXZ'; const y = Math.atan2(x - X, z - Z) + rnd(-.5, .5); G.world.add(m); L.push({ m, X, Z, x: X, z: Z, y: H(X, Z), Y: y, yaw: y, st: 'sol', t: 0, ph: rnd(9), k }); });
+  familia = [0, 1, 2, 3, 4].map(i => { const m = new Creature(g => jacareGeo(g, i ? { k: .42, anda: 1, c: '#9ec45e', d: '#7a9a4a' } : { k: 1.3, anda: 1, laco: 1 })); m.visible = false; G.world.add(m); return m; });
+  const v = { k: 'jacare', m: makeVeh('jacare'), x: -711.4, y: -.1, z: 27, yaw: 0 }; Object.assign(v, { mesh: v.m, hx: v.x, hz: v.z, hy: 0 }); v.m.position.set(v.x, v.y, v.z); G.world.add(v.m); vehs.push(v); G.jaja = v;
+}
+export function updateJacare(dt) {
+  if (!L.length || pl.p.x > -520 || pl.p.z < -140) return; falaT -= dt; const p = pl.p;
+  for (const j of L) {
+    const d = near(j.x, j.z), m = j.m; m.visible = d < 95; if (!m.visible) continue; j.ph += dt; j.t -= dt; let nada = 0;
+    if (j.st === 'sol') { m.tail.value = Math.sin(j.ph * .8) * .25; m.swing.value = 0; if (d < 3.4 && (pl.speed > 4.2 || pl.veh && !VEH[pl.veh.k].water)) { j.st = 'foge'; j.t = rnd(12, 18); G.sfx.splash(); pow('TCHIBUM!', m.position, { dy: 1, s: 36, c: '#8fe0ff' }); } else if (d < 3.6 && G.mode === 'jogo' && pl.st === 'livre' && !G.mission) offer('Dar oi ao jacaré', 'coracao', 2.2, () => oi(j)); if (falaT < 0 && d < 10 && G.mode === 'jogo') { falaT = rnd(8, 14); speak(pick(FALA), () => m.position, { dy: 1.5, who: j }); } }
+    else { const volta = j.st === 'volta', ax = volta ? j.X : LAGOA.x + (j.X - LAGOA.x) * .72 + Math.sin(j.ph * .3) * 9, az = volta ? j.Z : LAGOA.z + (j.Z - LAGOA.z) * .35 + Math.cos(j.ph * .4) * 3, a = Math.atan2(ax - j.x, az - j.z), l = Math.hypot(ax - j.x, az - j.z), v = j.st === 'foge' && j.t > 9 ? 4.4 : 1.9; j.yaw += angDiff(j.yaw, a) * Math.min(1, dt * 2.4); if (l > .4) { j.x += Math.sin(j.yaw) * v * dt; j.z += Math.cos(j.yaw) * v * dt; } nada = H(j.x, j.z) < -.3; m.tail.value = Math.sin(j.ph * 7) * .9; m.swing.value = Math.sin(j.ph * 8) * .6; if (j.t < 0 && !volta && d > 5) j.st = 'volta'; if (volta && l < .6) { j.st = 'sol'; } if (volta && j.st === 'sol') { j.x = j.X; j.z = j.Z; } if (nada && Math.random() < dt * 5) spawn(SH.gota, j.x, .1, j.z, { vx: rnd(-1, 1), vz: rnd(-1, 1), vy: rnd(1, 2.4), g: 9, s: .14, l: .5, c: '#d9f6ff' }); }
+    if (j.st === 'sol') j.yaw += angDiff(j.yaw, j.Y) * Math.min(1, dt * 1.5); const alvo = nada ? -.42 * j.k : H(j.x, j.z); j.y = damp(j.y, alvo, 6, dt); m.position.set(j.x, j.y + (nada ? Math.sin(j.ph * 2) * .04 : 0), j.z); m.rotation.y = j.yaw;
+  }
+  travessia(dt); if (pl.veh && pl.veh.k === 'jacare') { const s = pl.veh.mesh; s.rotation.y = Math.sin(G.t * 6) * .05 * Math.min(1, pl.speed / 5); if (pl.speed > 5 && Math.random() < dt * 12) spawn(SH.gota, p.x - Math.sin(pl.yaw) * 1.8, .1, p.z - Math.cos(pl.yaw) * 1.8, { vx: rnd(-1.6, 1.6), vz: rnd(-1.6, 1.6), vy: rnd(2, 4), g: 11, s: .2, l: .6, c: '#d9f6ff' }); }
+}
+function oi(j) { setFace('feliz', 1.6); G.sfx.miau(1.2, .2); j.m.tail.value = 1; pow(pick(['NHAC!', 'OI!', 'AAARF!']), j.m.position, { dy: 1.6, s: 40, c: '#b7e06a' }); burst(SH.coracao, j.m.position, 8, { c: '#ff7bb0', y: .8 }); const n = L.indexOf(j); if (G.marca('jacare', n)) { addFish(4); store(); const q = (G.save.marcas.jacare || []).length; G.ui.toast(q >= L.length ? `Você conhece os ${L.length} jacarés da lagoa!` : `Jacaré ${q} de ${L.length}. +4`, 'pata'); if (q >= L.length) { confetti(pl.p, 60); G.sfx.vence(); addFish(20); } } G.ui.caption(pick(FATO)); }
+// a mamãe leva os filhotes para o outro lado da avenida e o trânsito espera
+let A = null; function travessia(dt) {
+  const X = -737; if (!A) { atrT -= dt; if (atrT < 0 && G.mode === 'jogo' && !G.mission && near(X, -28) < 62 && near(X, -28) > 9) { A = { u: 0 }; atrT = rnd(70, 120); G.ui.caption('Olha! A mamãe jacaré vai atravessar com os filhotes.'); G.sfx.bibi(); familia.forEach(m => { m.visible = true; }); } return; }
+  A.u += dt * 1.9; const n = 33; for (const s of [-11, -8, -5.6, 5.6, 8, 11]) PARE.push([X - 6, -28 + s], [X + 6, -28 + s], [X, -28 + s]); for (const s of [-1.8, 1.8]) PARE.push([X - 6, -28 + s], [X + 6, -28 + s]);
+  familia.forEach((m, i) => { const u = clamp(A.u - i * (i ? 1.05 : 0) - (i ? 2 : 0), 0, n), z = -11.5 - u; m.position.set(X + Math.sin(u * .4 + i) * .3, ground(X, z, 2.2).y, z); m.rotation.y = Math.PI + Math.cos(u * .4 + i) * .12; const v = u > 0 && u < n; m.swing.value = v ? Math.sin(G.t * (i ? 15 : 8) + i) * .7 : 0; m.tail.value = Math.sin(G.t * 5 + i) * .5; });
+  if (near(X, familia[0].position.z) < 7 && !A.oi && G.mode === 'jogo') { A.oi = 1; speak('Obrigada por esperar, querida cidade!', () => familia[0].position, { dy: 2 }); addFish(5); if (G.marca('dif', 'travessia')) store(); } if (A.u > n + 7) { familia.forEach(m => { m.visible = false; }); A = null; }
+}
+// ---------- faxina na lagoa ----------
+const LIXO = [[-700, 40], [-722, 52], [-744, 38], [-772, 50], [-796, 36], [-824, 48], [-852, 42], [-818, 34], [-784, 56], [-734, 30], [-690, 50], [-668, 44]], COR = ['#5aa9ee', '#ff7a5c', '#ffd447', '#fff6e2', '#ff9cc4', '#7bcf6a'];
+M.lagoa = n => {
+  let t = 0, got = 0; const T_ = []; const faz = i => part(g => { const c = COR[i % 6]; if (i % 4 === 0) { g.cyl(0, .16, 0, .2, .8, c, { rz: 1.2, seg: 10 }); g.cyl(.45, .36, 0, .09, .22, '#fffaf0', { rz: 1.2, seg: 8 }); } else if (i % 4 === 1) g.tor(0, .12, 0, .55, .22, '#2b2a38', { rx: 1.57, seg: 16 }); else if (i % 4 === 2) { g.cyl(0, .14, 0, .26, .6, c, { rz: 1.4, seg: 12 }); g.cyl(.3, .17, 0, .24, .04, '#d9dee8', { rz: 1.4, seg: 12 }); } else { g.sph(0, .2, 0, .5, .34, .42, '#fffaf0', { seg: 9 }); for (const s of [-1, 1]) g.tor(s * .2, .52, 0, .13, .035, '#fffaf0', { seg: 9 }); } });
+  return { t: 'Faxina na lagoa', area: [LAGOA.x, LAGOA.z, 168], say: 'Jogaram lixo na lagoa dos jacarés! Suba no Jajá e recolha as doze coisas que estão boiando. Ouro é até 45 segundos!', clock: 1, get left() { return t; }, max: LIXO.length, get n() { return got; }, text: 'Recolha o lixo com o Jajá', start() {
+    if (pl.veh) dismount(0); LIXO.forEach(([x, z], i) => { const m = faz(i); m.position.set(x, .02, z); m.rotation.y = rnd(6); G.world.add(m); T_.push(m); }); const v = G.jaja; Object.assign(v, { x: -706, z: 32, yaw: 0 }); mount(v); G.cam.yaw = pl.yaw + Math.PI; snd.mood = 'acao'; G.ui.count(); G.freeze = 2.4; }, upd(dt) {
+    if (G.freeze > 0) return; t += dt; let b = null, bd = 1e9; for (let i = T_.length - 1; i >= 0; i--) { const m = T_[i], d = near(m.position.x, m.position.z); m.position.y = .02 + Math.sin(G.t * 2 + m.position.x) * .06; m.rotation.y += dt * .4; if (d < 2.7 && pl.p.y < 1.2) { got++; G.sfx.pega(); addFish(1); pow(pick(['LIMPO!', 'NHAC!', 'PEGUEI!']), m.position, { dy: 1.2, s: 38 }); burst(SH.gota, m.position, 10, { c: '#d9f6ff', up: 5 }); kill(m); T_.splice(i, 1); } else if (d < bd) { bd = d; b = m; } } if (b) setTarget(b.position.x, 0, b.position.z);
+    if (got >= LIXO.length) { for (let i = 0; i < 26; i++) setTimeout(() => spawn(SH.estrela, LAGOA.x + rnd(-60, 60), .4, LAGOA.z + rnd(-18, 18), { c: pick(CONF), s: .6, g: 1, vy: 4, l: 1.6 }), i * 50); endMission(`Lagoa brilhando em ${Math.round(t)} segundos! Os jacarés bateram palmas com o rabo.`, 45, md(t, 45, 80)); } }, clean() { T_.forEach(kill); if (pl.veh && pl.veh.k === 'jacare') dismount(0); const v = G.jaja; Object.assign(v, { x: v.hx, z: v.hz, yaw: v.hy, y: -.1 }); v.m.position.set(v.x, v.y, v.z); v.m.rotation.set(0, 0, 0); setPos(-706, CITY + .3, 6, Math.PI); } };
+};

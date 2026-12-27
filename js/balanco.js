@@ -1,6 +1,6 @@
 // Balanços de verdade: sente, pegue embalo na hora certa e, se quiser, pule lá do alto.
 import { T, Geo, WORLD, THIN, clamp, damp, rnd, pick, seeded } from './ink.js';
-import { chunk, cylS, caixaS, root } from './world.js';
+import { chunk, caixaS, root } from './world.js';
 import { G, store } from './state.js';
 import { SH, spawn, burst, pow, speak, confetti } from './fx.js';
 import { pl, setPos, setFace, dismount } from './player.js';
@@ -10,7 +10,7 @@ import { conduz, stopDrive } from './games.js';
 import { addFish } from './cats.js';
 
 // B: um conjunto { x, y, z, ry, h: altura do travessão, L: corda, A: assentos { s: lado, a: ângulo, w: velocidade, quem } }
-export const B = []; const LS = .8, TETO = 1.42, MM = new T.Matrix4(), QQ = new T.Quaternion(), EU = new T.Euler(), VV = new T.Vector3(), UM = new T.Vector3(1, 1, 1);
+export const B = []; const TETO = 1.42, MM = new T.Matrix4(), QQ = new T.Quaternion(), EU = new T.Euler(), VV = new T.Vector3(), UM = new T.Vector3(1, 1, 1);
 export function balanco(x, z, y, ry = 0, o = {}) {
   const h = o.h || 3.5, n = o.n || 2, c = o.c || '#e8433f', w = n * 1.1 + .2, g = chunk(x, z), k = h / 3.4, r = .1 * k; g.at(x, y, z, ry);
   for (const s of [-1, 1]) { for (const q of [-1, 1]) { g.bar([s * w, 0, q * 1.2 * k], [s * w, h, 0], r, c, { seg: 7 }); caixaS(x, z, ry, s * w, q * 1.05 * k, .28, .34, y - 1, y + 1.5, { vaza: 1 }); } g.bar([s * w, h * .34, -.8 * k], [s * w, h * .34, .8 * k], r * .7, c, { seg: 5 }); g.sph(s * w, h + .1, 0, r * 1.9, r * 1.9, r * 1.9, '#ffd447', { seg: 8 }); }
@@ -61,7 +61,7 @@ export function updateBalancos(dt) {
     if (b.kid && !b.cri && d < 80) { const m = makePerson({ ...randomLook(), senta: 1, short: true, belly: false, bigode: false, bolsa: false, x: 0, hs: pick(['curto', 'rabo', 'tranca', 'black']) }, .72); root.add(m); b.cri = { m, a: b.A[0], f: rnd(.55, .95) }; b.A[0].quem = b.cri; b.A[0].a = .6; m.rotation.order = 'YXZ'; }
     b.A.forEach(a => {
       if (a.quem !== 'eu') { const gg = 13 / b.L, V = a.quem; if (V) { const alvo = V.f; a.w += (-gg * Math.sin(a.a) + (Math.abs(a.a) < alvo ? Math.sign(a.w || 1) * .5 : 0)) * dt; a.w *= Math.exp(-.12 * dt); } else { a.w += (-gg * Math.sin(a.a) + Math.sin(G.t * .7 + a.v) * .05) * dt; a.w *= Math.exp(-.5 * dt); // vazio: balança com o vento e com quem encosta
-          const [x, y, z] = lugar(b, a), dx = pl.p.x - x, dz = pl.p.z - z; if (dx * dx + dz * dz < .75 && Math.abs(pl.p.y - b.y) < 1.4 && pl.speed > .8 && G.mode === 'jogo') { const s = Math.sin(b.ry), c = Math.cos(b.ry), fr = Math.sin(pl.yaw) * s + Math.cos(pl.yaw) * c; a.w += (Math.sign(fr || 1) * Math.min(3, pl.speed * .5) - a.w) * Math.min(1, dt * 9); } } a.a = clamp(a.a + a.w * dt, -1.3, 1.3); }
+          const [x, , z] = lugar(b, a), dx = pl.p.x - x, dz = pl.p.z - z; if (dx * dx + dz * dz < .75 && Math.abs(pl.p.y - b.y) < 1.4 && pl.speed > .8 && G.mode === 'jogo') { const s = Math.sin(b.ry), c = Math.cos(b.ry), fr = Math.sin(pl.yaw) * s + Math.cos(pl.yaw) * c; a.w += (Math.sign(fr || 1) * Math.min(3, pl.speed * .5) - a.w) * Math.min(1, dt * 9); } } a.a = clamp(a.a + a.w * dt, -1.3, 1.3); }
       const [x, , z] = lugar(b, a, 0); EU.set(-a.a, b.ry, 0, 'YXZ'); QQ.setFromEuler(EU); VV.set(x, b.y + b.h, z); UM.set(1, b.L, 1); MM.compose(VV, QQ, UM); inst.setMatrixAt(n++, MM);
       if (a.quem && a.quem !== 'eu') { const m = a.quem.m, q = lugar(b, a); m.visible = true; m.position.set(q[0], q[1] - .42, q[2]); m.rotation.set(-a.a * .9, b.ry, 0, 'YXZ'); m.swing.value = 0; if (falaT < 0 && d < 9 && G.mode === 'jogo') { falaT = rnd(9, 15); speak(pick(FALA), () => m.position, { dy: 1.8, who: { m } }); } }
     });

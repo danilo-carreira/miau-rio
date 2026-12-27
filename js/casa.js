@@ -1,6 +1,6 @@
 // A casa por dentro: gatinhos para cuidar, móveis e brinquedos comprados com peixinhos.
 import { T, Geo, clamp, angDiff, rnd, pick } from './ink.js';
-import { CASA, CITY, SPOT, PAV, boxS, cylS, push, root, nomeCasa, parede, salinha, tapete, mistura, ESPECIAIS } from './world.js';
+import { DENTRO, CASA, CITY, SPOT, PAV, boxS, cylS, push, root, nomeCasa, parede, salinha, tapete, mistura, ESPECIAIS } from './world.js';
 import { portas, passa, naRua } from './portas.js';
 import { makeCat, heroi } from './chars.js';
 import { G, store } from './state.js';
@@ -143,7 +143,7 @@ G.ui.decorar = () => { const w = el('div', 'loja'); const pinta = () => { w.inne
 // ---------- entrar, sair e viver lá dentro ----------
 // porta: quando entra andando; sem porta é o atalho do botão, que depois devolve ao lugar de antes
 export function entraCasa(porta) {
-  if (casa.on || G.passando) return; if (G.mission) { G.ui.toast('Termine a aventura antes de ir para casa!', 'balao'); return; } const p = pl.p, V_ = pl.st === 'livre' && !pl.veh && p.x > -400 ? [p.x, p.y + .2, p.z, pl.yaw] : null;
+  if (casa.on || G.passando) return; if (G.mission) { G.ui.toast('Termine a aventura antes de ir para casa!', 'balao'); return; } const p = pl.p, V_ = pl.st === 'livre' && !pl.veh && p.x > DENTRO ? [p.x, p.y + .2, p.z, pl.yaw] : null;
   const abre = () => { evStop(); G.hint = null; G.home(); volta = porta ? null : V_; if (G.follow.length) dropHome(); G.home(); casa.on = 1; sky.casa = 1; document.body.classList.add('emcasa'); montaSala(); poeMoveis(); setPos(X, Y + .05, Z + 7.3, Math.PI); pl.on = true; G.cam.over = (dt, c) => camera(dt, c); camT = 0; if (porta) { camT = 1; G.camera.position.set(X, Y + 2.4, Z + 10.6); } povoa(); snd.mood = 'casa'; G.marca('dif', 'casa'); if (!G.save.marcas.dica2) { G.marca('dica2', 1); setTimeout(() => G.ui.caption(G.save.cats.length ? 'Lar, doce miau! Chegue perto de um gatinho para cuidar dele.' : 'Lar, doce miau! Os gatinhos que você achar vêm morar aqui.'), 900); } return [0, -1]; };
   porta ? passa([-Math.sin(porta.ry), -Math.cos(porta.ry)], abre, porta) : G.ui.pageTurn(abre);
 }
