@@ -38,6 +38,7 @@ export const GAMES = [
   { k: 'pipas', h: 'tico', n: 'Festival de Pipas', d: 'Junte estrelas com a rabiola', i: 'estrela', g: ['casaco', 'pipa'] },
   { k: 'charme', h: 'zizi', n: 'Baile do Viaduto', d: 'Faça o passinho em grupo', i: 'nota', g: ['casaco', 'baile'] },
   { k: 'kart', h: 'zuca', n: 'Corrida de Kart', d: 'Escolha um kart com poder e corra', i: 'roda', g: ['casaco', 'piloto'] },
+  { k: 'rolima', h: 'bia', n: 'Corrida de Rolimã', d: 'Desça a Avenida Niemiau no carrinho', i: 'roda', g: ['casaco', 'rolima'] },
   { k: 'canhao', h: 'soneca', n: 'Canhão do Circo', d: 'Voe do canhão até o alvo', i: 'estrela', g: ['orelha', 'circo'] },
   { k: 'doces', h: 'confeito', n: 'Chuva de Doces', d: 'Pegue os doces que caem do céu', i: 'doce', g: ['orelha', 'cupcake'], rn: 1 },
   { k: 'dragao', h: 'brasa', n: 'Voo do Dragão', d: 'Voe na Faísca pelas argolas', i: 'dragao', g: ['casaco', 'escama'], rn: 1 },
@@ -45,7 +46,7 @@ export const GAMES = [
   { k: 'nenufar', h: 'coaxo', n: 'Lago Cantor', d: 'Repita a música das flores', i: 'nota', g: ['casaco', 'magia'], rn: 1 },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
-G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa' }[k] || k };
+G.jogo = k => GAMES.find(j => j.k === k) || { n: { murais: 'ache os 5 murais da Rocinha', baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa' }[k] || k };
 
 // ---------- recompensa em tudo ----------
 export function nivel(xp) { let n = 1, c = 60; while (xp >= c) { xp -= c; n++; c += 40; } return { n, p: xp / c }; }
@@ -177,7 +178,7 @@ M.presentes = n => {
 // ---------- trilha e asa-delta ----------
 const CARIMBO = ['Carimbo do lagarto!', 'Carimbo da borboleta!', 'Carimbo do mico!', 'Carimbo do tucano!', 'Carimbo da orquídea!', 'Carimbo do gavião!', 'Carimbo do topo!'], POUSO = [18, 120];
 M.trilha = n => {
-  let i = 0, st = 0, ok = 0, pt, a, alvo, r = 0, coco = [], ct = 3; const N = 7, anel = k => [-166 + k * 24, 38 - k * 3.6, 76 + k * 5 + Math.sin(k * 1.5) * 7];
+  let i = 0, st = 0, ok = 0, pt, a, alvo, r = 0, coco = [], ct = 3; const N = 7, anel = k => [-166 + k * 24, 43.5 - k * 4.3, 76 + k * 5 + Math.sin(k * 1.5) * 7];
   const poe = () => { const q = TRILHA[i], y = gy(q[0], q[1]); pt.position.set(q[0], y, q[1]); setTarget(q[0], y, q[1]); };
   return { t: 'Trilha da Pedra', busy: 1, say: 'Vamos subir a Pedra da Asa? Pegue sete carimbos na trilha, cuidado com os cocos rolando, e depois voe até o alvo na praia!', get max() { return st < 2 ? TRILHA.length : N; }, get n() { return st < 2 ? i : ok; }, get text() { return st === 0 ? 'Suba e pegue os carimbos' : st === 1 ? 'Corra até a rampa e voe de asa-delta!' : r < N ? 'Passe pelas argolas' : 'Pouse no alvo da praia!'; }, start() {
     if (pl.veh) dismount(0); pt = part(g => { g.cyl(0, 1.4, 0, .1, 2.8, '#fff', { seg: 6 }); g.box(.6, 2.3, 0, 1.2, .8, .06, '#ff5d9d'); g.cyl(0, .15, 0, .5, .3, '#ffd447', { seg: 12 }); }); G.world.add(pt); poe(); }, upd(dt) {

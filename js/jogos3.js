@@ -29,7 +29,7 @@ function asa(dt) {
   if (G.mode === 'jogo' && pl.st === 'livre' && !G.mission && near(RAMPA.x, RAMPA.z) < 2.6 && p.y > 10) offer('Voar de asa-delta', 'asa', .8, () => { pl.yaw = 1.85; G.cam.yaw = 1.85 + Math.PI; startGlider(); });
 }
 export function buildPipas() { // depois do mundo pronto
-  for (const [a, b, h] of [[-420, -540, 26], [-470, -560, 32], [-500, -430, 28], [-592, -430, 30], [-640, -560, 27], [-634, -612, 34], [-592, -606, 25], [-800, -590, 30], [-730, -470, 33], [-860, -540, 28], [-240, -450, 30], [-160, -600, 27], [150, -205, 44], [170, -188, 40]]) CEU.push({ x: a, z: b, y: h, f: rnd(6) });
+  for (const [a, b, h] of [[-268, 58, 40], [-284, 30, 46], [-248, 98, 44], [-276, 118, 38], [-236, 24, 36], [-420, -540, 26], [-470, -560, 32], [-500, -430, 28], [-592, -430, 30], [-640, -560, 27], [-634, -612, 34], [-592, -606, 25], [-800, -590, 30], [-730, -470, 33], [-860, -540, 28], [-240, -450, 30], [-160, -600, 27], [150, -205, 44], [170, -188, 40]]) CEU.push({ x: a, z: b, y: h, f: rnd(6) });
   const g = new Geo(); pipaGeo(g, '#ffffff', '#ffe27a'); const q = g.build(); im = new T.InstancedMesh(q, WORLD.main, CEU.length); il = new T.InstancedMesh(q, THIN.line, CEU.length); il.instanceMatrix = im.instanceMatrix; im.frustumCulled = il.frustumCulled = false; CEU.forEach((c, i) => im.setColorAt(i, CC.set(CONF[i % 6]))); root.add(im, il);
 }
 M.pipas = n => {
@@ -58,6 +58,6 @@ function volta(dt) {
 }
 export function updateJogos3(dt) {
   asa(dt);
-  if (im) { const p = pl.p; im.visible = il.visible = p.x < 60 && p.z < -100; if (im.visible) { CEU.forEach((c, i) => { const a = G.t * .5 + c.f; VV.set(c.x + Math.sin(a) * 5, c.y + Math.sin(a * 1.7) * 2.4, c.z + Math.cos(a * .8) * 4); EE.set(-.2, Math.atan2(p.x - VV.x, p.z - VV.z), Math.cos(a) * .4); SS1.setScalar(2); im.setMatrixAt(i, MM.compose(VV, QQ.setFromEuler(EE), SS1)); }); im.instanceMatrix.needsUpdate = true; } }
+  if (im) { const p = pl.p; im.visible = il.visible = p.x < 60 && p.z < -100 || p.x < -130 && p.x > -420 && p.z < 260; if (im.visible) { CEU.forEach((c, i) => { const a = G.t * .5 + c.f; VV.set(c.x + Math.sin(a) * 5, c.y + Math.sin(a * 1.7) * 2.4, c.z + Math.cos(a * .8) * 4); EE.set(-.2, Math.atan2(p.x - VV.x, p.z - VV.z), Math.cos(a) * .4); SS1.setScalar(2); im.setMatrixAt(i, MM.compose(VV, QQ.setFromEuler(EE), SS1)); }); im.instanceMatrix.needsUpdate = true; } }
   if (G.mode === 'jogo' && !G.mission) volta(dt); else if (V) { V = null; G.voltaTxt = null; }
 }

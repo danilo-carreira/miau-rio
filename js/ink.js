@@ -389,7 +389,7 @@ export class Geo {
   }
   quad(x, y, z, w, d, c, o) { // retângulo no chão
     const v = this.P.length / 3, k = rgb(c), f = (o && o.fx) || [0, 0, 0, 0];
-    [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].forEach(([a, b]) => { this.P.push(x + a, y, z + b); this.N.push(0, 1, 0); this.S.push(0, 1, 0); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); });
+    [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].forEach(([a, b]) => { const X = x + a, Z = z + b, e = this.base; if (e) this.P.push(e.x + (X * e.c + Z * e.s) * e.k, e.y + y * e.k, e.z + (-X * e.s + Z * e.c) * e.k); else this.P.push(X, y, Z); this.N.push(0, 1, 0); this.S.push(0, 1, 0); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); });
     this.I.push(v, v + 2, v + 1, v, v + 3, v + 2); return this;
   }
   // laje: quatro cantos quaisquer, virada para cima

@@ -9,7 +9,7 @@ import { part, kill, near } from './play.js';
 import { conduz, stopDrive } from './games.js';
 import { addFish } from './cats.js';
 import { varaGeo } from './bruxa.js';
-const LUZ = { fx: [13] }, TETO = 96, COR = ['#ffe14a', '#ff8fd0', '#8fe3ff', '#c58bff']; let vara = null, bt = null, aneis = null, fora = 0;
+const LUZ = { fx: [13] }, TETO = 132, COR = ['#ffe14a', '#ff8fd0', '#8fe3ff', '#c58bff']; let vara = null, bt = null, aneis = null, fora = 0;
 export const temVara = () => !!(G.save.bruxa && G.save.bruxa.ok);
 const chaoAqui = p => { const g = ground(p.x, p.z, p.y).y, w = waterAt(p.x, p.z); return g < w ? { y: w, agua: 1 } : { y: g, agua: 0 }; };
 const naToca = () => pl.p.y < 11 && /^(Túnel|Salão dos Vaga)/.test(regionAt(pl.p.x, pl.p.z));
@@ -40,7 +40,7 @@ function soltaAneis() { limpaAneis(); const L = []; let x = CLAREIRA.x, z = CLAR
 function limpaAneis() { if (aneis) aneis.L.forEach(kill); aneis = null; }
 
 // ---------- estrelas do céu: ficam no alto dos lugares famosos e só aparecem para quem voa de varinha ----------
-const CEU = [[15, 34, -1], [-142, 30, -8], [20, 42, -110], [-10, 74, -230], [186, 66, 92], [-188, 62, 40], [268, 40, -262], [-58, 44, -446], [160, 40, -470], [-150, 40, -577], [-430, 46, -586], [-775, 40, -593], [-412, 90, 60], [-770, 34, 44], [-712, 40, -52], [-1196, 44, -388], [-1500, 46, 224], [-1190, 32, 50], [500, 52, -45], [892, 36, -30], [940, 62, -98], [-300, 60, -806], [-700, 38, -758], [-330, 88, -160]], est = [];
+const CEU = [[15, 34, -1], [-142, 30, -8], [20, 42, -110], [-10, 74, -230], [186, 66, 92], [-188, 62, 40], [268, 40, -262], [-58, 44, -446], [160, 40, -470], [-150, 40, -577], [-430, 46, -586], [-775, 40, -593], [-412, 90, 60], [-770, 34, 44], [-712, 40, -52], [-1196, 44, -388], [-1500, 46, 224], [-1190, 32, 50], [500, 52, -45], [892, 36, -30], [940, 62, -98], [-300, 60, -806], [-700, 38, -758], [-330, 88, -160]], est = []; for (const c of CEU) c[1] = Math.max(c[1], H(c[0], c[2]) + 13); /* nunca dentro da montanha */
 export const NCEU = CEU.length;
 export function updateVarinha(dt) {
   if (!bt) { bt = document.querySelector('#bVara'); bt.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (G.mode !== 'jogo') return; pl.st === 'varinha' ? pousa(pl.p.y - chaoAqui(pl.p).y < 5 ? 1 : 0) : voaVara(); }); } const M = G.mode === 'jogo', on = M && temVara() && !G.emCasa() && !pl.fundo && !(G.drive && pl.st !== 'varinha'); if (bt.classList.contains('on') !== on) bt.classList.toggle('on', on); bt.classList.toggle('voa', pl.st === 'varinha');

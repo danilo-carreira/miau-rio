@@ -144,7 +144,7 @@ export function updateSky(dt, pl, cam) {
   const n = clamp(sky.night, 0, 1), g = tA.copy(gr).lerp(gd, n);
   U.uLit.value.copy(a[1]).lerp(b[1], t).lerp(g, q.dk * .55); U.uShade.value.copy(a[2]).lerp(b[2], t).lerp(g, q.dk * .3);
   const u = dome.material.uniforms; u.uTop.value.copy(a[3]).lerp(b[3], t).lerp(tB.copy(g).multiplyScalar(.8), Math.min(1, q.dk * 1.3)); u.uMid.value.copy(a[4]).lerp(b[4], t).lerp(tB.copy(g).multiplyScalar(.95), Math.min(1, q.dk * 1.25)); u.uHor.value.copy(a[5]).lerp(b[5], t).lerp(tB.copy(g).multiplyScalar(1.12), q.dk * .85 + q.fog * .25);
-  U.uFog.value.copy(u.uHor.value); U.uFogR.value.set(lerp(85, 14, q.fog * .8), lerp(250, 78, q.fog * .8)); u.uRidge.value.copy(u.uHor.value).lerp(tB.set(n > .5 ? '#20285e' : '#5b9aa0'), .5);
+  U.uFog.value.copy(u.uHor.value); { const la_ = cam && cam.position ? SS(26, 92, cam.position.y) * (1 - q.fog) : 0; U.uFogR.value.set(lerp(85, 14, q.fog * .8) + la_ * 70, lerp(250, 78, q.fog * .8) + la_ * 95); } /* do alto da montanha a vista vai mais longe */ u.uRidge.value.copy(u.uHor.value).lerp(tB.set(n > .5 ? '#20285e' : '#5b9aa0'), .5);
   const sa = (h - 6) / 12 * Math.PI, el = Math.sin(sa); u.uSunP.value.set(-Math.cos(sa) * -.75, el * .8, .55).normalize(); const ma = ((h + 6) % 24) / 12 * Math.PI - .0; u.uMoonP.value.set(Math.cos(ma) * -.6, Math.max(.25, Math.sin(ma) * .7), -.75).normalize();
   sky.lua = u.uMoonP.value; const src = h > 5.6 && h < 18.8 ? u.uSunP.value : u.uMoonP.value; U.uSun.value.set(src.x, Math.max(src.y, .38), src.z).normalize();
   u.uBow.value = lerp(u.uBow.value, sky.wx === 'arco' && n < .3 ? 1 : 0, 1 - Math.exp(-dt)); u.uCl.value = q.cl; U.uWind.value = q.wind; U.uWet.value = clamp(U.uWet.value + (q.rain > .2 ? dt * .12 : -dt * .04), 0, 1);

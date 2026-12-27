@@ -1,6 +1,6 @@
 // Ruas com acabamento: asfalto que emenda redondo de uma rua na outra, meio-fio, linhas que acompanham a curva. E o tipo de chão embaixo de quem dirige.
 import { clamp } from './ink.js';
-import { H, CITY, PAV, PONTE, ASFALTO, RETOS, FUNIS, chunk, ground, push, areia, ladeira } from './world.js';
+import { alta, H, CITY, PAV, PONTE, ASFALTO, RETOS, FUNIS, chunk, ground, push, areia, ladeira } from './world.js';
 import { pintado, alturaPintada } from './solo.js';
 import { RUAS } from './cidade.js';
 import { G } from './state.js';
@@ -66,7 +66,7 @@ export function buildRuas() {
 }
 // ---------- em que chão estamos? 'asfalto', 'piso', 'terra', 'grama', 'areia' ou 'pedra'. s: em cima de quê (rampa, ponte, deque) ----------
 export function chaoDe(x, z, s, y = 0) {
-  if (x < -1700) return 'piso'; if (s && (s.casca || s.mato)) return 'grama'; /* morro por cima do túnel */ const h = H(x, z), a = alturaPintada(x, z), k = a > h - .07 ? pintado(x, z) : ''; /* tinta que ficou embaixo do barranco não conta */
+  if (x < -1700) return 'piso'; if (s && (s.casca || s.mato)) return 'grama'; /* morro por cima do túnel */ const h = H(x, z), a = alturaPintada(x, z), k = a > h - (x > -330 && x < -140 && z > -20 && z < 216 && alta(x, z)[0] > .5 ? .35 : .07) ? pintado(x, z) : ''; /* tinta que ficou embaixo do barranco não conta */
   if (s && !(k && Math.abs(a - y) < .5)) return s.f ? 'asfalto' : 'piso'; if (k) return k; if (a < -90 && (rua_(x, z, 0, .4) || gota(x, z))) return 'asfalto'; if (areia(x, z)) return 'areia'; return ladeira(x, z)[2] > 1.25 ? 'pedra' : 'grama';
 }
 G.chaoDe = chaoDe;
