@@ -1,6 +1,7 @@
 // Ruas com acabamento: asfalto que emenda redondo de uma rua na outra, meio-fio, linhas que acompanham a curva. E o tipo de chão embaixo de quem dirige.
 import { clamp } from './ink.js';
-import { H, CITY, PAV, PONTE, ASFALTO, RETOS, FUNIS, chunk, ground, push, areia } from './world.js';
+import { H, CITY, PAV, PONTE, ASFALTO, RETOS, FUNIS, chunk, ground, push, areia, ladeira } from './world.js';
+import { pintado, alturaPintada } from './solo.js';
 import { RUAS } from './cidade.js';
 import { G } from './state.js';
 const CEL = 16, ASF = '#6b6e80', FIO = '#e4ded4', FIO2 = '#c2bcb3', LINHA = '#f7f4ea', E = [], gE = new Map(), gF = new Map(), CALC = [[-19, 88, 258, 13], [761, 50, 12, 156]];
@@ -63,7 +64,7 @@ export function buildRuas() {
   E.forEach((e, i) => { if (e.mudo || !e.ret && !(e.r && e.r.borda)) return; const Q = []; for (const s of L[i]) trechos(s, (a, b, p, q) => { if (e.r && typeof e.r.borda === 'function' && !e.r.borda((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) return; fio(a, b, s.n, p, q); if (e.r && e.r.faixa) Q.push([a, b, p, q]); }); /* a linha branca só aparece em trechos compridos: pedacinho solto na esquina parece defeito */ for (let k = 0; k < Q.length;) { let f = k + 1, c = Math.hypot(Q[k][1][0] - Q[k][0][0], Q[k][1][1] - Q[k][0][1]); while (f < Q.length && Math.hypot(Q[f][0][0] - Q[f - 1][1][0], Q[f][0][1] - Q[f - 1][1][1]) < .4) { c += Math.hypot(Q[f][1][0] - Q[f][0][0], Q[f][1][1] - Q[f][0][1]); f++; } if (c > 9) for (; k < f; k++) { const [a, b, p, q] = Q[k]; risca(a, b, [-p[0], -p[1]], .42, .14, LINHA, [-q[0], -q[1]]); } k = f; } });
   for (const r of RUAS) if (r.faixa) { const e = E.find(q => q.P === r.P); let s = 0; for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]]; let d = 0; while (d < l) { const w = (s + d - 3) % 6, on = s + d >= 3 && w < 2.4, ate = Math.min(l, d + (s + d < 3 ? 3 - s - d : on ? 2.4 - w : 6 - w) + 1e-4), m = (d + ate) / 2; if (on && !rua_(a[0] + u[0] * m, a[1] + u[1] * m, e)) risca([a[0] + u[0] * d, a[1] + u[1] * d], [a[0] + u[0] * ate, a[1] + u[1] * ate], n, -.11, .22, '#ffe27a'); d = ate; } s += l; } }
 }
-// ---------- em que chão estamos? 'pista' (asfalto, calçada, ponte), 'grama' ou 'areia' ----------
-export function chaoDe(x, z, s) { if (s) return 'pista'; if (x < -1100) return 'pista'; if (rua_(x, z, 0, .4) || gota(x, z) || CALC.some(c => Math.abs(x - c[0]) < c[2] / 2 && Math.abs(z - c[1]) < c[3] / 2)) return 'pista'; return areia(x, z) ? 'areia' : 'grama'; }
+// ---------- em que chão estamos? 'asfalto', 'piso', 'terra', 'grama', 'areia' ou 'pedra'. s: em cima de quê (rampa, ponte, deque) ----------
+export function chaoDe(x, z, s, y = 0) { if (x < -1700) return 'piso'; const k = pintado(x, z); if (s && !(k && Math.abs(alturaPintada(x, z) - y) < .5)) return s.f ? 'asfalto' : 'piso'; if (k) return k; if (rua_(x, z, 0, .4) || gota(x, z)) return 'asfalto'; if (areia(x, z)) return 'areia'; return ladeira(x, z)[2] > .7 ? 'pedra' : 'grama'; }
 G.chaoDe = chaoDe;
 export const naRua = (x, z, m = 0) => rua_(x, z, 0, m) || gota(x, z);

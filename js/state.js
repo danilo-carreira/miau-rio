@@ -1,7 +1,7 @@
 // Estado do jogo e progresso salvo.
 import { T } from './ink.js';
 const KEY = 'miau-rio-1';
-export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], hist: 0, et: 0, histAv: -1, ronc: { et: 0, ok: 0, trufas: [] }, gruta: { et: 0, ok: 0 }, reino: { cor: [0, 0, 0, 0, 0], ok: 0, amigo: 0 }, t: 0 });
+export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'creme', mochila: 'unicornio' }, own: ['paete', 'creme', 'unicornio'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], hist: 0, et: 0, histAv: -1, ronc: { et: 0, ok: 0, trufas: [] }, gruta: { et: 0, ok: 0 }, reino: { cor: [0, 0, 0, 0, 0], ok: 0, amigo: 0 }, bruxa: { sel: [0, 0, 0, 0, 0], r: [0, 0, 0, 0, 0], ok: 0, foi: 0 }, t: 0 });
 export const G = {
   t: 0, dt: 0, mode: 'capa', freeze: 0, save: blank(),
   pl: { p: new T.Vector3(15, 1.4, 10), v: new T.Vector3(), yaw: Math.PI, on: true, st: 'livre', air: 0, flap: 1, sp: 0, veh: null, ride: null, inv: 0, squash: 0, step: 0 },
@@ -17,7 +17,7 @@ G.dom = n => G.save.hist >= n || G.domJa >= n;
 G.conta = (k, q = 1) => { G.save.cont[k] = (G.save.cont[k] || 0) + q; };
 // progresso antigo ganha os campos novos (o Aeromiau virou Aeroporto Santos Miau)
 // o nome único de antes fica com a menina; os meninos começam sem nome
-const traz = s => ({ ...blank(), ...s, ...(s.nomes ? {} : { nomes: { menina: s.name }, name: s.look && s.look.h && s.look.h !== 'menina' ? '' : s.name }), look: { ...blank().look, ...s.look }, gruta: { ...blank().gruta, ...s.gruta }, reino: { ...blank().reino, ...s.reino }, ronc: { ...blank().ronc, ...s.ronc }, vis: (s.vis || []).map(v => v === 'Aeromiau' ? 'Aeroporto Santos Miau' : v) });
+const traz = s => ({ ...blank(), ...s, ...(s.nomes ? {} : { nomes: { menina: s.name }, name: s.look && s.look.h && s.look.h !== 'menina' ? '' : s.name }), look: { ...blank().look, ...s.look }, gruta: { ...blank().gruta, ...s.gruta }, reino: { ...blank().reino, ...s.reino }, ronc: { ...blank().ronc, ...s.ronc }, bruxa: { ...blank().bruxa, ...s.bruxa }, vis: (s.vis || []).map(v => v === 'Aeromiau' ? 'Aeroporto Santos Miau' : v) });
 let db = null, uid = null, pend = 0;
 export function load() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && s.v === 1) G.save = traz(s); } catch (e) { } }
 export function store() { G.save.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { } if (db && uid && !pend) { pend = setTimeout(async () => { pend = 0; try { await db.doc('data/users/' + uid + '/save').set({ json: JSON.stringify(G.save) }); } catch (e) { } }, 4000); } }

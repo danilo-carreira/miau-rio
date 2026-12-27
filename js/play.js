@@ -11,7 +11,7 @@ import { addCat, removeCat, live, addFish } from './cats.js';
 import { offer, power, vehs, findZoo, comGuardaChuva } from './life.js';
 import { snd } from './audio.js';
 export const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z), gy = (x, z, y) => Math.max(ground(x, z, y === undefined ? H(x, z) + 1.5 : y).y, waterAt(x, z) - .2);
-export const part = f => { const g = new Geo(); f(g); return g.mesh(); };
+export const part = G.fazPeca = f => { const g = new Geo(); f(g); return g.mesh(); };
 export function kill(m) { if (!m) return; if (m.free) m.free(); else { m.traverse && m.traverse(o => o.geometry && o.geometry.dispose()); m.removeFromParent(); } }
 function spotNear(r0, r1, tries = 30) { for (let i = 0; i < tries; i++) { const a = rnd(6.28), r = rnd(r0, r1), x = pl.p.x + Math.sin(a) * r, z = pl.p.z + Math.cos(a) * r, h = H(x, z), q = { x, z }; if (h < .4 || h > 34 || fora(x, z, 16)) continue; if (Math.abs(h - pl.p.y) > 14 && i < 20) continue; if (push(q, .8, h, 2)) continue; return { x, z, y: gy(x, z) }; } return { x: 15, z: 12, y: gy(15, 12) }; }
 

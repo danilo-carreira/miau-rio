@@ -61,7 +61,7 @@ function siris(dt, naAreia) {
 }
 let duT = 0;
 export function updatePraia(dt) {
-  if (!peg) { fazPegadas(); mesaSiri(); } const p = pl.p, pisa = pl.on && !pl.chao && !G.emCasa() && !G.noReino && areia(p.x, p.z), fora = G.emCasa() || G.noReino || p.x < -1200;
+  if (!peg) { fazPegadas(); mesaSiri(); } const p = pl.p, pisa = pl.on && !pl.chao && !G.emCasa() && !G.noReino && areia(p.x, p.z), fora = G.emCasa() || G.noReino || p.x < -1700;
   if (!fora) siris(dt, pisa); if (!pisa) { ux = p.x; uz = p.z; } else { const dx = p.x - ux, dz = p.z - uz, d = Math.hypot(dx, dz); if (d > 6) { ux = p.x; uz = p.z; } else if (d > (pl.veh ? .46 : pl.speed > 5 ? .82 : .5)) { const a = Math.atan2(dx, dz), c = Math.cos(a), s = Math.sin(a); ux = p.x; uz = p.z;
     if (pl.veh) for (const k of /moto|bike|patin/.test(pl.veh.k) ? [0] : [-.62, .62]) marca(p.x + c * k, p.z - s * k, a, 1, .34, .5, 15); else { pe = -pe; marca(p.x + c * .14 * pe, p.z - s * .14 * pe, a, 0, .24, .38, 13, pe); const f = G.follow.length && G.trail[7]; if (f && !(and++ % 2)) marca(f[0] + rnd(-.3, .3), f[2] + rnd(-.3, .3), a, 2, .2, .2, 8); } } }
   if (!fora) for (const q of peds) { if (Math.abs(q.x - p.x) > 20 || Math.abs(q.z - p.z) > 20) continue; if (q.px === undefined || Math.hypot(q.x - q.px, q.z - q.pz) > 4) { q.px = q.x; q.pz = q.z; continue; } const dx = q.x - q.px, dz = q.z - q.pz; if (dx * dx + dz * dz < .4) continue; q.px = q.x; q.pz = q.z; q.pe = -(q.pe || 1); if (!areia(q.x, q.z)) continue; const a = Math.atan2(dx, dz); marca(q.x + Math.cos(a) * .13 * q.pe, q.z - Math.sin(a) * .13 * q.pe, a, 0, .25, .40, 9, q.pe); }

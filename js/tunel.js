@@ -70,7 +70,7 @@ function boca(i, s) {
   if (cor) { g.cone(0, 9.2, 1.9, 1.1, 2.6, '#ff9d2e', { rx: PI, seg: 5 }); for (let k = -3; k <= 3; k++) g.sph(k * 1.9, alt - .2, .6, 1.5, 1.1, 1, k % 2 ? '#4fae5a' : '#3d9950', { seg: 9, fx: [12, .02] }); } else { g.sph(0, 9.5, 1.6, 1.1, .7, .7, '#c23b5a', { seg: 11 }); g.sph(0, 8.6, 1.2, 2.9, 1.2, .8, C, { seg: 14 }); for (const [a1, b1] of [[0, 13.2], [-1.6, 13.9], [1.6, 13.9]]) g.sph(a1, b1, 1.1, .4, .8, .16, '#6b3a1e', { seg: 7 }); }
   g.geom('vaoBoca', vaoG(8.4, 8.6), 0, 0, -1.7, 1, C, AC); g.off(); for (const q of [-1, 1]) { const [a, b] = lado(i, q * 10.8); boxS(a, b, 7.6, 2.2, 0, Y + alt, { ry: r }); } boxS(x, z, 14.4, 2.2, Y + 7.3, Y + alt, { ry: r }); placa('TÚNEL DA FLORESTA', x + Math.sin(r) * 1.75, Y + 7.6, z + Math.cos(r) * 1.75, r, 7.4);
   // placas antes de entrar, encostas de pedra dos lados e abrigo da chuva
-  const j = i - s * 5, [px, pz] = lado(j, (s > 0 ? 1 : -1) * 7.6), g2 = chunk(px, pz); g2.cyl(px, Y + 2, pz, .1, 4, '#8d96a8', { seg: 6 }); placa(cor ? 'MÉIER 400 M' : 'LAGOA 400 M', px + Math.sin(r) * .1, Y + 3.7, pz + Math.cos(r) * .1, r, 4.4); ABRIGOS.push({ x: x - Math.sin(r) * 6, z: z - Math.cos(r) * 6, v: [[5, 0], [-5, 0], [5.2, 2]] });
+  const j = i - s * 5, [px, pz] = lado(j, (s > 0 ? 1 : -1) * 7.6), g2 = chunk(px, pz); g2.cyl(px, Y + 2, pz, .1, 4, '#8d96a8', { seg: 6 }); placa(cor ? 'MÉIER 8 KM' : 'LAGOA 8 KM', px + Math.sin(r) * .1, Y + 3.7, pz + Math.cos(r) * .1, r, 4.4); ABRIGOS.push({ x: x - Math.sin(r) * 6, z: z - Math.cos(r) * 6, v: [[5, 0], [-5, 0], [5.2, 2]] });
 }
 // ---------- por dentro: eco, vaga-lumes e o aviso da metade ----------
 let eco = [], vT = 0, dentro = 0, foi = [0, 0];

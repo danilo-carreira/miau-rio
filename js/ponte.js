@@ -32,7 +32,7 @@ export function buildPonte() {
   const g = chunk(208, PONTE), y = CITY; for (const s of [-1, 1]) { g.bot(207, y, PONTE + s * 6.6, 2.4, 6, 1.8, '#f6f1e2'); g.bot(207, y + 1.2, PONTE + s * 6.6, 2.5, 1.2, 1.9, '#8fd3ea', { fx: [4] }); } g.box(207, y + 6.4, PONTE, 3, 1.1, 16, '#2d5fc4'); g.box(207, y + 7.1, PONTE, 3.4, .3, 16.6, '#fff');
   for (const [bx, d] of [[202.5, 1], [737.5, -1]]) for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { if (d > 0 && s > 0) break; const z = PONTE + s * (7.4 + i * 2); if (s > 0 && Math.abs(z + 38.6) < 2.5) continue; const bx2 = bx - d * i * .25, g = chunk(bx2, z); g.bot(bx2, CITY - .2, z, .8, 1.25, 1.9, i % 2 ? '#fff' : '#e8433f'); boxS(bx2, z, .8, 2.1, 0, CITY + 1); } // muretas: quem vem de carro não cai no mar
   placa('PONTE RIO-NITERÓI', 205.4, y + 6.4, PONTE, -Q, 8.6); placa('PONTE RIO-NITERÓI', 732, 8, PONTE - 7, Q, 8);
-  for (const [x, a, b] of [[236, ['NITERÓI 500 M'], ['RIO 100 M']], [330, ['MIRANTE DA BAÍA'], 0], [436, ['NITERÓI 300 M'], ['RIO 300 M']], [566, 0, ['MIRANTE DA BAÍA']], [640, ['NITERÓI 100 M'], ['RIO 500 M']]]) portico(x, PONTE, ponteY(x), 5.7, a, b);
+  for (const [x, a, b] of [[236, ['NITERÓI 10 KM'], ['RIO 2 KM']], [330, ['MIRANTE DA BAÍA'], 0], [436, ['NITERÓI 6 KM'], ['RIO 6 KM']], [566, 0, ['MIRANTE DA BAÍA']], [640, ['NITERÓI 2 KM'], ['RIO 10 KM']]]) portico(x, PONTE, ponteY(x), 5.7, a, b);
   mirante(); ilhaFiscal(); toboga();
 }
 // ---------- o mirante no meio do caminho ----------
@@ -92,7 +92,7 @@ function monta() {
 }
 const nt = new T.Vector3(), np = new T.Vector3();
 export function updatePonte(dt) {
-  if (!navio) monta(); const p = pl.p; if (p.x < -200 || p.x > 1000 || G.emCasa()) { navio.visible = false; for (const v of velas) v.m.visible = false; if (p.x < -1200) return; }
+  if (!navio) monta(); const p = pl.p; if (p.x < -200 || p.x > 1000 || G.emCasa()) { navio.visible = false; for (const v of velas) v.m.visible = false; if (p.x < -1700) return; }
   // navio: passa bem devagar, espera a barca atravessar e apita embaixo da ponte
   { ROTA_N.getPointAt(navT, np); ROTA_N.getTangentAt(navT, nt); const b = G.barca && G.barca.pos(), espera = b && Math.hypot(b[0] - np.x, b[2] - np.z) < 62 && Math.abs(b[0] - np.x) < 60 && b[2] > np.z; if (!espera) navT += dt * 5.2 / 990; if (navT >= 1) navT = 0; const e = Math.min(1, navT * 30, (1 - navT) * 30); navio.position.set(np.x, Math.sin(G.t * .7) * .1 - 6 * (1 - e), np.z); navio.rotation.set(Math.sin(G.t * .5) * .008, Math.atan2(nt.x, nt.z), Math.sin(G.t * .6) * .012); const d = near(np.x, np.z); navio.visible = d < 330 && e > .05;
     if (navio.visible) { const a = navio.rotation.y, S = Math.sin(a), C = Math.cos(a), X = p.x - np.x, Z = p.z - np.z, lx = X * C - Z * S, lz = X * S + Z * C; if (Math.abs(lx) < 5.3 && lz > -23 && lz < 29 && p.y < 12 && pl.st !== 'carona' && !(pl.fundo > 0)) { const topo_ = p.y > 5; if (topo_ && pl.v.y <= 0) { pl.v.y = 15; pl.on = false; pow('BOING!', p, { s: 46, c: '#ffb327' }); G.sfx.boing(); } const s = lx < 0 ? -1 : 1, q = topo_ ? dt * 7 : 5.3 - Math.abs(lx); p.x += C * s * q; p.z -= S * s * q; if (!topo_ && pl.veh) pl.sp *= .9; }

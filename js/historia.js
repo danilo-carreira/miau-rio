@@ -113,6 +113,7 @@ G.ui.poderes = () => {
   poe('asa', 'Mochila de asas', 'No ar, toque em pular de novo. Segure para planar.', 1);
   poe('focinho', 'Força do Roncador', s.ronc.ok ? 'Toque em pular e, no ar, toque na patinha amarela: PANCADA! Ela faz tudo pular e desenterra trufas. Escalar montanha também cansa menos.' : 'Alguém ronca dentro de um morro de Niterói. Vá até o fundo da caverna!', s.ronc.ok); if (s.ronc.ok) L.append(mk('button', 'bt leve', 'Treinar a pancada', () => { f(); G.treinaPancada(); }));
   poe('mergulho', 'Cauda de Sereia', s.gruta.ok ? 'Nade muito mais rápido e desça até 70 metros sem submarino.' : 'Uma gruta brilha no fundo do mar, perto do Pão de Açúcar.', s.gruta.ok);
+  poe('estrela', 'Varinha Voadora', s.bruxa.ok ? 'Toque no botão da estrela, em cima do controle, para voar por aí quando quiser. A seta para cima sobe, a seta para baixo desce. No céu há estrelas para pegar!' : 'À noite, uma estradinha aparece no Bosque da Barra. No fim dela mora uma Bruxa...', s.bruxa.ok);
   CAP.forEach((C, i) => poe(C.dom[0], C.dom[1], i < s.hist ? C.dom[2] : `Termine o capítulo ${i + 1} da história.`, i < s.hist));
   const rl = el('div', 'rola'); rl.append(L); f = folha('grande historia', [el('h2', '', 'Meus poderes'), el('p', 'dica', 'Como usar cada um'), rl]);
 };

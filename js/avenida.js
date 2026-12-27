@@ -34,7 +34,7 @@ function viaduto() {
     solid({ x: mx, z: mz, hw: w + .6, hd: L / 2 + .3, ry: r, y0: Math.min(y(i), y(i + 1)) - .8, y1: Math.max(y(i), y(i + 1)) + .02, tp: (x, z) => lerp(y(i), y(i + 1), clamp(((x - a) * S + (z - b) * C) / L, 0, 1)) + .03 });
     if (i % 5 === 2 && y(i) > CITY + 2) { for (const s of [-1, 1]) { const X = a + C * s * 4.4, Z = b - S * s * 4.4; g.cyl(X, y(i) / 2 - 5.4, Z, .85, y(i) + 9.4, '#c5cad5', { seg: 12 }); cylS(X, Z, .9, -10, y(i) - 1.4); } g.box(a, y(i) - 1.7, b, w * 1.7, .9, 1.7, '#c5cad5', { ry: r }); }
     if (i % 6 === 1) for (const s of [-1, 1]) lamp(a + C * s * (w + .4), b - S * s * (w + .4), y(i) + .9); if (i % 3 === 0) moeda(a + C * Math.sin(i) * 3, b - S * Math.sin(i) * 3, y(i)); }
-  const i = v0 + 3; portico(P[i][0], P[i][1], y(i), 7.6, ['CENTRO 300 M'], ['MADUREIRA 900 M'], ang[i] + Q); // quem vai para o oeste olha a placa do lado dele
+  const i = v0 + 3; portico(P[i][0], P[i][1], y(i), 7.6, ['CENTRO 6 KM'], ['MADUREIRA 18 KM'], ang[i] + Q); // quem vai para o oeste olha a placa do lado dele
 }
 // ---------- canteiro do meio ----------
 function canteiro() {
@@ -52,7 +52,7 @@ function calcadas() {
 }
 function acessos() {
   rua([[-384, -606], [-384, -712]], 11.2); for (const x of [-391.4, -376.6]) for (let z = -640; z > -700; z -= 18) lamp(x, z, Math.max(CITY, H(x, z)));
-  const L = [[-262, ['CENTRO 600 M'], ['MADUREIRA 600 M']], [-420, ['CENTRO 600 M'], ['MADUREIRA 600 M']], [-592, ['CENTRO 900 M'], ['MADUREIRA 300 M']], [-748, ['CENTRO 900 M'], ['MADUREIRA 300 M']]]; for (const [x, a, b] of L) { const i = onde(x); portico(P[i][0], P[i][1], CITY, meia(i) + .6, a, b, ang[i] + Q); }
+  const L = [[-262, ['CENTRO 12 KM'], ['MADUREIRA 12 KM']], [-420, ['CENTRO 12 KM'], ['MADUREIRA 12 KM']], [-592, ['CENTRO 18 KM'], ['MADUREIRA 6 KM']], [-748, ['CENTRO 18 KM'], ['MADUREIRA 6 KM']]]; for (const [x, a, b] of L) { const i = onde(x); portico(P[i][0], P[i][1], CITY, meia(i) + .6, a, b, ang[i] + Q); }
   { const i = g0 + 5, [x, z] = P[i], g = chunk(x, z), r = ang[i], w = meia(i) + 2; g.at(x, CITY, z, r); for (const s of [-1, 1]) { g.bot(s * w, 0, 0, 2.4, 11, 2.4, '#ffd447'); g.bot(s * w, 0, 0, 3, 1.4, 3, '#fffaf0'); g.bot(s * w, 11, 0, 3, .6, 3, '#fffaf0'); for (const e of [-1, 1]) g.cone(s * w + e * .8, 12.4, 0, .6, 1.6, '#ff9d2e', { seg: 4 }); g.sph(s * w, 6.4, 1.25, .75, .75, .2, '#ff5d9d', { seg: 14 }); g.sph(s * w, 6.4, -1.25, .75, .75, .2, '#ff5d9d', { seg: 14 }); } g.box(0, 9.4, 0, w * 2, 2, 1.4, '#2f9e6b'); g.box(0, 10.5, 0, w * 2, .3, 1.7, '#fffaf0'); g.off(); for (const s of [-1, 1]) caixaS(x, z, r, s * w, 0, 2.6, 2.6, 0, CITY + 11); for (const e of [0, PI]) placa('AVENIDA MIAU BRASIL', x + Math.sin(r + e) * .85, CITY + 9.4, z + Math.cos(r + e) * .85, r + e, 13); }
 }
 // ---------- passarelas ----------
