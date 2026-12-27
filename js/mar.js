@@ -113,7 +113,7 @@ export const alturaDe = (e, q) => e.fixo ? H(q[0], q[2]) + .6 : Math.max(q[1], H
 export function ondeEsta(e, q) { const o = solos.find(s => s.e === e && s.q === q); return o ? o.m.visible ? o.m.position : { x: q[0] + Math.sin(o.a) * q[3], y: o.y, z: q[2] + Math.cos(o.a) * q[3] } : { x: q[0], y: alturaDe(e, q), z: q[2] }; }
 export function updateMar(dt) {
   const p = pl.p, viu = G.save.marcas.mar || [], ver = sky.fundo > 0 || pl.fundo, livre = G.mode === 'jogo';
-  if (livre && pl.st === 'nado' && H(p.x, p.z) < -1.9 && waterAt(p.x, p.z) === 0 && (p.z > 100 || p.x > 205 || p.x < COVAS || p.z < -515 && p.x > -58)) offer('Mergulhar', 'mergulho', 2.5, mergulha);
+  if (livre && pl.st === 'nado' && H(p.x, p.z) < -1.9 && waterAt(p.x, p.z) === 0 && (p.z > 100 || p.x > 205 || p.x < COVAS && p.x > -3300 || p.z < -515 && p.x > -58)) offer('Mergulhar', 'mergulho', 2.5, mergulha);
   if (livre && !G.drive && (pl.st === 'livre' || pl.st === 'nado')) for (const d of DOCAS) if (Math.hypot(p.x - d.x, p.z - d.z) < 6.8) offer('Submarino', 'sub', .5, () => { doca = d; pilota(); });
   if (pl.st === 'sub' && livre) { if (p.y > -1.6) offer('Sair do submarino', 'pe', 1, desce); else if (p.y < -9) offer('Voltar à tona', 'pulo', 5, () => subir()); }
   if (sub.parent === root) { sub.position.y = -.25 + Math.sin(G.t * 1.5) * .07; sub.rotation.z = Math.sin(G.t * 1.1) * .04; sub.visible = Math.hypot(p.x - doca.x, p.z - doca.z) < 130; }

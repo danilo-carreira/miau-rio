@@ -11,6 +11,7 @@ import { catById } from './content.js';
 import { vehs, poeVeiculo } from './life.js';
 import { near, gy, part, kill, setTarget, bubble } from './play.js';
 import { voar, stopDrive } from './games.js';
+import { CAMPO, DECK, K, malha } from './castelo.js';
 import { snd } from './audio.js';
 import { CAP, BAR, LEN, MAL, EU, quem, caixaLenco, robo, boneco, cena, conversa, pagina, gibi, solta, naHistoria, fiosDeOuro, narizGeo } from './historia.js';
 G.narizGeo = narizGeo;
@@ -50,17 +51,11 @@ CAP.push({ n: 'O Diário Perdido', min: 12, dono: 'marina', quem: 'Capitã Marin
   prox => conversa([[quem('marina'), 'Que surra de miado! E olha o que estava escondido na capa do diário: um Bigode de Ouro!'], [EU, 'O Barão precisa saber. Quem esconde a verdade é o Lencinho!', 'Vamos contar!']])(prox)] });
 
 // ---------- o castelo de espuma: paira sobre o campo atrás do museu e aparece no horizonte ----------
-export const CAMPO = { x: 512, z: -178, y: 1.2 }, DECK = 62; let castelo = null, cai = 0;
-function fazCastelo() {
-  const g = new Geo(), m = inkMats({ width: 1.6, uni: { uFogR: { value: new T.Vector2(330, 1100) } } }), c = '#6a49b0', d = '#4b3787'; g.cyl(0, -1, 0, 13, 2, '#8f7bea', { seg: 30 }); g.cone(0, -8, 0, 12, 13, d, { rx: Math.PI, seg: 14 });
-  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28, r = 12.6 + (i % 3) * .8; g.sph(Math.sin(a) * r, -1.5 - (i % 2) * 1.6, Math.cos(a) * r, 3.4, 2.6, 3.4, i % 3 ? '#d9c9ff' : '#ffffff', { seg: 9 }); } for (let i = 0; i < 9; i++) { const a = i * .7; g.sph(Math.sin(a) * 7, -6 - (i % 3), Math.cos(a) * 7, 3.4, 2.8, 3.4, '#c4b0f2', { seg: 8 }); }
-  const torre = (x, z, r, h, t) => { g.cyl(x, h / 2, z, r, h, c, { seg: 14, top: .88 }); g.tor(x, h, z, r * .95, .3, '#ffd447', { rx: 1.57, seg: 16 }); g.cone(x, h + r * 1.1, z, r * 1.2, r * 2.4, t, { seg: 14 }); for (let k = 0; k < 3; k++) g.sph(x + Math.sin(k * 1.2 - 1.2) * r * .93, h * .6, z + Math.cos(k * 1.2 - 1.2) * r * .93, .5, .8, .2, '#ffe25c', { seg: 8, ry: k * 1.2 - 1.2, fx: [13] }); };
-  torre(0, -7, 3.6, 12, '#ff5d9d'); torre(-7.5, -4, 2.2, 7.5, '#49c6e5'); torre(7.5, -4, 2.2, 8.5, '#49c6e5'); g.sph(0, 8, -3.2, 1.2, 1.4, 1.5, '#fbb9a0', { seg: 12 }); for (const s of [-1, 1]) { g.sph(s * .8, 7.3, -3, .7, .6, .8, '#fbb9a0', { seg: 9 }); g.sph(s * 1.5, 10, -3.8, .55, .7, .2, '#ff5d5d', { seg: 8, fx: [13] }); g.bar([s * .4, 6.8, -2.6], [s * 2.6, 6.6, -3.2], .24, '#8a5bd0', { seg: 7 }); g.cyl(s * 10.5, 1.2, 4, .25, 2.4, '#ffd447', { seg: 6 }); g.sph(s * 10.5, 2.7, 4, .6, .6, .6, '#c9f0ff', { seg: 9, fx: [13] }); }
-  castelo = g.mesh(m); castelo.castShadow = false; castelo.visible = false; root.add(castelo);
-}
+export { CAMPO, DECK }; let castelo = null, cai = 0;
+function fazCastelo() { castelo = new T.Group(); castelo.add(malha(1), malha(0)); castelo.visible = false; K.obj = castelo; root.add(castelo); }
 function updCastelo(dt) {
-  const h = G.save.hist, on = (h >= 1 && h < 5 || naHistoria(4)) && !G.emCasa() && !(sky.fundo > 0) && cai < 9; castelo.visible = on; if (!on) return; const dx = CAMPO.x - pl.p.x, dz = CAMPO.z - pl.p.z, D = Math.hypot(dx, dz), L = 250, k = D > L ? L / D : 1, bal = Math.sin(G.t * .5) * (naHistoria(4) ? 0 : 1.2);
-  castelo.position.set(pl.p.x + dx * k, D > L ? lerp(DECK, 34 + h * 5, SS(L, 520, D)) + bal : DECK + bal, pl.p.z + dz * k); castelo.scale.setScalar(D > L ? Math.min(1, k * (1.05 + h * .14)) : 1); if (cai > 0) { cai += dt; castelo.position.y -= cai * cai * 2.2; castelo.rotation.z = cai * .06; }
+  const h = G.save.hist, luta = naHistoria(4), on = (h !== 5 && !(naHistoria(5)) || luta) && !G.emCasa() && !(sky.fundo > 0) && cai < 9; K.cai = cai; castelo.visible = on; if (!on) return; castelo.children[0].visible = h < 6 || luta; castelo.children[1].visible = !castelo.children[0].visible; const dx = CAMPO.x - pl.p.x, dz = CAMPO.z - pl.p.z, D = Math.hypot(dx, dz), L = 250, k = D > L ? L / D : 1, bal = Math.sin(G.t * .5) * (luta ? 0 : 1.2 * SS(140, 230, D));
+  castelo.position.set(pl.p.x + dx * k, D > L ? lerp(DECK, 34 + Math.min(h, 5) * 5, SS(L, 520, D)) + bal : DECK + bal, pl.p.z + dz * k); castelo.scale.setScalar(D > L ? Math.min(1, k * (1.05 + Math.min(h, 4) * .14)) : 1); if (cai > 0) { cai += dt; castelo.position.y -= cai * cai * 2.2; castelo.rotation.z = cai * .06; }
 }
 
 // ---------- capítulo 5: batalha no céu ----------
@@ -86,7 +81,7 @@ const fuga = prox => {
     upd(dt) { t += dt; if (i < 8) { const q = ANEIS[i]; a.rotation.z += dt; setTarget(q[0], q[1] - 3, q[2]); const h = near(q[0], q[2]), foi = h < 6.2 && Math.abs(pl.p.y - q[1]) < 8; if (foi || h < 7 && pl.p.y < q[1] || pl.p.z > q[2] + 7) { if (foi) { ok++; addFish(3); G.sfx.pega(); burst(SH.estrela, pl.p, 16, { c: '#ffd447', s: .5, v: 7 }); pow(pick(['UHUUU!', 'QUE VISTA!', 'VUUUSH!']), pl.p, { dy: 2 }); } i++; poe(); } } else setTarget(496, gy(496, 56), 56); if (t > 2.5 && (pl.on || pl.st === 'nado') && pl.p.y < 40) { prox(); } }, clean() { kill(a); kill(b); } };
 };
 CAP.push({ n: 'O Castelo de Espuma', min: 17, dono: 'leo', quem: 'Comandante Léo', onde: 'no aeroporto', peixes: 80, chama: 'Está vendo aquele castelo roxo no céu? É a casa do Barão. E ele nunca esteve tão perto da cidade!', dom: ['asa', 'Asas de Luz', 'Bata as asas três vezes e plane bem mais longe!'], et: [
-  pagina(() => { const v = castelo.visible, p = castelo.position.clone(), k = castelo.scale.x; return [{ h: 9.6, em: [530, 1, -110], cam: [[549, 24, -96], [CAMPO.x - 2, DECK - 6, CAMPO.z], 54], monta() { castelo.visible = true; castelo.position.set(CAMPO.x, DECK, CAMPO.z); castelo.scale.setScalar(1); }, desfaz() { castelo.visible = v; castelo.position.copy(p); castelo.scale.setScalar(k); }, t: 'O Castelo de Espuma parou bem em cima de Niterói...', b: 'Amanhã é o dia do Grande Espirro!' }]; }, 'Vamos lá!'),
+  pagina(() => { const v = castelo.visible, p = castelo.position.clone(), k = castelo.scale.x; return [{ h: 9.6, em: [530, 1, -110], cam: [[572, 86, -104], [CAMPO.x - 3, DECK, CAMPO.z + 4], 54], monta() { castelo.visible = true; castelo.position.set(CAMPO.x, DECK, CAMPO.z); castelo.scale.setScalar(1); }, desfaz() { castelo.visible = v; castelo.position.copy(p); castelo.scale.setScalar(k); }, t: 'O Castelo de Espuma parou bem em cima de Niterói...', b: 'Amanhã é o dia do Grande Espirro!' }]; }, 'Vamos lá!'),
   prox => conversa([[quem('leo'), 'Meu aviãozinho leva você até lá! Mas o castelo tem oito bolhas-escudo em volta. Estoure todas antes de pousar.'], [quem('leo'), 'E, quando ele espirrar, segure firme no manche!', 'Decolar!']])(prox),
   escudo, convesa, fuga,
   prox => conversa([[EU, 'O Lencinho enganou todo mundo. Até o Barão!', 'E agora?'], [MAL, 'Atenção, cidade. Amanhã começa a LIMPEZA TOTAL. Não vai sobrar nem um pelinho. Tenham um dia... limpinho.', 'Isso é o que vamos ver!']])(prox)],

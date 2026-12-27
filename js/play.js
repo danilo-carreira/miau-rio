@@ -111,7 +111,7 @@ export function rollEvent(id) { if (id) { evBegin(id, EV[id]); return; } const o
 export { EV, evAdd, spotNear, runner, bubble, setEvT };
 
 // toda brincadeira tem fim: se ninguém terminar, o sino toca, vale o que já foi feito e o jogo segue
-const LIMITE = { trilha: 420, argolas: 240, presentes: 210, ovos: 300, natal: 300, lagoa: 240, perolas: 240, basquete: 100, penalti: 100, frescobol: 200, gato: 600, praia: 480, conchas: 480, pipa: 480, foto: 480, pistas: 480 };
+const LIMITE = { dragao: 240, fadas: 240, nenufar: 240, doces: 90, trilha: 420, argolas: 240, presentes: 210, ovos: 300, natal: 300, lagoa: 240, perolas: 240, basquete: 100, penalti: 100, frescobol: 200, gato: 600, praia: 480, conchas: 480, pipa: 480, foto: 480, pistas: 480 };
 function sino(m, dt) {
   if (!m.k || !m.npc || G.freeze > 0 && !m.busy) return false; m.vida = (m.vida || 0) + dt; const lim = LIMITE[m.k] || 240, r = lim - m.vida; if (r < 30 && !m.avisou) { m.avisou = 1; G.sfx.sino(); G.ui.toast('Últimos 30 segundos!', 'relogio'); } if (r > 0) return false;
   if (!(m.busy || m.clock || m.timer)) { quitMission(); return true; } G.sfx.sino(); const n = m.max ? Math.min(m.n, m.max) : 0; endMission(n ? `O sino tocou! Você fez ${n} de ${m.max}. Quase lá!` : 'O sino tocou! Na próxima a gente pega o jeito.', 6 + Math.round(n / (m.max || 1) * 12), 'bronze'); return true;
@@ -124,7 +124,7 @@ function evLonge(dt) {
 // quem sai do lugar da brincadeira: o relógio para; se não voltar em 10 segundos, ela fica guardada
 let alvo = null, raio = 0, longeT = 0;
 export function longe(m, dt) {
-  const g = G.target; if (G.emCasa()) return true; if (m.livre || G.drive || pl.st === 'asa' || !m.area && !g) { longeT = G.longe = 0; return false; }
+  const g = G.target; if (G.emCasa() && !G.noReino) return true; if (m.livre || G.drive || pl.st === 'asa' || !m.area && !g) { longeT = G.longe = 0; return false; }
   if (!m.area) { if (!alvo || alvo.m !== m || Math.hypot(g.x - alvo.x, g.z - alvo.z) > 8) raio = Math.max(70, near(g.x, g.z) + 50); alvo = { m, x: g.x, z: g.z }; }
   const [x, z, r] = m.area || [g.x, g.z, raio]; if (near(x, z) < r) { longeT = G.longe = 0; return false; }
   if (!longeT) { G.sfx.ops(); G.ui.caption('Você saiu da brincadeira! O relógio parou. Volte pela seta.'); } longeT += dt; G.longe = Math.ceil(10 - longeT); if (longeT >= 10) { longeT = G.longe = 0; quitMission(); } return true;

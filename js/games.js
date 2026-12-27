@@ -1,6 +1,7 @@
 // Brincadeiras: surfe, avião, trilha com asa-delta e minigames. Todas dão medalha, e o ouro dá uma roupa.
 import { T, U, Geo, inkMats, clamp, lerp, damp, SS, rnd, pick, GLSL_FIN } from './ink.js';
 import { H, ground, push, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
+import { DECK, daPouso, pousoAuto, chegouPouso, VAGA_C } from './castelo.js';
 import { G, store } from './state.js';
 import { M, near, gy, part, kill, setTarget, endMission, quitMission, npcs, talk } from './play.js';
 import { pl, avisa, setPos, setFace, dismount } from './player.js';
@@ -36,6 +37,10 @@ export const GAMES = [
   { k: 'lagoa', h: 'jaci', n: 'Faxina na Lagoa', d: 'Recolha o lixo montando no Jajá', i: 'onda', g: ['orelha', 'jacare'] },
   { k: 'pipas', h: 'tico', n: 'Festival de Pipas', d: 'Junte estrelas com a rabiola', i: 'estrela', g: ['casaco', 'pipa'] },
   { k: 'charme', h: 'zizi', n: 'Baile do Viaduto', d: 'Faça o passinho em grupo', i: 'nota', g: ['casaco', 'baile'] },
+  { k: 'doces', h: 'confeito', n: 'Chuva de Doces', d: 'Pegue os doces que caem do céu', i: 'doce', g: ['orelha', 'cupcake'], rn: 1 },
+  { k: 'dragao', h: 'brasa', n: 'Voo do Dragão', d: 'Voe na Faísca pelas argolas', i: 'dragao', g: ['casaco', 'escama'], rn: 1 },
+  { k: 'fadas', h: 'lumi', n: 'Esconde-esconde das Fadas', d: 'Ache as seis fadinhas', i: 'estrela', g: ['orelha', 'chifre'], rn: 1 },
+  { k: 'nenufar', h: 'coaxo', n: 'Lago Cantor', d: 'Repita a música das flores', i: 'nota', g: ['casaco', 'magia'], rn: 1 },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
 G.jogo = k => GAMES.find(j => j.k === k) || { n: { baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador' }[k] || k };
@@ -69,7 +74,7 @@ G.ui.nivel = () => { const v = nivel(G.save.xp), p = $('#peixes'); p.style.setPr
 
 // ---------- mural das brincadeiras ----------
 const MED = { ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' };
-export function ir(j) { if (G.mission) { G.ui.toast('Termine a aventura de agora primeiro!', 'balao'); return; } G.ui.pageTurn(() => { G.home(); const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 1.9, z = n.z + Math.cos(n.ry) * 1.9; setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission) talk(n, j.k); }, 650); }); }
+export function ir(j) { if (G.mission) { G.ui.toast('Termine a aventura de agora primeiro!', 'balao'); return; } if (j.rn) { G.irReino(() => { const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 2, z = n.z + Math.cos(n.ry) * 2; if (pl.veh) dismount(0); setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission && G.noReino) talk(n, j.k); }, 900); }); return; } G.ui.pageTurn(() => { G.home(); const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 1.9, z = n.z + Math.cos(n.ry) * 1.9; setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission) talk(n, j.k); }, 650); }); }
 G.ui.games = () => {
   desafios(); const s = G.save, v = nivel(s.xp), L = el('div', 'desafios'), g = el('div', 'mural'); let f;
   s.des.forEach(d => { const q = FEZ[d.k], r = el('div'); r.style.setProperty('--p', Math.min(100, d.n / q[1] * 100) + '%'); r.append(el('span', '', q[0]), el('b', '', `${Math.min(d.n, q[1])}/${q[1]}`)); const e = el('em'); e.innerHTML = ic('peixe'); e.append('+' + q[2]); r.append(e); L.append(r); });
@@ -131,16 +136,17 @@ const VAGA = { x: PISTA.x + 6, y: CITY + .95, z: PISTA.z + 13, yaw: Math.PI / 2 
 function estaciona(p = VAGA) { G.aviao = p; G.world.add(aviao); aviao.scale.setScalar(ESC); aviao.position.set(p.x, p.y, p.z); aviao.rotation.set(0, p.yaw, 0); }
 // dá para pousar aqui? precisa de um pedaço reto e seco pela frente
 function pistaLivre() { const p = pl.p, s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), y = topo(p.x, p.z); if (p.y - y > 16) return false; for (let d = 0; d <= 26; d += 5) { const x = p.x + s * d, z = p.z + c * d, q = { x, z }; if (Math.abs(topo(x, z) - y) > .75 || waterAt(x, z) > H(x, z) + .1 || push(q, 1.9, y, 3)) return false; } return true; }
-G.chamaAviao = () => estaciona(); let fum = '#ffffff'; const topo = (x, z) => Math.max(ground(x, z, 400).y, waterAt(x, z));
+G.chamaAviao = () => estaciona(); let fum = '#ffffff'; const topo = (x, z) => { let q = ground(x, z, 400), y = q.y; if (q.s && q.s.ceu && pl.p.y < q.s.y0 - 2) y = ground(x, z, DECK - 16).y; return Math.max(y, waterAt(x, z)); }; // o castelo voador não conta para quem passa por baixo dele
 export function voar(b, livre) { // b: outra montaria com asas (pterodáctilo) · livre: sai de onde o avião está parado
-  if (pl.veh) dismount(0); const m = b ? b.m : aviao; const o = b || livre && G.aviao; if (o) setPos(o.x, o.y, o.z, o.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z, Math.PI / 2); if (!b) G.aviao = null; let pouso = 0, olha = 0, da = false; G.hero.root.add(m); m.scale.setScalar((b ? 1 : ESC) / G.hero.root.scale.x); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : () => estaciona();
+  if (pl.veh) dismount(0); const m = b ? b.m : aviao; const o = b || livre && G.aviao; if (o) setPos(o.x, o.y, o.z, o.yaw); else setPos(PISTA.x, CITY + 1, PISTA.z, Math.PI / 2); if (!b) G.aviao = null; let pouso = 0, olha = 0, da = false, auto = null; G.hero.root.add(m); m.scale.setScalar((b ? 1 : ESC) / G.hero.root.scale.x); m.position.set(0, b ? b.dy : -.05, .15); m.rotation.set(0, 0, 0); G.marca('dif', 'aviao'); pl.st = 'aviao'; G.pose = 'piloto'; pl.sp = 2; pl.bank = pl.tilt = 0; let t = 0; G.cam.pitch = .24; sfx.apito(); solta = b ? b.volta : () => estaciona();
   G.drive = dt => {
     const I = G.input, p = pl.p; t += dt;
+    if (auto) { helice.rotation.z += dt * 22; G.cam.yaw += Math.atan2(Math.sin(pl.yaw + Math.PI - G.cam.yaw), Math.cos(pl.yaw + Math.PI - G.cam.yaw)) * (1 - Math.exp(-2 * dt)); if (auto(dt)) { solta = () => estaciona(VAGA_C); stopDrive(); chegouPouso(); } return pl.sp; }
     if (pouso) { // desce, freia e desliga
       pouso += dt; pl.sp = Math.max(0, pl.sp - 8.5 * dt); pl.yaw -= I.x * dt * .5; pl.bank = damp(pl.bank, 0, 4, dt); pl.tilt = damp(pl.tilt, pouso < 1 ? .1 : 0, 4, dt); p.x += Math.sin(pl.yaw) * pl.sp * dt; p.z += Math.cos(pl.yaw) * pl.sp * dt; const q = { x: p.x, z: p.z }; if (push(q, 1.7, topo(p.x, p.z), 2)) { p.x = q.x; p.z = q.z; pl.sp *= .8; } const y = topo(p.x, p.z) + .95; if (p.y - y > .06) { p.y = damp(p.y, y, 2.6, dt); if (p.y - y <= .06) { sfx.puf(); burst(SH.fumaca, p, 10, { y: -.7, s: .5 }); } } else p.y = damp(p.y, y, 12, dt); helice.rotation.z += dt * (4 + pl.sp * 1.3);
       if (pl.sp < .6 && Math.abs(p.y - y) < .2) { const v = { x: p.x, y, z: p.z, yaw: pl.yaw }; solta = () => estaciona(v); stopDrive(); let l = 1; for (const s of [1, -1]) { const q = { x: v.x + Math.cos(v.yaw) * 3 * s, z: v.z - Math.sin(v.yaw) * 3 * s }; if (!push(q, .4, y - .9)) { l = s; break; } } const x = v.x + Math.cos(v.yaw) * 3 * l, z = v.z - Math.sin(v.yaw) * 3 * l; setPos(x, gy(x, z), z, v.yaw); pow('POUSO PERFEITO!', p, { dy: 2 }); confetti(p, 26); if (G.marca('dif', 'pouso')) G.ganha(15, 'Primeiro pouso!'); store(); } return pl.sp;
     }
-    if (livre) { olha -= dt; if (olha < 0) { olha = .15; da = t > 3 && pistaLivre(); } if (da) offer('Pousar', 'aviao', .5, () => { pouso = .01; G.ui.toast('Descendo... segure firme!', 'aviao'); }); }
+    if (livre) { olha -= dt; if (olha < 0) { olha = .15; da = t > 3 && pistaLivre(); } if (!b && t > 3 && daPouso()) offer('Pousar no castelo', 'nuvem', .4, () => { auto = pousoAuto(); G.ui.toast('Pista de nuvem à vista! Pouso automático.', 'nuvem'); }); else if (da) offer('Pousar', 'aviao', .5, () => { pouso = .01; G.ui.toast('Descendo... segure firme!', 'aviao'); }); }
     pl.sp = damp(pl.sp, 21 + (G.pow.turbo > 0 ? 7 : 0), .8, dt); const li = SS(8, 16, pl.sp); let gira = I.x; if (fora(p.x, p.z, 14)) { const a = Math.atan2(clamp(p.x, MAPA.x0 + 70, MAPA.x1 - 70) - p.x, clamp(p.z, MAPA.z0 + 70, MAPA.z1 - 70) - p.z), d = Math.atan2(Math.sin(a - pl.yaw), Math.cos(a - pl.yaw)); if (Math.abs(d) > .5) gira = -Math.sign(d) * 1.6; }
     pl.yaw -= gira * dt * 1.2 * li; pl.bank = damp(pl.bank, gira * .7, 4, dt); pl.v.y = damp(pl.v.y, (I.y * 10 + (t < 3.2 ? 4 : 0)) * li, 2.4, dt); p.x += Math.sin(pl.yaw) * pl.sp * dt; p.z += Math.cos(pl.yaw) * pl.sp * dt; p.y = Math.min(88, p.y + pl.v.y * dt); avisa(borda(p));
     const chao = Math.max(topo(p.x, p.z), topo(p.x + Math.sin(pl.yaw) * 9, p.z + Math.cos(pl.yaw) * 9)) + .95; if (p.y < chao) { p.y = damp(p.y, chao, 9, dt); pl.v.y = Math.max(pl.v.y, 0); }
