@@ -17,7 +17,7 @@ export const U = {
   uLit: { value: new T.Color(1, 1, 1) }, uShade: { value: new T.Color(.6, .6, .8) },
   uNight: { value: 0 }, uFog: { value: new T.Color(.8, .9, 1) }, uFogR: { value: new T.Vector2(70, 210) },
   uGray: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
-  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, // uTq/uTk: onde alguém encostou na folhagem e com que força
+  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, uFar: { value: new T.Vector4(0, 0, 0, 0) }, uFarD: { value: new T.Vector3(0, 0, 1) }, // uFar: onde está a lanterna e a força dela · uTq/uTk: onde alguém encostou na folhagem e com que força
 };
 // cada material leva a sua cópia: o estúdio das figurinhas não tem sombra e não pode mexer no mundo
 const lights = () => T.UniformsUtils.clone(T.UniformsLib.lights);
@@ -78,7 +78,16 @@ const FS = `
 #include <packing>
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
-#include <shadowmask_pars_fragment>
+#if NUM_SPOT_LIGHT_SHADOWS > 0
+uniform vec4 uFar; uniform vec3 uFarD;
+#endif
+float sombraSol(){
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+    DirectionalLightShadow d = directionalLightShadows[0]; return receiveShadow ? getShadow(directionalShadowMap[0], d.shadowMapSize, d.shadowBias, d.shadowRadius, vDirectionalShadowCoord[0]) : 1.;
+  #else
+    return 1.;
+  #endif
+}
 uniform vec3 uSun, uLit, uShade, uPl; uniform float uNight, uWet, uDot, uTime, uLuz, uBri, uNuv, uFino;
 varying vec3 vN, vW, vC; varying vec4 vFx; varying float vD;
 #ifdef GHOST
@@ -179,7 +188,7 @@ void main(){
   #endif
   if(vW.y < -.6 && flat_ > .5){ // luz que dança no fundo do mar
     vec2 q = vW.xz*.55; float t = uTime*.7, w1 = abs(sin(q.x+sin(q.y*1.3+t)+t*.6)), w2 = abs(sin(q.y*1.1+sin(q.x*1.2-t)-t*.5)); c *= 1. + .34*pow(1.-min(w1,w2),6.)*(1.-smoothstep(4.,26.,-vW.y))*near_; }
-  float sh = getShadowMask(), ndl = dot(N, uSun);
+  float sh = sombraSol(), ndl = dot(N, uSun);
   float l = min(smoothstep(-.02,.07,ndl), sh); if(uNuv > .01) l *= 1. - uNuv*smoothstep(.60, .66, vno(vW.xz*.017 + vec2(uTime*.016, uTime*.007)));   // sombra de nuvem passeando
   float pl = smoothstep(uLuz,1.,distance(vW, uPl)) * uNight;
   vec3 lit = uLit, shd = uShade; shd = mix(shd, max(shd, vec3(.80,.70,.62)), pl*.75); lit = mix(lit, max(lit, vec3(.96,.86,.74)), pl*.75);
@@ -205,8 +214,16 @@ void main(){
   float dk = (1.-l)*smoothstep(.30,.16,dd); o *= 1. - fk*dk*(1.-liso);
   o += lit*smoothstep(.62,.95,borda)*solo*(.05+.13*l)*near_;                       // fio de luz na beirada
   o += lit*uBri*smoothstep(.955,.975,dot(N, normalize(uSun + V)))*l*solo;          // brilho de desenho animado
+  float claro = 0.;
+  #if defined(USE_SHADOWMAP) && NUM_SPOT_LIGHT_SHADOWS > 0
+  if(uFar.w > .01){                                // lanterna: cone, quadrado da distância, água comendo o vermelho e sombra
+    vec3 L = uFar.xyz - vW; float d = length(L); L /= d; float ca = dot(-L, uFarD), cone = smoothstep(.880, .935, ca);
+    if(cone > 0. && d < 60.){ SpotLightShadow s = spotLightShadows[0]; float sb = receiveShadow ? getShadow(spotShadowMap[0], s.shadowMapSize, s.shadowBias, s.shadowRadius, vSpotLightCoord[0]) : 1., nl = max(dot(N, L), 0.);
+      vec3 agua = exp(-vec3(.052, .017, .013)*(d + vD*.5)); float f = uFar.w*(cone*.55 + smoothstep(.945, .998, ca)*.75)/(1. + d*d*.0045), dif = mix(nl, smoothstep(.02, .30, nl)*.55 + .45*nl, .6);
+      vec3 lz = vec3(1.04, .98, .84)*agua*f*sb; lz *= 1.5/(1. + lz*.62); claro = clamp(lz.g*dif, 0., 1.); o += c*lz*dif*(1. - .35*glow)*(1. - .5*clamp(dot(o, vec3(.33)), 0., 1.)); o += lz*(.10 + uBri)*pow(max(dot(N, normalize(L + V)), 0.), 38.)*.55*solo; } }
+  #endif
   o = mix(o, c*1.05, glow);
-  o = fin(o, vD);
+  o = fin(o, vD*(1. - .55*claro));                 // o que a luz alcança aparece através da água escura
   #ifdef GHOST
     gl_FragColor = vec4(o, uAlpha);
   #else

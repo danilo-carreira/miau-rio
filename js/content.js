@@ -52,7 +52,7 @@ CATS.push(...[
 CATS.push(...[
   { id: 'domino', n: 'Dominó', at: [-414, -431], b: 'passeia', c: { b: '#ffffff', p: 'manchas', q: '#2b2a35', w: '#fff' }, q: 'Bati! Seis e seis!', d: 'Passeia pelo Jardim do Méier.' },
   { id: 'laje', n: 'Lajota', roof: [-453, -547], b: 'dorme', c: { b: '#e2935a', p: 'tigrado', q: '#b0602e', w: '#ffe9c9', sono: 1 }, q: 'Solzinho de laje é outra coisa.', d: 'Cochila num telhado de Cachambi. Pule nos toldos!' },
-  { id: 'carretel', n: 'Carretel', at: [-556, -584], b: 'pula', c: { b: '#49c6e5', p: 'manchas', q: '#ffd447', q2: '#ff5d9d' }, q: 'Dá linha! Dá linha!', d: 'Pula atrás das pipas, no campo ao lado de Cachambi.' },
+  { id: 'carretel', n: 'Carretel', at: [-628, -598], b: 'pula', c: { b: '#49c6e5', p: 'manchas', q: '#ffd447', q2: '#ff5d9d' }, q: 'Dá linha! Dá linha!', d: 'Pula atrás das pipas, no campo atrás do Parque Piedade.' },
   { id: 'vagao', n: 'Vagão', at: [-584, -503.6], b: 'para', c: { b: '#a8afbf', p: 'tigrado', q: '#6f7690', w: '#fff', h: 'bone' }, q: 'Próxima estação: cafuné!', d: 'Espera o trem na estação de Piedade.' },
   { id: 'passinho', n: 'Passinho', at: [-806, -536], b: 'danca', c: { b: '#33303f', w: '#fff', e: '#ffd447', h: 'panama' }, q: 'Dois pra lá, dois pra miau.', d: 'Dança no Baile do Viaduto, em Madureira.' },
   { id: 'pastel', n: 'Pastel de Queijo', at: [-756, -547], b: 'passeia', c: { b: '#ffd98c', w: '#fff3d0', h: 'chef' }, q: 'Crocante por fora, fofo por dentro.', d: 'Fareja as barracas do Mercadão de Madureira.' },
@@ -117,7 +117,7 @@ export const PONTOS = [[-105, 84], [-28, 106], [60, 110], [15, 14], [-69, -20], 
 // gente dos bairros novos
 NPCS.push(
   { id: 'jaci', j: 1, n: 'Bióloga Jaci', at: [-710.6, .6], ry: .4, q: ['lagoa'], o: { s: SKINS[3], h: '#1b1822', hs: 'tranca', c: '#7bcf6a', p: '#b98242', short: 1, x: 'palha', bolsa: 1 } },
-  { id: 'tico', j: 1, n: 'Tico Rabiola', at: [-542.6, -571], ry: .3, q: ['pipas'], o: { s: SKINS[4], h: '#1b1822', hs: 'curto', c: '#49c6e5', p: '#ff7a5c', short: 1, x: 'bone', xc: '#ffd447' } },
+  { id: 'tico', j: 1, n: 'Tico Rabiola', at: [-610.4, -596], ry: .3, q: ['pipas'], o: { s: SKINS[4], h: '#1b1822', hs: 'curto', c: '#49c6e5', p: '#ff7a5c', short: 1, x: 'bone', xc: '#ffd447' } },
   { id: 'zizi', j: 1, n: 'DJ Zizi', at: [-804.4, -550.4], ry: -.8, q: ['charme'], o: { s: SKINS[5], h: '#1b1822', hs: 'black', c: '#ff5d9d', p: '#33303f', x: 'oculos', slv: 1 } },
   { id: 'ozires', n: 'Seu Ozires', at: [-393.4, -432], ry: .6, q: ['gato', 'entrega', 'pistas'], o: { s: SKINS[4], h: '#d9d6e0', hs: 'careca', c: '#2d7fc4', p: '#fff', bigode: 1, x: 'palha' } },
   { id: 'neide', n: 'Dona Neide', at: [-744, -532.6], ry: .2, q: ['gato', 'entrega', 'pistas'], o: { s: SKINS[5], h: '#1b1822', hs: 'coque', c: '#ffb327', p: '#fff', dress: 1, x: 'flor', bolsa: 1 } },
