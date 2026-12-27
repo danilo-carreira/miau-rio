@@ -183,7 +183,7 @@ export function constroi() {
 }
 let volta = null, seguro = [X0, CITY + .2, 138];
 // f: o que fazer logo depois de chegar (o menu de brincadeiras leva direto até quem comanda)
-G.irReino = f => { if (G.noReino) { G.ui.pageTurn(f); return; } if (!(G.save.marcas.dif || []).includes('reino')) { G.ui.caption('Esse lugar fica atrás da porta do castelo voador de Niterói. Siga a luz até a nuvem-elevador!'); if (G.emCasa()) G.saiCasa(); G.hint = { x: 547, z: -158, t: 400 }; return; } entraReino(null, f); };
+G.irReino = f => { if (G.noReino) { G.ui.pageTurn(f); return; } if (!(G.save.marcas.dif || []).includes('reino')) { G.ui.caption('Esse lugar fica dentro do castelo invisível de Niterói. Pule de asa-delta do alto do morro do Roncador que ele aparece!'); if (G.emCasa()) G.saiCasa(); G.hint = { x: 952, z: -139, t: 400 }; return; } entraReino(null, f); };
 export function entraReino(v, f) {
   if (G.noReino || G.passando || G.mission) return; G.passando = 1; volta = v || null; G.ui.pageTurn(() => { G.passando = 0; if (G.emCasa()) G.home(); evStop(); if (G.drive) stopDrive(); if (pl.veh) dismount(0); G.hint = null; constroi(); G.noReino = 1; S.g.visible = true; sky.magico = G.save.reino.ok ? 2 : 1; document.body.classList.add('emreino'); snd.mood = 'magia'; setPos(X0, CITY + .2, 140, PI); pl.on = true; seguro = [X0, CITY + .2, 138]; G.cam.over = null; G.cam.yaw = 0; G.cam.pitch = .3; G.cam.look.set(X0, CITY + 1, 140); G.evT = 9999; pintaArco();
     if (f) f();

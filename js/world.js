@@ -14,7 +14,7 @@ export const PONTE = -56, ponteY = x => CITY + .12 + 22 * SS(214, 400, x) * (1 -
 export const ARCOS = [], ruaY = (x, z) => { if (x > 203 && x < 736 && Math.abs(z - PONTE) < 6) return ponteY(x); if (z < -506 && x > -100 && x < 96) return CITY + BRA.alto(braI(x, z)[0]); if (x < -540) for (const a of ARCOS) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1) return a.f(x, z); return CITY; };
 export const ILHA = { x: -110, z: 330 }, VULCAO = { x: -134, z: 348 }, FOSSA = { x: 140, z: 368 }, CASA = { x: -2100, z: 0 };
 export const ESPECIAIS = {}; // portas que não são de loja comum
-export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [];
+export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [], RETOS = []; // RETOS: retângulos de asfalto, que ruas.js desenha com os cantos redondos
 // caminhos que cortam o relevo: [pontos, meia largura]. O chão fica plano em volta deles.
 export const AV = 80, AERO = { x: 268, z: -244 };
 // Os Arcos, os morros e o Centro ficam 70 m ao norte: no vão entre eles e a cidade mora o Parque dos Arcos. antes(z): onde aquele chão ficava, para o relevo continuar igual
@@ -25,17 +25,36 @@ export const BRA = (() => { const c = new T.CatmullRomCurve3([[80, -488], [80, -
   return { P, v0, v1, g0, g1, meia: i => 5.8 + 1.6 * SS(v0 - 3, v0 + 5, i) * (1 - SS(g1 + 2, g1 + 9, i)) + 4.6 * SS(g0, g0 + 7, i) * (1 - SS(g1 - 5, g1 + 5, i)), alto: i => 8.4 * SS(v0, v0 + 14, i) * (1 - SS(v1 - 14, v1, i)) }; })();
 export function braI(x, z) { let b = 1e9, k = 0; const P = BRA.P; for (let i = 1; i < P.length; i++) { const [a, e] = P[i - 1], c = P[i][0] - a, d = P[i][1] - e; if (Math.abs(a - x) > 90) continue; const t = clamp(((x - a) * c + (z - e) * d) / (c * c + d * d), 0, 1), r = Math.hypot(x - a - c * t, z - e - d * t); if (r < b) { b = r; k = i - 1 + t; } } return [k, b]; }
 export const PENHA = { x: -300, z: -806 }, PISCINAO = { x: -545, z: -800, rx: 34, rz: 19 };
+// ---------- o circuito do kartódromo: um oito com ponte, em 232 pontos ----------
+// P: pontos · Y: altura da pista · A: para onde ela vai · C: curva (positiva vira à esquerda) · S: metros entre pontos · baixo/alto: onde ela cruza com ela mesma
+export const KART = (() => {
+  const c = new T.CatmullRomCurve3([[-706, -126], [-745, -124], [-782, -128], [-810, -144], [-826, -169], [-839, -197], [-854, -211], [-869, -203], [-872, -183], [-861, -164], [-862, -143], [-849, -127], [-831, -133], [-812, -151], [-790, -173], [-768, -196], [-744, -213], [-718, -216], [-701, -205], [-706, -189], [-727, -181], [-740, -167], [-730, -153], [-709, -154], [-691, -160], [-680, -148], [-686, -131]].map(([x, z]) => new T.Vector3(x, 0, z)), true, 'catmullrom', .5);
+  let P = c.getSpacedPoints(232).slice(0, 232).map(p => [p.x, p.z]); const n = P.length, em = i => (i % n + n) % n; for (let k = 0; k < 16; k++) P = P.map((p, i) => [0, 1].map(j => (P[em(i - 1)][j] + 2 * p[j] + P[em(i + 1)][j]) / 4)); P = [...P.slice(9), ...P.slice(0, 9)]; // curva macia; o ponto 0 é a largada
+  const Y = P.map((_, i) => 5.5 * SS(95.5, 106.5, i) * (1 - SS(114.5, 130, i))), A = P.map((_, i) => Math.atan2(P[em(i + 1)][0] - P[em(i - 1)][0], P[em(i + 1)][1] - P[em(i - 1)][1])), C = P.map((_, i) => { const d = A[em(i + 1)] - A[em(i - 1)]; return Math.atan2(Math.sin(d), Math.cos(d)) / Math.hypot(P[em(i + 1)][0] - P[em(i - 1)][0], P[em(i + 1)][1] - P[em(i - 1)][1]); }); let L = 0; for (let i = 0; i < n; i++) L += Math.hypot(P[em(i + 1)][0] - P[i][0], P[em(i + 1)][1] - P[i][1]);
+  return { P, Y, A, C, n, em, hw: 6, S: L / n, L, baixo: 32, alto: 110, salto: 42 };
+})();
+// cada quina de um caminho vira um arco. w: largura da rua; quanto mais larga, mais aberta a curva
+export function suave(P, w = 8) {
+  const n = P.length, fech = n > 3 && Math.hypot(P[0][0] - P[n - 1][0], P[0][1] - P[n - 1][1]) < .1, O = [];
+  for (let i = 0; i < (fech ? n - 1 : n); i++) {
+    const p = P[i], a = i ? P[i - 1] : fech ? P[n - 2] : 0, b = i < n - 1 ? P[i + 1] : 0; if (!a || !b) { O.push(p); continue; }
+    const la = Math.hypot(a[0] - p[0], a[1] - p[1]), lb = Math.hypot(b[0] - p[0], b[1] - p[1]), u = [(a[0] - p[0]) / la, (a[1] - p[1]) / la], v = [(b[0] - p[0]) / lb, (b[1] - p[1]) / lb], g = Math.PI - Math.acos(clamp(u[0] * v[0] + u[1] * v[1], -1, 1)); if (g < .04) { O.push(p); continue; }
+    const t = Math.tan(g / 2), d = Math.min(la * .49, lb * .49, Math.max(w * 1.15 * t, (g > 1.2 ? w * 1.15 : 1.7 / (1 / Math.cos(g / 2) - 1)) * t)), r = d / t, bx = u[0] + v[0], bz = u[1] + v[1], bl = Math.hypot(bx, bz), h = r / Math.cos(g / 2), cx = p[0] + bx / bl * h, cz = p[1] + bz / bl * h, a0 = Math.atan2(p[1] + u[1] * d - cz, p[0] + u[0] * d - cx), a1 = Math.atan2(p[1] + v[1] * d - cz, p[0] + v[0] * d - cx), da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0)), k = Math.max(2, Math.ceil(Math.abs(da) / .13)); for (let j = 0; j <= k; j++) O.push([cx + Math.cos(a0 + da * j / k) * r, cz + Math.sin(a0 + da * j / k) * r]);
+  }
+  if (fech) O.push(O[0]); return O;
+}
 export const VIAS = {
+  kart: [[...KART.P.filter((_, i) => i % 2 === 0), KART.P[0]], 12],
   bra0: [BRA.P.slice(BRA.v1 - 1, BRA.g0 + 4), 9.6], bra1: [BRA.P.slice(BRA.g0 + 3, BRA.g1 - 2), 13.8], bra2: [BRA.P.slice(BRA.g1 - 3, BRA.g1 + 8), 10], bra3: [BRA.P.slice(BRA.g1 + 7), 6.4], braC: [[[-384, -608], [-384, -724]], 5.8], braP: [[[-300, -738], [-300, -756]], 3],
-  tunel: [[[AV, -64], [AV, -308]], 5.8], floresta: [[[-90, -60], [-94.5, -140], [-99, -150], [-98, -174], [-90, -198], [-85, -230], [-90, -268], [-104, -308]], 4],
-  lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4], aero: [[[172, -308], [188, -296], [206, -292], [250, -292]], 5.4],
+  tunel: [[[AV, -64], [AV, -308]], 5.8], floresta: [[[-90, -60], [-94.5, -140], [-99, -150], [-98, -174], [-90, -198], [-85, -230], [-90, -268], [-104, -308]], 6.2],
+  lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4], aero: [[[172, -308], [188, -296], [206, -292], [250, -292]], 7],
   // Zona Norte e Zona Oeste
-  zn1: [[[-104, -400], [-150, -400], [-196, -410], [-244, -412], [-292, -403], [-338, -400]], 5.6], zn2: [[[-104, -492], [-338, -492]], 5.6], trilho: [[[66, -508], [-886, -508]], 7], quinta: [[[-104, -492], [-104, -536], [-114, -556], [-134, -566]], 4],
-  niemiau: [[[-146, 72], [-160, 90], [-174, 105], [-194, 112], [-218, 108], [-244, 98], [-270, 90], [-298, 86], [-404, 86]], 5.2], gavea: [[[-195, -8], [-226, -8], [-252, 6], [-274, 30], [-288, 58], [-298, 86]], 4.2],
-  joa: [[[-404, 86], [-424, 98], [-446, 120], [-470, 129], [-496, 127], [-518, 114], [-534, 102], [-548, 100]], 5.2], joaN: [[[-548, 100], [-549, 60], [-552, 20], [-557, -8], [-570, -24], [-590, -28]], 5], joaS: [[[-548, 100], [-549, 126], [-550.5, 137], [-555, 144], [-564, 146]], 5],
-  linha: [[[-662, -28], [-662, -110], [-654, -150], [-622, -188], [-584, -212], [-562, -232], [-556, -250], [-556, -340], [-553, -368], [-545, -400]], 7], trans: [[[-912, -28], [-912, -100], [-906, -160], [-884, -220], [-862, -280], [-850, -340], [-844, -400], [-844, -446]], 5.2],
+  zn1: [[[-104, -400], [-150, -400], [-196, -410], [-244, -412], [-292, -403], [-338, -400]], 8.4], zn2: [[[-104, -492], [-338, -492]], 7.6], trilho: [[[66, -508], [-886, -508]], 7], quinta: [[[-104, -492], [-104, -536], [-114, -556], [-134, -566]], 6.2],
+  niemiau: [[[-146, 72], [-160, 90], [-174, 105], [-194, 112], [-218, 108], [-244, 98], [-270, 90], [-298, 86], [-404, 86]], 7.2], gavea: [[[-195, -8], [-226, -8], [-252, 6], [-274, 30], [-288, 58], [-298, 86]], 6.6],
+  joa: [[[-404, 86], [-424, 98], [-446, 120], [-470, 129], [-496, 127], [-518, 114], [-534, 102], [-548, 100]], 7.4], joaN: [[[-548, 100], [-549, 60], [-552, 20], [-557, -8], [-570, -24], [-590, -28]], 7], joaS: [[[-548, 100], [-549, 126], [-550.5, 137], [-555, 144], [-564, 146]], 7],
+  linha: [[[-662, -28], [-662, -110], [-654, -150], [-622, -188], [-584, -212], [-562, -232], [-556, -250], [-556, -340], [-553, -368], [-545, -400]], 9.4], trans: [[[-912, -28], [-912, -100], [-906, -160], [-884, -220], [-862, -280], [-850, -340], [-844, -400], [-844, -446]], 7.8],
   zd1: [[[-526, -446], [-564, -446]], 5.7], zd2: [[[-526, -524], [-564, -524]], 5.7], zd3: [[[-664, -446], [-702, -446]], 5.7], zd4: [[[-664, -524], [-702, -524]], 5.7], zd5: [[[-526, -492], [-564, -492]], 5.7], zd6: [[[-664, -492], [-702, -492]], 5.7], zd7: [[[-526, -400], [-564, -400]], 5.7], // as ruas que ligam um bairro ao outro
-  mac: [[[750, -56], [780, -56], [780, -44]], 5], parque: [[[913, -44], [913, -60], [944, -76]], 4.4],
+  mac: [[[734, -56], [779, -56], [780, -40]], 6], parque: [[[913, -44], [913, -60], [944, -76]], 4.4],
 };
 const viaG = new Map(), VC = 16; // só confere os trechos que passam perto
 for (const [P, w] of Object.values(VIAS)) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], m = w + 5; for (let u = Math.floor((Math.min(a, c) - m) / VC); u <= Math.floor((Math.max(a, c) + m) / VC); u++) for (let v = Math.floor((Math.min(b, d) - m) / VC); v <= Math.floor((Math.max(b, d) + m) / VC); v++) { const k = u * 1000 + v; if (!viaG.has(k)) viaG.set(k, []); viaG.get(k).push([a, b, c - a, d - b, w]); } }
@@ -56,8 +75,8 @@ const TRILHA0 = [[40, 1.6], [35, 2], [30, 2.45], [25, 2.1], [20, 1.6], [15, 2.1]
 export const TRILHA = []; // os sete carimbos da trilha, preenchidos em pedra()
 export const REGIONS = [['MAC', 744, -120, 32], ['Campo de São Bento', 871, 40, 38], ['Parque da Cidade', 957, -140, 60], ['Ilha dos Dinossauros', -110, 330, 62], ['Ilha do Tesouro', -60, 178, 34], ['Pão de Açúcar', 186, 92, 34], ['Ilha Fiscal', 500, -14, 30], ['Morro da Urca', 150, 50, 32], ['Gatão do Alto', -10, -230, 48], ['Morro Colorido', 150, -195, 60], ['Lagoa das Capivaras', -142, -8, 48], ['Pedra da Asa', -188, 62, 42], ['Floresta dos Micos', -140, -210, 68], ['Praça dos Miados', 15, -1, 20], ['Casa dos Gatinhos', -27, -1, 20], ['Galpão do Picolé', 57, -1, 20], ['Feirinha', 15, -43, 18]];
 export const FUNDOS = ['Floresta de Algas', 'Galeão Miau Dourado', 'Monte dos Corais', 'Fossa da Lua', 'Abismo Azul', 'Gruta da Pérola'];
-export const NOVOS = [...FUNDOS, 'Praça do Portal', 'Árvore Sábia', 'Vila dos Doces', 'Bosque das Fadas', 'Lago Cantor', 'Montanha do Dragão', 'Castelo da Rainha', 'Túnel da Floresta', 'Salão dos Vaga-lumes', 'Viaduto da Baía', 'Avenida Miau Brasil', 'Feira da Sanfona', 'Igrejinha da Pedra', 'Piscinão do Miau', 'Circo do Miau', 'Méier', 'Cachambi', 'Piedade', 'Madureira', 'Parque Madureira', 'Quinta da Boa Vista', 'Floresta da Tijuca', 'São Conrado', 'Pedra da Gávea', 'Barra da Tijuca', 'Praia da Barra', 'Lagoa dos Jacarés', 'Parque dos Arcos', 'Lago dos Sapos', 'Parque do Aterro', 'Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
-function oesteAt(x, z) {
+export const NOVOS = [...FUNDOS, 'Praça do Portal', 'Árvore Sábia', 'Vila dos Doces', 'Bosque das Fadas', 'Lago Cantor', 'Montanha do Dragão', 'Castelo da Rainha', 'Túnel da Floresta', 'Salão dos Vaga-lumes', 'Viaduto da Baía', 'Avenida Miau Brasil', 'Feira da Sanfona', 'Igrejinha da Pedra', 'Piscinão do Miau', 'Circo do Miau', 'Kartódromo do Miau', 'Méier', 'Cachambi', 'Piedade', 'Madureira', 'Parque Madureira', 'Quinta da Boa Vista', 'Floresta da Tijuca', 'São Conrado', 'Pedra da Gávea', 'Barra da Tijuca', 'Praia da Barra', 'Lagoa dos Jacarés', 'Parque dos Arcos', 'Lago dos Sapos', 'Parque do Aterro', 'Aeroporto Santos Miau', 'Centro', 'Miaucanã', 'Porto dos Murais', 'Parquinho das Molas'];
+function oesteAt(x, z) { if (x > -895 && x < -670 && z > -232 && z < -104) return 'Kartódromo do Miau';
   if (tunD(x, z) < 16 && z < -30 && z > -350) return Math.hypot(x - TUN.sala.x, z - TUN.sala.z) < 21 ? 'Salão dos Vaga-lumes' : 'Túnel da Floresta';
   if (z < -505 && x > -94 && x < 96 && braI(x, z)[1] < 9) return 'Viaduto da Baía'; if (z < -515 && x > -62) return 'Mar'; if (z < -668) return Math.hypot(x - PENHA.x, z - PENHA.z) < 40 ? 'Igrejinha da Pedra' : Math.hypot((x - PISCINAO.x) / 48, (z - PISCINAO.z) / 32) < 1 ? 'Piscinão do Miau' : Math.hypot(x + 168, z + 784) < 32 ? 'Feira da Sanfona' : Math.hypot(x + 700, z + 780) < 34 ? 'Circo do Miau' : 'Avenida Miau Brasil'; if (x > -206) return z < -536 && x < -100 ? 'Quinta da Boa Vista' : 0; if (z < -372) return x > -318 ? 'Caminho da Zona Norte' : x > -545 ? z < -514 ? 'Cachambi' : 'Méier' : x > -684 ? 'Piedade' : x > -842 && x < -708 && z < -574 ? 'Parque Madureira' : 'Madureira';
   if (z > shoreZ(x)) return 'Mar'; if (Math.hypot(x + 470, z - 60) < 74) return 'Pedra da Gávea'; if (x > -414 && x < -286 && z > 30) return 'São Conrado'; if (x > -520 && z < 40 && z > -372) return 'Floresta da Tijuca'; if (x > -545) return 'Avenida Niemiau'; if (Math.hypot((x + 770) / 140, (z - 44) / 36) < 1) return 'Lagoa dos Jacarés'; if (z > 134) return 'Praia da Barra'; if (z > -120) return 'Barra da Tijuca'; return x > -720 ? 'Linha Amarela' : 'Pantanal da Barra';
@@ -269,6 +288,9 @@ export function vao(cx, cz, f, y, L, D, T, lx, w, h, p) { // colisão: dá para 
   B(-L / 2, lx - w / 2, -D, 0, 0, y + h + .2); B(lx + w / 2, L / 2, -D, 0, 0, y + h + .2); B(lx - w / 2, lx + w / 2, -D, -p, 0, y + h + .2); B(-L / 2, L / 2, -D, 0, y + h + .1, y + T, { roof: 1 }); return { x: cx + lx * k, z: cz - lx * s, ry: f, y, l: w / 2 };
 }
 
+// calçada do quarteirão, com as quatro esquinas arredondadas
+const forma32 = () => { const s = new T.Shape(), a = 16, r = 3; s.moveTo(-a + r, -a); s.lineTo(a - r, -a); s.absarc(a - r, -a + r, r, -Math.PI / 2, 0); s.lineTo(a, a - r); s.absarc(a - r, a - r, r, 0, Math.PI / 2); s.lineTo(-a + r, a); s.absarc(-a + r, a - r, r, Math.PI / 2, Math.PI); s.lineTo(-a, -a + r); s.absarc(-a + r, -a + r, r, Math.PI, Math.PI * 1.5); const b = new T.ExtrudeGeometry(s, { depth: PAV - .6, bevelEnabled: false, curveSegments: 5 }); b.rotateX(-Math.PI / 2); return b; };
+export const bloco = (g, cx, cz, c) => g.geom('bloco32', forma32, cx, .6, cz, 1, c, { fx: [10] });
 export function building(cx, cz, w, d, h, c, face) {
   const g = chunk(cx, cz), y = PAV, sd = Math.floor(R() * 90), bal = R() < .4;
   const win = [bal ? 8 : 1, 2.6, 3.1, sd]; g.bot(cx, y + 3.1, cz, w, h - 3.1, d, c, { win });
@@ -312,9 +334,7 @@ export function buildWorld(mais = []) {
     if (ci < -4 && cj > 5 || cj < -10 && ci > 3) continue; const mar = cj > 5 || cj < -8 && ci > 0 || ci < -4 && cj > 3; if (mar) { terrainChunk(ci * CH, cj * CH, 12, CH / 12); continue; } const f = talude(ci * CH, cj * CH, n, s); terrainChunk(ci * CH, cj * CH, n * f, s / f, f > 1); }
 
   // ruas e quarteirões
-  chunk(10, 0).quad(15, CITY + .02, -2, 230, 134, '#6b6e80', { fx: [6] });
-  chunk(0, 72).quad(-17, CITY + .02, 72, 262, 16, '#62657a', { fx: [6] });
-  for (let z = -68.25; z < 65; z += 1.5) { let x = -95; while (x > -100 && via(x, z) > .45) x -= .5; if (x > -99.6) chunk(-97, z).quad((x - 100.6) / 2, CITY + .04, z, x + 100.6, 1.52, '#8fd36b', { fx: [5], sl: 1 }); } // gramado da beira da Lagoa: as árvores saem do asfalto
+  RETOS.push([17.6, -2, 224.8, 134, .02, '#6b6e80'], [-17, 72, 262, 16, .02, '#62657a']);
   chunk(0, 88).quad(-19, CITY + .05, 88, 258, 13, '#fff', { fx: [2] });
   avenida();
   const cols = [-69, -27, 15, 57, 99], rows = [-43, -1, 41];
@@ -326,7 +346,7 @@ export function buildWorld(mais = []) {
   cols.forEach((cx, i) => rows.forEach((cz, j) => {
     BLOCOS.push([cx, cz]);
     const g = chunk(cx, cz), sp = (cx === 15 && cz !== 41) || (cz === -1 && (cx === -27 || cx === 57));
-    g.bot(cx, .6, cz, 32, PAV - .6, 32, cx === 15 && cz === -1 ? '#f0d9b8' : '#ddd8d2', { fx: [10] }); boxS(cx, cz, 32, 32, 0, PAV);
+    bloco(g, cx, cz, cx === 15 && cz === -1 ? '#f0d9b8' : '#ddd8d2'); boxS(cx, cz, 32, 32, 0, PAV);
     for (const [a, b] of [[-15, -15], [15, -15], [15, 15], [-15, 15]]) lamp(cx + a, cz + b, PAV);
     if (sp) return;
     const sea = j === 2, t = Math.floor(R() * 3), B = (x, z, w, d, h, f) => roofs.push(building(cx + x, cz + z, w, d, h, pk(PAL), f));
@@ -356,6 +376,8 @@ export function recorta(x, z, fundo_) { // debaixo d'água a vista é curta; de 
   for (const m of pedacos) { const b = m.geometry.boundingSphere; const d = Math.hypot(b.center.x - x, b.center.z - z) - b.radius, alto = m.geometry.boundingBox.max.y; m.visible = x < -3300 ? b.center.x < -3300 && d < 340 : fundo_ ? d < 120 : alto > -.7 && d < (b.center.x < -206 && x > -206 ? alto > 56 ? 430 : 230 : alto > 42 ? 430 : 300); } }
 // barranco colado na estrada pede malha mais fina: senão o desenho corta por cima do chão e o pé afunda
 function talude(x0, z0, n, s) { let c = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + (i + .5) * s, z = z0 + (j + .5) * s; if (via(x, z) < .02 && !tunK(x, z)) continue; const m = (H(x - s / 2, z - s / 2) + H(x + s / 2, z - s / 2) + H(x - s / 2, z + s / 2) + H(x + s / 2, z + s / 2)) / 4; if (Math.abs(m - H(x, z)) > .7) c++; } return c > 5 ? 2 : 1; }
+// quanto de mata tem aqui: o verde escuro vira verde claro aos poucos, sem risca no chão
+function mata(X, Z) { const e = 26 * (noise(X * .045, Z * .045) - .5), x = X + e, z = Z + e; return SS(-394, -362, z) * Math.max(SS(-56, -78, x) * SS(-60, -84, antes(z)) * SS(-232, -208, x), SS(-178, -204, x) * Math.max(SS(-534, -506, x), SS(-212, -240, z))); }
 function terrainChunk(x0, z0, n, s, fina) {
   const P = [], N = [], C = [], F = [], I = []; const c = new T.Color(), a = new T.Color();
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
@@ -366,13 +388,13 @@ function terrainChunk(x0, z0, n, s, fina) {
     if (x < -3300) corReino(x - REINO, z, h, slope, c, a);
     else if (h < -6) { c.set('#e6d3a2').lerp(a.set('#8d97b4'), SS(-12, -34, h)).lerp(a.set('#575c80'), SS(-34, -70, h)); if (slope > 1.1) c.multiplyScalar(.82); sand = 1; }
     else if (ri < 70) { if (rv < 25 && h > 7) c.set(slope > .9 ? '#7a5d50' : '#8f7060'); else if (h < 2.6) { c.set('#f6dfa4'); sand = 1; } else c.set('#64b653'); }
-    else if (x < -206) { const la = x < -560 && z < 96 && z > -8; if (ds > (x < -560 ? 6 : 0) && h < 1.7 || h < .9) { c.set(la ? h < 0 ? '#8fae8a' : '#a8bf6a' : '#f8dda0'); sand = 1; if (h < 0 && !la) c.lerp(a.set('#7cc9c4'), clamp(-h * .3, 0, .8)); } else if (slope > 1.25 && (Math.hypot(x - GAVEA.x, z - GAVEA.z) < 64 || h > 34)) c.set(slope > 2.2 ? '#a3907f' : '#b9a48e'); else if (Math.hypot(x - MIRA.x, z - MIRA.z) < 32) c.set(slope > .7 ? '#b9a48e' : '#7fcb62'); else c.set(z > -372 && x > -520 || z > -372 && z < -226 ? '#54ab58' : '#7fcb62'); }
+    else if (x < -206) { const la = x < -560 && z < 96 && z > -8; if (ds > (x < -560 ? 6 : 0) && h < 1.7 || h < .9) { c.set(la ? h < 0 ? '#8fae8a' : '#a8bf6a' : '#f8dda0'); sand = 1; if (h < 0 && !la) c.lerp(a.set('#7cc9c4'), clamp(-h * .3, 0, .8)); } else if (slope > 1.25 && (Math.hypot(x - GAVEA.x, z - GAVEA.z) < 64 || h > 34)) c.set(slope > 2.2 ? '#a3907f' : '#b9a48e'); else if (Math.hypot(x - MIRA.x, z - MIRA.z) < 32) c.set(slope > .7 ? '#b9a48e' : '#7fcb62'); else c.set('#7fcb62').lerp(a.set('#58b05a'), mata(x, z)); }
     else if (x > 582) { if (x < 756 && z > -30 && z < 132 || h < 0) { c.set('#f6e2b4'); sand = 1; } else if (slope > 1.3) c.set('#b3a08c'); else c.set(Math.hypot(x - 957, z + 140) < 66 ? '#54ab58' : '#7fcb62'); }
     else if (x > 198 && h < .9 && z < 30 && (q > -206 || x > 212 && z > -312)) { c.set('#eed9a6'); sand = 1; }
     else if ((ds > 0 && h < 1.7) || (isl && h < 3.1) || (rl < 1.08 && h < .9)) { c.set('#f8dda0'); sand = 1; if (h < 0) c.lerp(a.set('#7cc9c4'), clamp(-h * .3, 0, .8)); }
     else if (x < -126 && z < -84 && z > -126 && h < .9) { c.set(h < 0 ? '#8fae8a' : '#a8bf6a'); sand = 1; }
     else if (slope > 1.25 && (Math.hypot(x - 186, z - 92) < 27 || Math.hypot(x + 10, z + 230) < 62 && h > 30 || Math.hypot(x + 188, z - 62) < 46)) c.set(slope > 2 ? '#a3907f' : '#b9a48e');
-    else { c.set('#7fcb62'); if (q < -70 && x < -65) c.set('#5fb75a'); if (Math.hypot(x - 150, z + 195) < 60) c.set('#b7cf74'); if (x > 60 && x < 100 && q < -118 && q > -204 && h > 1.6) c.set('#58ad58'); if (Math.hypot(x + 10, z + 230) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
+    else { c.set('#7fcb62').lerp(a.set('#58b05a'), mata(x, z)); if (Math.hypot(x - 150, z + 195) < 60) c.set('#b7cf74'); if (x > 60 && x < 100 && q < -118 && q > -204 && h > 1.6) c.set('#58ad58'); if (Math.hypot(x + 10, z + 230) < 64) c.set('#58ad58'); if (Math.hypot(x - 186, z - 92) < 26) c.set('#7fb36c'); }
     C.push(c.r, c.g, c.b); F.push(5, sand, 0, 0);
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
@@ -535,7 +557,7 @@ function extras() {
 }
 
 // ---------- letreiros, luzes, água, borda da página ----------
-export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU', 'CAVERNA DO RONCO', 'TRILHA DO MIRANTE', 'PARQUE DOS ARCOS', 'PARQUE DO ATERRO', 'LABIRINTO DO MIAU', 'LAGO DOS SAPOS', 'PISTA RADICAL', 'CAMINHO NAS ÁRVORES', 'TÚNEL DO JACARÉ', 'MÉIER', 'CACHAMBI', 'PIEDADE', 'MADUREIRA', 'BARRA DA TIJUCA', 'SÃO CONRADO', 'NORTE MIAU SHOPPING', 'BARRA MIAU SHOPPING', 'MERCADÃO DE MADUREIRA', 'PARQUE MADUREIRA', 'JARDIM DO MÉIER', 'PARQUE PIEDADE', 'QUINTA DA BOA VISTA', 'LAGOA DOS JACARÉS', 'BAILE DO VIADUTO', 'CENTRAL DO MIAU', 'POUSO DA ASA-DELTA', 'BALANÇO DO INFINITO', 'LINHA AMARELA', 'PEDÁGIO DO SORRISO', 'FESTIVAL DE PIPAS', 'KARTÓDROMO DO MIAU', 'ESTRADA DO JOÁ', 'ZONA NORTE', 'AVENIDA NIEMIAU', 'ÔNIBUS', 'RUA DA ESTAÇÃO', 'RUA DOS TRILHOS', 'RUA DO COMÉRCIO', 'SUBMARINO', 'REINO DE NUVEM', 'ÁRVORE SÁBIA', 'VILA DOS DOCES', 'BOSQUE DAS FADAS', 'LAGO CANTOR', 'MONTANHA DO DRAGÃO', 'CASTELO DA RAINHA', 'SALA DO TESOURO', 'SINO DO CÉU', 'NITERÓI 500 M', 'NITERÓI 300 M', 'NITERÓI 100 M', 'RIO 500 M', 'RIO 300 M', 'RIO 100 M', 'MIRANTE DA BAÍA', 'ILHA FISCAL', 'TÚNEL DA FLORESTA', 'MÉIER 400 M', 'MÉIER 200 M', 'LAGOA 400 M', 'LAGOA 200 M', 'SALÃO DOS VAGA-LUMES', 'AVENIDA MIAU BRASIL', 'MADUREIRA 900 M', 'MADUREIRA 600 M', 'MADUREIRA 300 M', 'CENTRO 900 M', 'CENTRO 600 M', 'CENTRO 300 M', 'FEIRA DA SANFONA', 'IGREJINHA DA PEDRA', 'PISCINÃO DO MIAU', 'CIRCO DO MIAU', 'BISCOITO DO MIAU', 'LAVA-RÁPIDO BOLHA', 'POSTO DO LEITE', 'MERCADÃO DAS FRUTAS'];
+export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU', 'CAVERNA DO RONCO', 'TRILHA DO MIRANTE', 'PARQUE DOS ARCOS', 'PARQUE DO ATERRO', 'LABIRINTO DO MIAU', 'LAGO DOS SAPOS', 'PISTA RADICAL', 'CAMINHO NAS ÁRVORES', 'TÚNEL DO JACARÉ', 'MÉIER', 'CACHAMBI', 'PIEDADE', 'MADUREIRA', 'BARRA DA TIJUCA', 'SÃO CONRADO', 'NORTE MIAU SHOPPING', 'BARRA MIAU SHOPPING', 'MERCADÃO DE MADUREIRA', 'PARQUE MADUREIRA', 'JARDIM DO MÉIER', 'PARQUE PIEDADE', 'QUINTA DA BOA VISTA', 'LAGOA DOS JACARÉS', 'BAILE DO VIADUTO', 'CENTRAL DO MIAU', 'POUSO DA ASA-DELTA', 'BALANÇO DO INFINITO', 'LINHA AMARELA', 'PEDÁGIO DO SORRISO', 'FESTIVAL DE PIPAS', 'KARTÓDROMO DO MIAU', 'ESTRADA DO JOÁ', 'ZONA NORTE', 'AVENIDA NIEMIAU', 'ÔNIBUS', 'RUA DA ESTAÇÃO', 'RUA DOS TRILHOS', 'RUA DO COMÉRCIO', 'SUBMARINO', 'REINO DE NUVEM', 'ÁRVORE SÁBIA', 'VILA DOS DOCES', 'BOSQUE DAS FADAS', 'LAGO CANTOR', 'MONTANHA DO DRAGÃO', 'CASTELO DA RAINHA', 'SALA DO TESOURO', 'SINO DO CÉU', 'NITERÓI 500 M', 'NITERÓI 300 M', 'NITERÓI 100 M', 'RIO 500 M', 'RIO 300 M', 'RIO 100 M', 'MIRANTE DA BAÍA', 'ILHA FISCAL', 'TÚNEL DA FLORESTA', 'MÉIER 400 M', 'MÉIER 200 M', 'LAGOA 400 M', 'LAGOA 200 M', 'SALÃO DOS VAGA-LUMES', 'AVENIDA MIAU BRASIL', 'MADUREIRA 900 M', 'MADUREIRA 600 M', 'MADUREIRA 300 M', 'CENTRO 900 M', 'CENTRO 600 M', 'CENTRO 300 M', 'FEIRA DA SANFONA', 'IGREJINHA DA PEDRA', 'PISCINÃO DO MIAU', 'CIRCO DO MIAU', 'BISCOITO DO MIAU', 'LAVA-RÁPIDO BOLHA', 'POSTO DO LEITE', 'MERCADÃO DAS FRUTAS', 'MIAU PNEUS', 'BIGODE TURBO', 'AÇAÍ DO TUCA', 'PÓDIO'];
 export function nomeCasa(n, de = 'DA') { SIGNS[13] = n ? `CASA ${de} ` + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null, malhaPlacas = null; export const placasDesde = n => malhaPlacas(signs.slice(n)), nPlacas = () => signs.length;
 function signMesh() {

@@ -9,7 +9,8 @@ import { makePerson, VEH } from './chars.js';
 import { randomLook, offer } from './life.js';
 import { addFish } from './cats.js';
 import { snd } from './audio.js';
-import { ALVO, BAILE, PISTA } from './oeste.js';
+import { ALVO, BAILE } from './oeste.js';
+import { KART } from './world.js';
 const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z);
 
 // ---------- pipas ----------
@@ -49,11 +50,11 @@ M.charme = n => {
     const b = G.t * 4.2, lado = Math.sin(b * .5); turma.forEach((m, i) => { m.position.x += ((x + [-2.2, 2.2, -3.4, -1.1, 1.2, 3.5][i] + lado * .7) - m.position.x) * Math.min(1, dt * 8); m.position.y = y + Math.abs(Math.sin(b)) * .12; m.rotation.y = lado * .5; m.swing.value = Math.sin(b) * .7; }); pl.p.x = x + lado * .7; n.m.swing.value = Math.sin(b * 2) * .5; if (Math.random() < dt * 6) spawn(SH.nota, x + rnd(-6, 6), y + rnd(.5, 3), z + rnd(-4, 3), { vy: 1.4, g: -.5, c: pick(CONF), s: .35, l: 1.2 }); }, clean() { G.freeze = 0; G.pose = null; G.cam.over = null; G.ui.rhythmStop(); turma.forEach(m => m.free()); n.m.position.set(n.x, n.y, n.z); n.m.rotation.y = n.ry; } };
 };
 // ---------- volta no kartódromo ----------
-const PORTAL = [-724, -129], MARCA_ = [3, 6, 9, 11]; let V = null, ax = 0;
+const PORTAL = KART.P[0], MARCA_ = [30, 62, 92, 125, 160, 200]; let V = null, ax = 0;
 function volta(dt) {
-  const p = pl.p, on = pl.veh && !VEH[pl.veh.k].water && near(-744, -164) < 92; if (!on) { if (V) { V = null; G.voltaTxt = null; } ax = p.x; return; } const cruzou = Math.abs(p.z - PORTAL[1]) < 7 && (ax - PORTAL[0]) * (p.x - PORTAL[0]) < 0 && Math.abs(ax - p.x) < 4, indo = p.x < ax; ax = p.x;
-  if (cruzou && indo) { if (V && V.i >= MARCA_.length) { const t = V.t, r = G.save.kart || 0; pow(`${t.toFixed(1).replace('.', ',')} s!`, p, { dy: 2.4, s: 58 }); confetti(p, 50); G.sfx.vence(); addFish(t < 20 ? 15 : 8); G.conta('voltas'); if (!r || t < r) { G.save.kart = Math.round(t * 10) / 10; if (r) G.ui.toast(`Recorde da pista: ${G.save.kart.toString().replace('.', ',')} segundos!`, 'trofeu'); } G.marca('dif', 'kart'); store(); } else if (!V) { pow('JÁ!', p, { dy: 2, s: 60 }); G.sfx.bibi(); if (G.marca('dica', 'kart')) G.ui.caption('Dê a volta na pista inteira. O relógio está correndo!'); } V = { t: 0, i: 0 }; }
-  if (V) { V.t += dt; const q = PISTA[MARCA_[V.i]]; if (q && near(q[0], q[1]) < 10) { V.i++; G.sfx.nota(V.i - 1); } if (V.t > 90) { V = null; G.voltaTxt = null; return; } G.voltaTxt = `Volta: ${V.t.toFixed(1).replace('.', ',')} s${G.save.kart ? ` · recorde ${String(G.save.kart).replace('.', ',')}` : ''}`; }
+  const p = pl.p, on = pl.veh && !VEH[pl.veh.k].water && near(-785, -170) < 132; if (!on) { if (V) { V = null; G.voltaTxt = null; } ax = p.x; return; } const cruzou = Math.abs(p.z - PORTAL[1]) < 9 && (ax - PORTAL[0]) * (p.x - PORTAL[0]) < 0 && Math.abs(ax - p.x) < 4, indo = p.x < ax; ax = p.x;
+  if (cruzou && indo) { if (V && V.i >= MARCA_.length) { const t = V.t, r = G.save.kart2 || 0; pow(`${t.toFixed(1).replace('.', ',')} s!`, p, { dy: 2.4, s: 58 }); confetti(p, 50); G.sfx.vence(); addFish(t < 36 ? 15 : 8); G.conta('voltas'); if (!r || t < r) { G.save.kart2 = Math.round(t * 10) / 10; if (r) G.ui.toast(`Recorde da pista: ${G.save.kart2.toString().replace('.', ',')} segundos!`, 'trofeu'); } G.marca('dif', 'kart'); store(); } else if (!V) { pow('JÁ!', p, { dy: 2, s: 60 }); G.sfx.bibi(); if (G.marca('dica', 'kart')) G.ui.caption('Dê a volta na pista inteira. O relógio está correndo!'); } V = { t: 0, i: 0 }; }
+  if (V) { V.t += dt; const q = KART.P[MARCA_[V.i]]; if (q && near(q[0], q[1]) < 12) { V.i++; G.sfx.nota(V.i - 1); } if (V.t > 150) { V = null; G.voltaTxt = null; return; } G.voltaTxt = `Volta: ${V.t.toFixed(1).replace('.', ',')} s${G.save.kart2 ? ` · recorde ${String(G.save.kart2).replace('.', ',')}` : ''}`; }
 }
 export function updateJogos3(dt) {
   asa(dt);

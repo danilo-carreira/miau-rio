@@ -1,6 +1,6 @@
 // Ponte e Niterói: Icaraí, MAC, Parque da Cidade e o Campo de São Bento enfeitado para o Natal.
 import { U, Geo, damp, SS, seeded, rnd, pick } from './ink.js';
-import { escorregador, escadaria, caracol, CAMINHOS, H, CITY, PAV, chunk, boxS, cylS, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, objeto, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
+import { escorregador, escadaria, caracol, CAMINHOS, H, CITY, PAV, RETOS, bloco, chunk, boxS, cylS, canteiro, CANT_NIT, parede, salinha, vao, ESPECIAIS, palm, tree, umbrella, quiosque, lamp, building, objeto, roofs, placa, root, MOEDAS, BLOCOS } from './world.js';
 import { G } from './state.js';
 import { spawn, SH } from './fx.js';
 import { pl, setPos } from './player.js';
@@ -13,14 +13,14 @@ let carro;
 const moeda = (x, z, y = 0) => MOEDAS.push([x, Math.max(H(x, z), CITY, y) + .9, z]);
 
 export function buildNiteroi() {
-  chunk(862, 40).quad(862, CITY + .02, 40, 188, 172, '#6b6e80', { fx: [6] }); chunk(761, 50).quad(761, CITY + .05, 50, 12, 156, '#fff', { fx: [2] });
+  RETOS.push([862, 40, 188, 172, .02, '#6b6e80']); chunk(761, 50).quad(761, CITY + .05, 50, 12, 156, '#fff', { fx: [2] });
   // avenida de Icaraí: canteiro no meio, aberto nas esquinas
   for (let z = -44; z < 124; z += 6) for (const x of [773.2, 786.8]) chunk(x, z).quad(x, CITY + .05, z, .18, 2.6, '#f7f4ea'); for (let z = -46; z < 126; z += 12) for (const x of [768.4, 791.6]) if (x < 772 || [19, 61, 103].some(c => Math.abs(z + 6 - c) < 14)) chunk(x, z).quad(x, CITY + .05, z + 6, .14, 12, '#f7f4ea'); CANT_NIT.forEach(([a, b], n) => canteiro(780, (a + b) / 2, b - a, 3.2, Math.PI / 2, n)); const cq = [-26, -14.5, 9, 19, 29, 51, 61, 71, 94, 110];
   for (let i = 0; i < 10; i++) { const z = -34 + i * 17; palm(780, cq[i], 5.6, CITY + .2); palm(756.6, z + 8, 7, CITY); lamp(767, z + 3, CITY); }
   for (const z of [-2, 40, 82]) for (let k = -4; k <= 4; k++) chunk(780, z).quad(780, CITY + .055, z + k * 1.2, 22, .65, '#f7f4ea');
   // quarteirões de Icaraí: prédios altos de frente para a praia
   for (const [cx, cz] of [[808, -23], [808, 19], [808, 61], [808, 103], [850, -23], [892, -23], [850, 103], [892, 103], [934, -23], [934, 19], [934, 61], [934, 103]]) {
-    BLOCOS.push([cx, cz]); chunk(cx, cz).bot(cx, .6, cz, 32, PAV - .6, 32, '#ddd8d2', { fx: [10] }); boxS(cx, cz, 32, 32, 0, PAV); for (const [a, b] of [[-15, -15], [15, 15]]) lamp(cx + a, cz + b, PAV);
+    BLOCOS.push([cx, cz]); bloco(chunk(cx, cz), cx, cz, '#ddd8d2'); boxS(cx, cz, 32, 32, 0, PAV); for (const [a, b] of [[-15, -15], [15, 15]]) lamp(cx + a, cz + b, PAV);
     const mar = cx === 808, h = (a, b) => Math.round((a + R() * (b - a)) / 3.1) * 3.1, B = (x, z, w, d, hh, f) => roofs.push(building(cx + x, cz + z, w, d, hh, pk(PAL), f)), O = -Math.PI / 2;
     if (mar) { B(-8, 8, 12, 11, h(19, 31), O); B(-8, -8, 12, 11, h(16, 28), O); B(8, 0, 11, 26, h(9, 19), Math.PI / 2); } else { B(-7.5, 8, 13, 11, h(9, 22), 0); B(7.5, 8, 12, 11, h(6, 16), 0); B(0, -8, 26, 10, h(9, 19), Math.PI); }
     for (let k = 0; k < 3; k++) tree(cx + pk([-15.2, 15.2]), cz - 11 + R() * 22, .72);
@@ -88,7 +88,7 @@ function mac() { // o disco branco no mirante, com espelho d'água e rampa verme
   placa('MAC NITERÓI', x + 17, y + 2.4, z + 8, 1.1, 5.4); g.cyl(x + 17, y + 1, z + 8, .1, 2, '#666'); for (const a of [2.2, 4, 5.6]) lamp(x + Math.sin(a) * 17.5, z + Math.cos(a) * 17.5, y);
 }
 function parque() { // mirante e rampa de voo livre
-  const { x, z } = PARQUE, y = H(x, z), g = chunk(x, z); g.box(x - 4, y + .5, z + 1, 9, .3, 6, '#c98f58', { rz: .05 }); g.box(x - 8, y + .35, z + 1, 1, .12, 6, '#ffd447'); boxS(x - 4, z + 1, 9, 6, 0, y + .7); placa('PARAPENTE', x + 2, y + 3, z - 3, -Math.PI / 2, 4.4); g.cyl(x + 2.1, y + 1.3, z - 3, .1, 2.8, '#8a5a3a'); g.cyl(x + 3, y + 2, z + 4, .08, 4, '#eee'); g.cone(x + 2.2, y + 3.7, z + 4, .4, 1.7, '#ff6b4a', { rz: Math.PI / 2, fx: [7, 1, 3], seg: 8 });
+  const { x, z } = PARQUE, y = H(x, z), g = chunk(x, z); g.box(x - 4, y + .5, z + 1, 9, .3, 6, '#c98f58', { rz: .05 }); g.box(x - 8, y + .35, z + 1, 1, .12, 6, '#ffd447'); boxS(x - 4, z + 1, 9, 6, 0, y + .7); placa('ASA-DELTA', x + 2, y + 3, z - 3, -Math.PI / 2, 4.4); g.cyl(x + 2.1, y + 1.3, z - 3, .1, 2.8, '#8a5a3a'); g.cyl(x + 3, y + 2, z + 4, .08, 4, '#eee'); g.cone(x + 2.2, y + 3.7, z + 4, .4, 1.7, '#ff6b4a', { rz: Math.PI / 2, fx: [7, 1, 3], seg: 8 });
   // trilha de degraus em caracol, do pé do morro até o mirante; a encosta sem degrau é para quem quer escalar
   { const P = caracol(x, z, 61, .24, -1, 7.5); escadaria(P, 2.6); const [bx, bz] = P[0], by = H(bx, bz), g0 = chunk(bx, bz); for (const s of [-1, 1]) g0.cyl(bx + s * 2.1, by + 1.9, bz + 1, .14, 4, '#8a5a3a', { seg: 6 }); g0.box(bx, by + 3.9, bz + 1, 5, .3, .3, '#8a5a3a'); placa('TRILHA DO MIRANTE', bx, by + 3.2, bz + 1.1, 0, 4); }
   for (let i = 0, n = 0; i < 150 && n < 70; i++) { const px = 827 + R() * 185, pz = -200 + R() * 108, d = Math.hypot(px - x, pz - z); if (d < 13 || pz > -92 && px < 952) continue; n++; tree(px, pz, .9 + R() * .7, undefined, CAMINHOS.some(c => Math.hypot(c[0] - px, c[1] - pz) < 3.2) || Math.hypot(px - BOCA.x, pz - BOCA.z) < 11); }

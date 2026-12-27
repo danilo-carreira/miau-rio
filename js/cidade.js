@@ -1,6 +1,6 @@
 // A cidade que cresceu: avenidas, túnel, metrô, o Centro com estádio, porto e roda-gigante, e o lado novo de Niterói.
 import { T, Geo, WORLD, THIN, damp, lerp, seeded } from './ink.js';
-import { manto, via, H, CITY, PAV, AV, VIAS, ASFALTO, BLOCOS, MOEDAS, SEMA, chunk, boxS, cylS, caixaS, escorregador, tree, lamp, umbrella, building, roofs, placa, root } from './world.js';
+import { manto, via, H, CITY, PAV, AV, VIAS, ASFALTO, RETOS, bloco, suave, BLOCOS, MOEDAS, SEMA, chunk, boxS, cylS, caixaS, escorregador, tree, lamp, umbrella, building, roofs, placa, root } from './world.js';
 import { G, store } from './state.js';
 import { pow, confetti, CONF } from './fx.js';
 import { pl, setPos } from './player.js';
@@ -14,15 +14,13 @@ const PAL = ['#f3c9a0', '#cfe0ea', '#f1a896', '#efe6d2', '#b9d6c2', '#f2cf7d', '
 const moeda = (x, z) => MOEDAS.push([x, Math.max(H(x, z), CITY) + .9, z]);
 
 // ---------- ruas ----------
-export function rua(P, w, faixa = 1) { // pontos ligados por asfalto, com a faixa amarela no meio
-  ASFALTO.push([P, w]);
-  for (let i = 1; i < P.length; i++) {
-    const [a, b] = P[i - 1], [c, d] = P[i], L = Math.hypot(c - a, d - b), n = Math.ceil(L / 30), ry = Math.atan2(c - a, d - b); chunk(a, b).cyl(a, CITY + .012, b, w / 2, .03, ASF, { ...FX, seg: 18 });
-    for (let k = 0; k < n; k++) { const t = (k + .5) / n, x = a + (c - a) * t, z = b + (d - b) * t; chunk(x, z).box(x, CITY + .012, z, w, .03, L / n + .1, ASF, { ...FX, ry }); }
-    if (faixa) for (let s = 3; s < L - 1; s += 6) { const x = a + (c - a) * s / L, z = b + (d - b) * s / L; chunk(x, z).box(x, CITY + .035, z, .22, .02, 2.4, '#ffe27a', { sl: 1, ry }); }
-  }
+export const RUAS = []; // as estradas soltas: ruas.js põe nelas o meio-fio, a linha da borda e a faixa do meio
+export function rua(P0, w, faixa = 1, borda = 1) { // pontos ligados por asfalto contínuo, com as quinas viradas em curva
+  const P = suave(P0, w), n = P.length, N = P.map((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * w / 2, (a[0] - b[0]) / l * w / 2]; }), y = CITY + .027, o = { fx: [6] };
+  ASFALTO.push([P, w]); RUAS.push({ P, w, faixa, borda }); chunk(...P[0]).cyl(P[0][0], CITY + .012, P[0][1], w / 2, .03, ASF, { ...FX, seg: 24 });
+  for (let i = 1; i < n; i++) { const [a, b] = P[i - 1], [c, d] = P[i], m = N[i - 1], q = N[i], k = Math.ceil(Math.hypot(c - a, d - b) / 30), v = t => { const x = lerp(a, c, t), z = lerp(b, d, t), e = lerp(m[0], q[0], t), f = lerp(m[1], q[1], t); return [[x + e, y, z + f], [x - e, y, z - f]]; }; for (let j = 0; j < k; j++) { const [A, B] = v(j / k), [D, C] = v((j + 1) / k); chunk(lerp(a, c, (j + .5) / k), lerp(b, d, (j + .5) / k)).laje([A, B, C, D], ASF, o); } }
 }
-export function asfalto(x, z, w, d, y = .02) { ASFALTO.push([x, z, w, d]); chunk(x, z).quad(x, CITY + y, z, w, d, ASF, { fx: [6] }); }
+export function asfalto(x, z, w, d, y = .02) { ASFALTO.push([x, z, w, d]); RETOS.push([x, z, w, d, y, ASF]); }
 // poste na calçada e braço por cima da pista: as luzes olham para quem vem. e: 0 para a rua norte-sul, 1 para a leste-oeste
 function semaforo(x, z, ry, e, L) {
   const g = chunk(x, z), luzes = (a, b, c, k) => { g.box(a, b, c, .56 * k, 1.5 * k, .3 * k, '#2b2a38'); g.box(a, b, c - .13 * k, .84 * k, 1.78 * k, .06, '#ffd447'); g.box(a, b, c - .19 * k, .7 * k, 1.64 * k, .08, '#3a3950'); ['#ff3b3b', '#ffc928', '#35e06a'].forEach((q, i) => { const h = b + (.46 - i * .46) * k; g.cyl(a, h, c + .17 * k, .175 * k, .08 * k, q, { rx: Math.PI / 2, seg: 10, sl: 1, fx: [17, i, e] }); g.box(a, h + .19 * k, c + .27 * k, .4 * k, .05, .26 * k, '#2b2a38', { rx: .16 }); }); };
@@ -33,7 +31,7 @@ export function cruzamento(x, z, h, L) { const k = h + (h > 7 ? .2 : -.4); faixa
 export function parada(x, z, ry) { const g = chunk(x, z), y = PAV; g.at(x, y, z, ry); g.box(0, 2.6, 0, 4, .16, 1.6, '#2d7fc4'); g.box(0, 1.4, -.7, 3.8, 2, .1, '#bfe9f5', { fx: [4] }); for (const s of [-1.8, 1.8]) g.cyl(s, 1.3, .5, .06, 2.6, '#fff', { seg: 6 }); g.box(0, .5, -.35, 3, .12, .5, '#d98b4a'); g.cyl(2.6, 1.5, .5, .06, 3, '#fff', { seg: 6 }); g.sph(2.6, 3.1, .5, .42, .42, .08, '#ffd447', { seg: 14 }); g.box(2.6, 3.1, .58, .42, .24, .06, '#2d7fc4'); g.off(); boxS(x, z, 4, 1.4, y + 2.4, y + 2.7, { ry, bounce: 15 }); caixaS(x, z, ry, 0, -.7, 3.8, .16, y, y + 2.4, { vaza: 1 }); caixaS(x, z, ry, 0, -.35, 3, .5, y, y + .56); }
 export const faixas = (x, z, hx, hz) => { for (let k = -4; k <= 4; k++) { for (const s of [-1, 1]) { chunk(x, z).quad(x + k * 1.35, CITY + .05, z + s * hz, .7, 2.4, '#f7f4ea'); chunk(x, z).quad(x + s * hx, CITY + .05, z + k * 1.35, 2.4, .7, '#f7f4ea'); } } };
 export const PISO = { c: '#ddd8d2' }; // cada bairro pode ter a sua calçada
-export function calcada(cx, cz, c = PISO.c) { BLOCOS.push([cx, cz]); chunk(cx, cz).bot(cx, .6, cz, 32, PAV - .6, 32, c, { fx: [10] }); boxS(cx, cz, 32, 32, 0, PAV); for (const [a, b] of [[-15, -15], [15, 15]]) lamp(cx + a, cz + b, PAV); }
+export function calcada(cx, cz, c = PISO.c) { BLOCOS.push([cx, cz]); bloco(chunk(cx, cz), cx, cz, c); boxS(cx, cz, 32, 32, 0, PAV); for (const [a, b] of [[-15, -15], [15, 15]]) lamp(cx + a, cz + b, PAV); }
 export function quadra(cx, cz, lo, hi) {
   calcada(cx, cz); const h = (a, b) => Math.round((a + R() * (b - a)) / 3.1) * 3.1, B = (x, z, w, d, hh, f) => roofs.push(building(cx + x, cz + z, w, d, hh, pk(PAL), f)), t = Math.floor(R() * 4), S = 0, N = Math.PI, O = -Math.PI / 2, L = Math.PI / 2;
   if (t === 0) { B(-7.5, 7.5, 13, 13, h(lo, hi), S); B(8, 8, 11, 12, h(lo * .7, hi * .7), L); B(0, -8.5, 27, 10, h(lo * .5, hi * .6), N); } else if (t === 1) { B(-8.5, 0, 11, 26, h(lo * .7, hi * .8), O); B(7, 7.5, 14, 12, h(lo, hi), S); B(7, -8.5, 14, 10, h(lo * .5, hi * .5), N); }
@@ -136,7 +134,7 @@ function sobeRoda() {
 // ---------- montagem ----------
 export function buildCidade() {
   // ruas novas do Rio
-  rua(VIAS.tunel[0], 11.6); rua(VIAS.floresta[0], 8); rua(VIAS.lagoa[0], 8); rua(VIAS.praia[0], 8); rua(VIAS.barcas[0], 8); for (const z of [-22, 20]) rua([[-99, z], [-93, z]], 10, 0); tunel();
+  rua(VIAS.tunel[0], 11.6); rua(VIAS.floresta[0], 8); rua(VIAS.lagoa[0], 8); rua(VIAS.praia[0], 8); rua(VIAS.barcas[0], 8); tunel();
   // Centro
   asfalto(34, -400, 290, 198); const X = [-104, -58, -12, 34, 80, 126, 172], Z = [-308, -354, -400, -446, -492]; for (const x of X) for (const z of Z) { if (x === -58 && z === -446) continue; if (x > -104 && x < 172 && z < -308 && z > -492 && !(x === -58 || z === -446 && x < -12)) cruzamento(x, z, 8.2, 4.7); }
   for (const z of Z) for (let x = -100; x < 170; x += 6) { if (X.some(a => Math.abs(a - x) < 10) || z === -446 && x < -20) continue; chunk(x, z).quad(x, CITY + .05, z, 2.4, .22, '#ffe27a'); } for (const x of X) for (let z = -488; z < -310; z += 6) { if (Z.some(a => Math.abs(a - z) < 10) || x === -58 && z < -406) continue; chunk(x, z).quad(x, CITY + .05, z, .22, 2.4, '#ffe27a'); }
@@ -145,7 +143,7 @@ export function buildCidade() {
   for (let i = 0; i < 40; i++) { const x = -200 + R() * 84, z = -494 + R() * 190; const s = 1 + R() * .7; tree(x, z, s, undefined, Math.min(Math.abs(z + 492), Math.abs(z + 508)) < 9 || Math.hypot(x + 124, z + 556) < 16 || via(x, z) > .15); } for (let i = 0; i < 16; i++) { const a = R() * 6.28, x = -10 + Math.sin(a) * 52, z = -238 + Math.cos(a) * 46; if (z > -276) continue; tree(x, z, 1.1); }
   for (let i = 0; i < 9; i++) { moeda(AV + (i % 2 ? 3 : -3), -146 - i * 17); moeda(-95 + i * 30, -308); moeda(34, -320 - i * 18); } for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; moeda(103 + Math.sin(a) * 7, -331 + Math.cos(a) * 7); moeda(-142 + Math.sin(a) * 53, -8 + Math.cos(a) * 43); moeda(-58 + Math.sin(a) * 10, -446 + Math.cos(a) * 8); }
   // Niterói para o leste e a ligação com a ponte
-  rua(VIAS.mac[0], 10); rua(VIAS.parque[0], 8.6); ASFALTO.push([1000, 40, 88, 172]); chunk(1000, 40).quad(1000, CITY + .02, 40, 88, 172, ASF, { fx: [6] }); for (const x of [976, 1018]) for (const z of [-23, 19, 61, 103]) x === 976 && z === 61 ? parquinho(x, z) : quadra(x, z, 9, 22);
+  rua(VIAS.mac[0], 11); rua(VIAS.parque[0], 8.6); asfalto(1000, 40, 88, 172); for (const x of [976, 1018]) for (const z of [-23, 19, 61, 103]) x === 976 && z === 61 ? parquinho(x, z) : quadra(x, z, 9, 22);
   for (const x of [955, 997]) for (const z of [-2, 40, 82]) cruzamento(x, z, 6.4, 3.4); for (let z = -38; z < 122; z += 6) for (const x of [955, 997, 1039]) { if ([-44, -2, 40, 82, 124].some(a => Math.abs(a - z) < 7)) continue; chunk(x, z).quad(x, CITY + .05, z, .22, 2.4, '#ffe27a'); }
   for (const [n, x, z, y, r] of [['HOJE TEM CINE GATÃO!', 80, -298, 9, 0], ['PÃO QUENTINHO É NA PADARIA DO MIAU', 71, -72, 7.4, 0]]) { const g = chunk(x, z); placa(n, x, y, z, r, 13); for (const s of [-5.6, 5.6]) g.cyl(x + s, y / 2 + .4, z + Math.cos(r) * -.1, .16, y, '#3b4457', { seg: 6 }); g.box(x, y, z - Math.cos(r) * .04, 13.4, 2.1, .1, '#fff'); }
 }

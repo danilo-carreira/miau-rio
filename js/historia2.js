@@ -11,7 +11,7 @@ import { catById } from './content.js';
 import { vehs, poeVeiculo } from './life.js';
 import { near, gy, part, kill, setTarget, bubble } from './play.js';
 import { voar, stopDrive } from './games.js';
-import { CAMPO, DECK, K, malha } from './castelo.js';
+import { CAMPO, DECK, K, malha, surge } from './castelo.js';
 import { snd } from './audio.js';
 import { CAP, BAR, LEN, MAL, EU, quem, caixaLenco, robo, boneco, cena, conversa, pagina, gibi, solta, naHistoria, fiosDeOuro, narizGeo } from './historia.js';
 G.narizGeo = narizGeo;
@@ -54,8 +54,8 @@ CAP.push({ n: 'O Diário Perdido', min: 12, dono: 'marina', quem: 'Capitã Marin
 export { CAMPO, DECK }; let castelo = null, cai = 0;
 function fazCastelo() { castelo = new T.Group(); castelo.add(malha(1), malha(0)); castelo.visible = false; K.obj = castelo; root.add(castelo); }
 function updCastelo(dt) {
-  const h = G.save.hist, luta = naHistoria(4), on = (h !== 5 && !(naHistoria(5)) || luta) && !G.emCasa() && !(sky.fundo > 0) && cai < 9; K.cai = cai; castelo.visible = on; if (!on) return; castelo.children[0].visible = h < 6 || luta; castelo.children[1].visible = !castelo.children[0].visible; const dx = CAMPO.x - pl.p.x, dz = CAMPO.z - pl.p.z, D = Math.hypot(dx, dz), L = 250, k = D > L ? L / D : 1, bal = Math.sin(G.t * .5) * (luta ? 0 : 1.2 * SS(140, 230, D));
-  castelo.position.set(pl.p.x + dx * k, D > L ? lerp(DECK, 34 + Math.min(h, 5) * 5, SS(L, 520, D)) + bal : DECK + bal, pl.p.z + dz * k); castelo.scale.setScalar(D > L ? Math.min(1, k * (1.05 + Math.min(h, 4) * .14)) : 1); if (cai > 0) { cai += dt; castelo.position.y -= cai * cai * 2.2; castelo.rotation.z = cai * .06; }
+  const h = G.save.hist, luta = naHistoria(4), on = (h !== 5 && !(naHistoria(5)) || luta) && !G.emCasa() && !(sky.fundo > 0) && cai < 9; K.cai = cai; castelo.visible = on && K.v > .02; if (!castelo.visible) return; castelo.children[0].visible = h < 6 || luta; castelo.children[1].visible = !castelo.children[0].visible; const dx = CAMPO.x - pl.p.x, dz = CAMPO.z - pl.p.z, D = Math.hypot(dx, dz), L = 250, k = D > L ? L / D : 1, bal = Math.sin(G.t * .5) * (luta ? 0 : 1.2 * SS(140, 230, D));
+  castelo.position.set(pl.p.x + dx * k, D > L ? lerp(DECK, 34 + Math.min(h, 5) * 5, SS(L, 520, D)) + bal : DECK + bal, pl.p.z + dz * k); castelo.scale.setScalar((D > L ? Math.min(1, k * (1.05 + Math.min(h, 4) * .14)) : 1) * surge(K.v)); if (cai > 0) { cai += dt; castelo.position.y -= cai * cai * 2.2; castelo.rotation.z = cai * .06; }
 }
 
 // ---------- capítulo 5: batalha no céu ----------
@@ -80,7 +80,7 @@ const fuga = prox => {
   return { get text() { return i < 8 ? 'Segure o pulo e plane pelas luzes!' : 'Pouse na areia de Icaraí!'; }, max: 8, get n() { return ok; }, livre: 1, start() { DOM('O Castelo está caindo! Você ganhou as Asas de Luz: segure o pulo e plane!', 5); snd.mood = 'acao'; cai = .01; a = aro('#ffd447'); b = aro('#ffffff'); G.world.add(a, b); poe(); setPos(CAMPO.x + 2, DECK + 2, CAMPO.z + 14, .3); pl.v.set(2, 13, 9); pl.on = false; pl.air = .3; pl.flap = 3; G.cam.pitch = .3; G.cam.shake = 1; G.sfx.trovao(); },
     upd(dt) { t += dt; if (i < 8) { const q = ANEIS[i]; a.rotation.z += dt; setTarget(q[0], q[1] - 3, q[2]); const h = near(q[0], q[2]), foi = h < 6.2 && Math.abs(pl.p.y - q[1]) < 8; if (foi || h < 7 && pl.p.y < q[1] || pl.p.z > q[2] + 7) { if (foi) { ok++; addFish(3); G.sfx.pega(); burst(SH.estrela, pl.p, 16, { c: '#ffd447', s: .5, v: 7 }); pow(pick(['UHUUU!', 'QUE VISTA!', 'VUUUSH!']), pl.p, { dy: 2 }); } i++; poe(); } } else setTarget(748, gy(748, 56), 56); if (t > 2.5 && (pl.on || pl.st === 'nado') && pl.p.y < 40) { prox(); } }, clean() { kill(a); kill(b); } };
 };
-CAP.push({ n: 'O Castelo de Espuma', min: 17, dono: 'leo', quem: 'Comandante Léo', onde: 'no aeroporto', peixes: 80, chama: 'Está vendo aquele castelo roxo no céu? É a casa do Barão. E ele nunca esteve tão perto da cidade!', dom: ['asa', 'Asas de Luz', 'Bata as asas três vezes e plane bem mais longe!'], et: [
+CAP.push({ n: 'O Castelo de Espuma', min: 17, dono: 'leo', quem: 'Comandante Léo', onde: 'no aeroporto', peixes: 80, chama: 'Sabe o castelo do Barão? Ele fica invisível no céu de Niterói! Mas hoje eu passei voando pertinho e vi: ele nunca esteve tão perto da cidade!', dom: ['asa', 'Asas de Luz', 'Bata as asas três vezes e plane bem mais longe!'], et: [
   pagina(() => { const v = castelo.visible, p = castelo.position.clone(), k = castelo.scale.x; return [{ h: 9.6, em: [782, 1, -110], cam: [[824, 86, -104], [CAMPO.x - 3, DECK, CAMPO.z + 4], 54], monta() { castelo.visible = true; castelo.position.set(CAMPO.x, DECK, CAMPO.z); castelo.scale.setScalar(1); }, desfaz() { castelo.visible = v; castelo.position.copy(p); castelo.scale.setScalar(k); }, t: 'O Castelo de Espuma parou bem em cima de Niterói...', b: 'Amanhã é o dia do Grande Espirro!' }]; }, 'Vamos lá!'),
   prox => conversa([[quem('leo'), 'Meu aviãozinho leva você até lá! Mas o castelo tem oito bolhas-escudo em volta. Estoure todas antes de pousar.'], [quem('leo'), 'E, quando ele espirrar, segure firme no manche!', 'Decolar!']])(prox),
   escudo, convesa, fuga,
@@ -184,7 +184,7 @@ CAP.push({ n: 'O Espirro do Século', min: 17, dono: 'clara', quem: 'Curadora Cl
 // o que o povo comenta depois de cada capítulo
 G.fofoca = [
   ['O Barão Atchim anda aprontando...', 'A Dona Jurema tem um segredo para contar!'],
-  ['Você viu a fonte? Tem um Bigode de Ouro brilhando!', 'Que castelo roxo é aquele no céu?', 'Ouvi o seu Supermiado lá de casa!'],
+  ['Você viu a fonte? Tem um Bigode de Ouro brilhando!', 'Dizem que tem um castelo invisível no céu de Niterói. Será?', 'Ouvi o seu Supermiado lá de casa!'],
   ['Um carro com nariz! Cada coisa...', 'Você corre feito um cometa!', 'O castelo no céu está maior ou é impressão minha?'],
   ['O estádio abriu de novo! Obrigado!', 'Agora tem robô plantando flor no Centro!', 'Já são três Bigodes!'],
   ['Dizem que o Barão tinha um gatinho...', 'Aquele Lencinho não me engana.', 'O castelo está pertinho de Niterói!'],

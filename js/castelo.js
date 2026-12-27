@@ -2,14 +2,16 @@
 import { T, Geo, inkMats, SS, clamp, lerp, rnd } from './ink.js';
 import { H, cylS, boxS } from './world.js';
 import { G, store } from './state.js';
-import { pl, setPos, startGlider } from './player.js';
+import { pl, setPos, setFace, startGlider, endGlider } from './player.js';
 import { SH, spawn, burst, pow, speak } from './fx.js';
 import { offer } from './life.js';
 import { part } from './play.js';
 import { conduz, stopDrive } from './games.js';
 import { entraReino } from './reino.js';
-export const CAMPO = { x: 764, z: -178, y: 1.2 }, DECK = 62, K = { obj: null, cai: 0, real: false }; // K.obj: o desenho do castelo (quem cria é a história)
-G.pinosMais = put => put('lugar', 'coroa', 'Castelo voador', CHAO.x, CHAO.z, (G.save.marcas.dif || []).includes('reino') ? 'A porta leva ao Reino de Nuvem. Suba pela nuvem ou pouse o avião.' : 'Suba pela nuvem-elevador ou pouse o avião na pista. A porta está brilhando...', { r: 1.2, c: '#c39bff' });
+export const CAMPO = { x: 764, z: -178, y: 1.2 }, DECK = 62, K = { obj: null, cai: 0, real: false, v: 0, fica: 0 }; // K.obj: o desenho do castelo (quem cria é a história)
+export const RAMPA_R = { x: 952, z: -139 }; // de onde se pula de asa-delta, no alto do morro do Roncador
+export const surge = v => v >= 1 ? 1 : v <= 0 ? .001 : 1 + 2.2 * (v - 1) ** 3 + 1.2 * (v - 1) ** 2; // cresce, passa um tiquinho do tamanho e assenta
+G.pinosMais = put => put('lugar', 'coroa', 'Castelo invisível', RAMPA_R.x, RAMPA_R.z, (G.save.marcas.dif || []).includes('reino') ? 'Ele aparece para quem voa: pule de asa-delta aqui do alto ou passe perto de avião. A porta leva ao Reino de Nuvem.' : 'Dizem que há um castelo invisível no céu. Ele só aparece para quem voa: pule de asa-delta do alto do morro do Roncador!', { r: 1.2, c: '#c39bff' });
 const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z), PISTA_Z = [13, 47], CHAO = { x: CAMPO.x + 35, z: CAMPO.z + 20 }, CAIS = { x: CAMPO.x + 8.6, z: CAMPO.z + 27 };
 const S = []; let ligado = 1, elev = null, porta = null, viagem = 0, emCima = 0;
 
@@ -48,22 +50,36 @@ function sobe(paraCima) {
     G.cam.yaw += ((paraCima ? 1.1 : 3.4) - G.cam.yaw) * Math.min(1, dt); G.cam.pitch += (.18 - G.cam.pitch) * Math.min(1, dt); if (Math.random() < dt * 14) spawn(SH.fumaca, elev.position.x + rnd(-1.4, 1.4), elev.position.y - .5, elev.position.z + rnd(-1.4, 1.4), { vy: -1, g: 0, s: .4, l: 1.2, c: '#fff' }); if (t >= T_ + .2) { chegou = 1; stopDrive(); } return 0;
   }, () => { viagem = 0; if (!chegou) { elev.position.set(CHAO.x, H(CHAO.x, CHAO.z) + .7, CHAO.z); emCima = 0; return; } emCima = paraCima ? 1 : 0; if (paraCima) { setPos(CAIS.x - 2.6, DECK + .05, CAIS.z, -1.57); G.ui.caption('O castelo do Barão! A porta está brilhando...'); G.marca('dif', 'castelo'); store(); } else voltaChao(); pl.on = true; });
 }
+// ---------- invisível: só aparece para quem voa por perto ----------
+let brilho = 0;
+function aparece(dt, D) {
+  const p = pl.p, luta = G.mission && G.mission.historia && G.mission.cap === 4, voa = pl.st === 'asa' || pl.st === 'aviao' || p.y > 24 && !pl.on && (G.drive || pl.glide || pl.veh), em = p.y > DECK - 14 && D < 75; if (luta) { K.v = 1; K.fica = 5; return; } if (G.noReino) return; if (chaoPorta()) { K.v = K.fica = 0; return; }
+  if (viagem || em || voa && D < 240) { if (K.fica <= 0 && !em) { G.sfx.sino(); setFace('uau', 1.6); pow('PLIM!', { x: CAMPO.x, y: DECK + 6, z: CAMPO.z }, { s: 90, dy: 8, c: '#ff8fd0' }); brilho = 1.6; if (G.mode === 'jogo' && !G.mission) { G.ui.caption(pl.st === 'asa' || pl.st === 'aviao' ? 'Um castelo invisível! Ele só aparece para quem voa. Toque em “Pousar no castelo”!' : 'Um castelo invisível! Ele só aparece para quem voa.'); G.hint = { x: CAMPO.x, y: DECK, z: CAMPO.z + 20, t: 30 }; } } K.fica = 5; } else K.fica -= dt;
+  if (em && !viagem) K.v = 1; /* quem já está em cima nunca cai pelo chão invisível */ const ia = K.v; K.v = clamp(K.v + dt * (K.fica > 0 ? .75 : -1.1), 0, 1); if (ia > .3 && K.v <= .3 && K.fica <= 0 && D < 260) { burst(SH.fumaca, { x: CAMPO.x, y: DECK, z: CAMPO.z }, 26, { v: 14, up: 6, s: 2.4, c: '#ffe0f0' }); if (G.hint && G.hint.y === DECK) G.hint = null; }
+  brilho -= dt; if (brilho > 0 && D < 260) for (let i = 0; i < 3; i++) { const a = rnd(6.28), r = rnd(6, 26); spawn(SH.estrela, CAMPO.x + Math.sin(a) * r, DECK + rnd(-8, 18), CAMPO.z + 12 + Math.cos(a) * r, { vy: rnd(-1, 3), g: 0, s: rnd(.8, 1.8), l: 1.4, c: ['#ffe25c', '#ff8fd0', '#c39bff', '#8fe3ff'][i] }); }
+}
 export function updateCastelo(dt) {
-  const o = K.obj, D = near(CAMPO.x, CAMPO.z); K.real = !!(o && o.visible && D < 200 && !K.cai && !G.noReino); liga(K.real && !(G.mission && G.mission.historia && G.mission.cap === 4) ? 1 : 0); if (!elev || G.noReino) return; const perto = D < 260, p = pl.p; elev.visible = perto && o && (o.visible || viagem) && !chaoPorta(); porta.visible = perto && chaoPorta(); if (!perto) return;
+  const o = K.obj, D = near(CAMPO.x, CAMPO.z); aparece(dt, D); K.real = !!(o && o.visible && K.v > .95 && D < 200 && !K.cai && !G.noReino); liga(K.real && !(G.mission && G.mission.historia && G.mission.cap === 4) ? 1 : 0); if (!elev || G.noReino) return; const perto = D < 260, p = pl.p; elev.visible = perto && o && (o.visible || viagem) && !chaoPorta(); porta.visible = perto && chaoPorta(); if (!perto) return;
   if (!viagem) { const alto = ligado && p.y > DECK - 12, q = alto ? [CAIS.x + 1.4, DECK - .3, CAIS.z] : [CHAO.x, H(CHAO.x, CHAO.z) + .7, CHAO.z]; if (alto !== !!emCima) { emCima = alto ? 1 : 0; elev.position.set(...q); } elev.position.y = q[1] + Math.sin(G.t * 1.8) * .12; elev.rotation.y += (Math.atan2(p.x - elev.position.x, p.z - elev.position.z) - elev.rotation.y) * Math.min(1, dt * 2); }
+  if (G.mode === 'jogo' && !G.mission && !G.drive && pl.st === 'asa' && ligado && near(CAMPO.x, CAMPO.z + 20) < 190 && p.y > 24) offer('Pousar no castelo', 'coroa', .05, pousaDeAsa);
   if (G.mode !== 'jogo' || G.mission || G.passando || pl.st !== 'livre' || pl.veh) return;
-  if (D < 175 && p.y < 40 && ligado && !(G.save.marcas.dif || []).includes('castelo') && G.save.tut > 2 && G.marca('dica', 'castelo')) G.ui.caption('Olha o castelo voador! A porta está brilhando. Uma nuvem gordinha leva até lá!');
+  if (near(RAMPA_R.x, RAMPA_R.z) < 9 && p.y > 35 && !(G.save.marcas.dif || []).includes('castelo') && G.marca('dica', 'rampaCastelo')) G.ui.caption('Tem um brilho estranho no céu, ali na frente... Pule de asa-delta para descobrir o que é!');
   if (chaoPorta()) { if (near(CHAO.x, CHAO.z) < 1.5) entraCastelo(); else if (near(CHAO.x, CHAO.z) < 26 && G.marca('dica', 'porta')) G.ui.caption('O castelo caiu, mas a porta ficou em pé! Tem luz saindo dela...'); return; }
-  if (!ligado) return; if (p.y < DECK - 12) { const d = near(CHAO.x, CHAO.z); if (d < 3.6) offer('Subir ao castelo', 'nuvem', .1, () => sobe(1)); else if (d < 30 && G.marca('dica', 'nuvem')) speak('Psiu! Quer uma carona até o castelo?', () => elev.position, { dy: 2.6, who: elev, l: 3.4 }); return; }
+  if (!ligado) return; if (p.y < DECK - 12) { if (near(CHAO.x, CHAO.z) < 3.6) offer('Subir ao castelo', 'nuvem', .1, () => sobe(1)); return; }
   if (Math.hypot(p.x - CAMPO.x, p.z - CAMPO.z + 2.4) < 1.5 && Math.abs(p.y - DECK) < 2) return entraCastelo(); if (near(CAIS.x + 1.4, CAIS.z) < 3.4) offer('Descer de nuvem', 'nuvem', .1, () => sobe(0)); else if (Math.hypot(p.x - CAMPO.x + 4.6, p.z - CAMPO.z - PISTA_Z[1] + 4) < 3) offer('Voar de asa-delta', 'asa', .1, () => { pl.yaw = .5; G.cam.yaw = .5 + Math.PI; setPos(CAMPO.x, DECK + .4, CAMPO.z + PISTA_Z[1] - 1, .5); startGlider(); });
 }
 // ---------- o avião pousa sozinho na pista de nuvem ----------
 export const daPouso = () => ligado && Math.hypot(pl.p.x - CAMPO.x, pl.p.z - CAMPO.z - 20) < 78 && pl.p.y > 26;
-export function pousoAuto() {
+// ---------- a asa-delta também pousa ----------
+function pousaDeAsa() {
+  const f = pousoAuto(.4); let ok = 0; G.ui.toast('Pista de nuvem à vista! Pouso automático.', 'nuvem'); G.hint = null; conduz(dt => { G.cam.yaw += Math.atan2(Math.sin(pl.yaw + Math.PI - G.cam.yaw), Math.cos(pl.yaw + Math.PI - G.cam.yaw)) * Math.min(1, dt * 2.4); if (Math.random() < dt * 20) spawn(SH.estrela, pl.p.x + rnd(-3, 3), pl.p.y + 2, pl.p.z, { c: '#ffe25c', s: .3, g: 0, l: .8 }); const fim = f(dt), v = pl.sp; if (fim) { ok = 1; stopDrive(); } return v; },
+    () => { endGlider(); pl.tilt = pl.bank = 0; if (ok) chegouPouso('asa'); });
+}
+export function pousoAuto(h = .95) {
   const p = pl.p, z1 = CAMPO.z + PISTA_Z[1], a = p.clone(), v = new T.Vector3(Math.sin(pl.yaw), 0, Math.cos(pl.yaw)).multiplyScalar(38).add(a), b = new T.Vector3(CAMPO.x, DECK + 1.6, z1 + 3), c = new T.Vector3(CAMPO.x, DECK + 13, z1 + 58), C = new T.CubicBezierCurve3(a, new T.Vector3(v.x, Math.max(a.y, DECK + 10), v.z), c, b), L = Math.max(60, C.getLength()), q = new T.Vector3(); let u = 0, sp = 21, st = 0;
   return dt => { // devolve true quando parou
     if (!st) { u += dt * sp / L; C.getPoint(Math.min(1, u), q); const dx = q.x - p.x, dz = q.z - p.z, y = q.y - p.y; if (dx * dx + dz * dz > 1e-5) { const w = Math.atan2(dx, dz), e = Math.atan2(Math.sin(w - pl.yaw), Math.cos(w - pl.yaw)); pl.bank += (clamp(-e / Math.max(dt, .001) * .35, -.8, .8) - pl.bank) * Math.min(1, dt * 4); pl.yaw += e * Math.min(1, dt * 9); pl.tilt += (clamp(-Math.atan2(y, Math.hypot(dx, dz)), -.5, .5) - pl.tilt) * Math.min(1, dt * 5); } p.copy(q); if (u >= 1) { st = 1; G.sfx.puf(); burst(SH.fumaca, p, 14, { y: -.7, s: .6, c: '#fff' }); } }
-    else { sp = Math.max(0, sp - dt * 13); p.z -= sp * dt; p.x += (CAMPO.x - p.x) * Math.min(1, dt * 3); p.y += (DECK + .95 - p.y) * Math.min(1, dt * 8); pl.yaw += Math.atan2(Math.sin(Math.PI - pl.yaw), Math.cos(Math.PI - pl.yaw)) * Math.min(1, dt * 6); pl.bank += -pl.bank * Math.min(1, dt * 6); pl.tilt += -pl.tilt * Math.min(1, dt * 6); if (sp <= 0) return true; } pl.sp = sp; return false; };
+    else { sp = Math.max(0, sp - dt * 13); p.z -= sp * dt; p.x += (CAMPO.x - p.x) * Math.min(1, dt * 3); p.y += (DECK + h - p.y) * Math.min(1, dt * 8); pl.yaw += Math.atan2(Math.sin(Math.PI - pl.yaw), Math.cos(Math.PI - pl.yaw)) * Math.min(1, dt * 6); pl.bank += -pl.bank * Math.min(1, dt * 6); pl.tilt += -pl.tilt * Math.min(1, dt * 6); if (sp <= 0) return true; } pl.sp = sp; return false; };
 }
 export const VAGA_C = { x: CAMPO.x + 2.9, y: DECK + .95, z: CAMPO.z + 21, yaw: 0 };
-export function chegouPouso() { setPos(CAMPO.x - .6, DECK + .05, CAMPO.z + 17.4, Math.PI); pl.on = true; G.cam.yaw = 0; pow('POUSO NAS NUVENS!', pl.p, { dy: 2.4 }); G.marca('dif', 'castelo'); if (G.marca('dif', 'pousocast')) { G.ganha(20, 'Pousou no castelo voador!'); G.ui.caption('A porta do castelo está brilhando. O que será que tem lá dentro?'); } store(); }
+export function chegouPouso(de) { setPos(CAMPO.x - .6, DECK + .05, CAMPO.z + 17.4, Math.PI); pl.on = true; G.cam.yaw = 0; pow('POUSO NAS NUVENS!', pl.p, { dy: 2.4 }); G.marca('dif', 'castelo'); if (G.marca('dif', de ? 'asacast' : 'pousocast')) { G.ganha(20, de ? 'Pousou de asa-delta no castelo!' : 'Pousou no castelo voador!'); G.ui.caption('A porta do castelo está brilhando. O que será que tem lá dentro?'); } store(); }

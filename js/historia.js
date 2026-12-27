@@ -107,6 +107,15 @@ G.ui.historia = () => {
     if (ok) r.append(mk('button', 'mais', 'De novo', () => { f(); if (G.mission) quitMission(); vaiAte(C, () => comeca(i, 0, 1)); })); else if (agora && !fl) r.append(mk('button', 'mais', 'Ir', () => { f(); if (G.mission) quitMission(); vaiAte(C); })); L.append(r); });
   const bg = el('div', 'bigodes'); for (let j = 0; j < 6; j++) bg.append(el('i', j < s.hist ? 'on' : '')); f = folha('grande historia', [el('h2', '', 'Minha história'), el('p', 'rank', RANK[s.hist]), bg, el('p', 'dica', s.hist > 5 ? 'Você salvou a cidade! Os capítulos podem ser jogados de novo.' : 'Junte os seis Bigodes de Ouro do Gatão. Cada um traz um dom!'), L]);
 };
+// ---------- tela "Meus poderes": o que cada um faz e como usar ----------
+G.ui.poderes = () => {
+  const s = G.save, L = el('div', 'caps'), poe = (i, n, t, tem) => { const r = el('div', 'dom' + (tem ? '' : ' falta')), q = el('div'); r.innerHTML = ic(tem ? i : 'cadeado'); q.append(el('b', '', tem ? n : 'Poder secreto'), el('span', '', t)); r.append(q); L.append(r); }; let f;
+  poe('asa', 'Mochila de asas', 'No ar, toque em pular de novo. Segure para planar.', 1);
+  poe('focinho', 'Força do Roncador', s.ronc.ok ? 'Toque em pular e, no ar, toque na patinha amarela: PANCADA! Ela faz tudo pular e desenterra trufas. Escalar montanha também cansa menos.' : 'Alguém ronca dentro de um morro de Niterói. Vá até o fundo da caverna!', s.ronc.ok); if (s.ronc.ok) L.append(mk('button', 'bt leve', 'Treinar a pancada', () => { f(); G.treinaPancada(); }));
+  poe('mergulho', 'Cauda de Sereia', s.gruta.ok ? 'Nade muito mais rápido e desça até 70 metros sem submarino.' : 'Uma gruta brilha no fundo do mar, perto do Pão de Açúcar.', s.gruta.ok);
+  CAP.forEach((C, i) => poe(C.dom[0], C.dom[1], i < s.hist ? C.dom[2] : `Termine o capítulo ${i + 1} da história.`, i < s.hist));
+  const rl = el('div', 'rola'); rl.append(L); f = folha('grande historia', [el('h2', '', 'Meus poderes'), el('p', 'dica', 'Como usar cada um'), rl]);
+};
 function vaiAte(C, fim) { G.ui.pageTurn(() => { G.home(); const n = dono(C), x = n.x + Math.sin(n.ry) * 2, z = n.z + Math.cos(n.ry) * 2, q = { x, z }; push(q, .4, n.y + .1); setPos(q.x, gy(q.x, q.z, n.y + .5), q.z, n.ry + Math.PI); if (fim) setTimeout(() => { if (G.mode === 'jogo' && !G.mission) fim(); }, 700); }); }
 
 // ---------- peças que se repetem ----------

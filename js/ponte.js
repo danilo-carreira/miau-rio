@@ -1,6 +1,6 @@
 // A ponte comprida: vão alto para os navios, placas de estrada, mirante no meio, elevador, tobogã e a Ilha Fiscal lá embaixo.
 import { T, Geo, inkMats, clamp, damp, lerp, pick } from './ink.js';
-import { regionAt, H, CITY, PONTE, ponteY, FISCAL, chunk, boxS, cylS, solid, placa, lamp, palm, MOEDAS, root } from './world.js';
+import { RETOS, regionAt, H, CITY, PONTE, ponteY, FISCAL, chunk, boxS, cylS, solid, placa, lamp, palm, MOEDAS, root } from './world.js';
 import { G } from './state.js';
 import { pl, setFace, board } from './player.js';
 import { SH, spawn, pow, speak } from './fx.js';
@@ -17,7 +17,7 @@ const TOB = new T.CatmullRomCurve3([[509, TOPO + .1, -43.2], [512.5, TOPO - .1, 
 let elev, navio, lados = [0, 0], velas = [], fala = 0, navT = 0, buz = 6;
 
 export function buildPonte() {
-  chunk(165, PONTE).quad(163, CITY + .03, PONTE, 84, 11, '#6b6e80', { fx: [6] }); for (let x = 124; x < 204; x += 6) chunk(x, PONTE).quad(x, CITY + .06, PONTE, 2.4, .22, '#ffe27a');
+  RETOS.push([163, PONTE, 84, 11, .03, '#6b6e80']); for (let x = 124; x < 204; x += 6) chunk(x, PONTE).quad(x, CITY + .06, PONTE, 2.4, .22, '#ffe27a');
   for (let x = 203, i = 0; x < 736; x += 5, i++) {
     const a = ponteY(x), b = ponteY(x + 5), m = (a + b) / 2, rz = Math.atan2(b - a, 5), g = chunk(x, PONTE), vao = x > 392 && x < 468, mir = x > 485 && x < 513;
     g.box(x + 2.5, m - .42, PONTE, 5.2, .8, 11.6, vao ? '#5f86b8' : '#d3d7e0', { rz }); g.box(x + 2.5, m + .01, PONTE, 5.2, .06, 10.2, '#6b6e80', { rz, fx: [6] }); if (i % 2) g.box(x + 2.5, m + .06, PONTE, 2.4, .04, .22, '#ffe27a', { rz }); for (const s of [-1, 1]) g.box(x + 2.5, m + .055, PONTE + s * 4.55, 5.2, .03, .14, '#f7f4ea', { rz, sl: 1 });

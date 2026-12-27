@@ -1,0 +1,83 @@
+// O Kartódromo do Miau: um oito com ponte, zebras, rampa, túnel de gato, arquibancada cheia, boxes e pódio. A corrida mora em kart.js.
+import { seeded, lerp } from './ink.js';
+import { H, CITY, KART, ASFALTO, MOEDAS, chunk, solid, boxS, cylS, caixaS, placa, lamp, palm, arvoreta } from './world.js';
+import { asfalto } from './cidade.js';
+import { FROTA } from './life.js';
+const { P, Y, A, C, n, em, hw, S, baixo, alto, salto } = KART, R = seeded(4141), pk = a => a[Math.floor(R() * a.length)], PI = Math.PI, Q = PI / 2, CONF = ['#ff5d9d', '#ffd447', '#49c6e5', '#6fd66b', '#b06bea', '#ff8a2e'], ASF = '#565a70', LUZ = { fx: [13] };
+export const PADS = [[15, 0], [79, 0], [118, 0], [146, 2.6], [198, 0]], FILAS = [23, 73, 134, 175], PODIO = { x: -774, z: -143.5 }, BOX = { x: -693, z: -110.6 };
+// ponto da pista: u índice (pode ser quebrado), l distância para a direita de quem corre
+export function ponto(u, l = 0) { const i = Math.floor(u), t = u - i, a = em(i), b = em(i + 1), y = lerp(Y[a], Y[b], t); let d = A[b] - A[a]; d = Math.atan2(Math.sin(d), Math.cos(d)); const r = A[a] + d * t; return [lerp(P[a][0], P[b][0], t) - Math.cos(r) * l, CITY + y, lerp(P[a][1], P[b][1], t) + Math.sin(r) * l, r]; }
+const quad = (i, l0, l1, y, c, o, t0 = 0, t1 = 1) => { const a = ponto(i + t0, l0), b = ponto(i + t0, l1), d = ponto(i + t1, l0), e = ponto(i + t1, l1), h = q => [q[0], q[1] + y, q[2]]; chunk((a[0] + e[0]) / 2, (a[2] + e[2]) / 2).laje(l0 < l1 ? [h(a), h(b), h(e), h(d)] : [h(b), h(a), h(d), h(e)], c, o); };
+const longe = (i, l, m) => { const p = ponto(i, l); return P.every((q, j) => Math.min(Math.abs(j - i), n - Math.abs(j - i)) < 9 || Math.hypot(q[0] - p[0], q[1] - p[2]) > m); }, naPonte = i => Y[em(i)] > .05;
+
+export function buildKartodromo() { pista(); ponte(); rampa(); muros(); largada(); boxes(); arquibancadas(); podio(); enfeites(); }
+function pista() {
+  ASFALTO.push([[...P, P[0]], hw * 2]);
+  for (let i = 0; i < n; i++) {
+    quad(i, -hw, hw, .036, ASF, { fx: [6] }); const c = Math.abs(C[i]), forte = c > .026;
+    for (const s of [-1, 1]) if (forte && !naPonte(i)) for (const [k, q] of [[0, '#e8433f'], [.5, '#fffdf6']]) quad(i, s * (hw - .35), s * (hw + .75), .05, q, {}, k, k + .5); else quad(i, s * (hw - .42), s * (hw - .24), .05, '#fffdf6');
+    if (i % 3 === 0 && c < .02 && !PADS.some(p => Math.abs(p[0] - i) < 3) && !(i > salto - 5 && i < salto + 5) && i > 4 && i < n - 8) quad(i, -.1, .1, .05, '#8f94ab', {}, 0, .8);
+    // setas amarelas antes das curvas fechadas
+    if (c < .02 && Math.abs(C[em(i + 7)]) > .05 && Math.abs(C[em(i + 6)]) <= .05) { const d = C[em(i + 8)] > 0 ? -1 : 1; for (let k = 0; k < 3; k++) seta(i - 3 + k * 1.6, 0, d); }
+  }
+  for (const [u, l] of PADS) turbo(u, l); for (let i = 4; i < n; i += 5) if (!(i > salto - 3 && i < salto + 9)) { const p = ponto(i, Math.sin(i * .7) * 2.6); MOEDAS.push([p[0], p[1] + .9, p[2]]); }
+}
+function seta(u, l, d) { const p = ponto(u, l), g = chunk(p[0], p[2]), y = p[1] + .052, c = Math.cos(p[3]), s = Math.sin(p[3]), W = (a, b) => [p[0] - c * a + s * b, y, p[2] + s * a + c * b]; for (const e of [-1, 1]) { const q = [W(d * -1.5, e * 1.5), W(d * -.5, e * 1.5), W(d * 1.4, 0), W(d * .4, 0)]; const k = (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]); g.laje(k > 0 ? q : [q[0], q[3], q[2], q[1]], '#ffd447'); } }
+function turbo(u, l) { // faixa de turbo: setas acesas no chão
+  for (let k = 0; k < 2; k++) quad(Math.floor(u) + k, l - 1.9, l + 1.9, .046, k % 2 ? '#ff8a2e' : '#ff6a3a', LUZ); for (let k = 0; k < 4; k++) { const p = ponto(u + .12 + k * .5, l), g = chunk(p[0], p[2]), c = Math.cos(p[3]), s = Math.sin(p[3]), W = (a, b) => [p[0] - c * a + s * b, ponto(u + .12 + k * .5 + b / S)[1] + .058, p[2] + s * a + c * b]; for (const e of [-1, 1]) { const q = [W(e * 1.6, -.5), W(e * 1.6, .05), W(0, .85), W(0, .3)], v = (q[1][2] - q[0][2]) * (q[2][0] - q[0][0]) - (q[1][0] - q[0][0]) * (q[2][2] - q[0][2]); g.laje(v > 0 ? q : [q[0], q[3], q[2], q[1]], '#fff6b0', LUZ); } }
+}
+// ---------- a ponte do cruzamento, com a cara do gato em cima da passagem ----------
+function ponte() {
+  for (let i = 94; i < 133; i++) {
+    const a = P[i], b = P[i + 1], y0 = CITY + Y[i], y1 = CITY + Y[i + 1], m = (y0 + y1) / 2; if (m < CITY + .04) continue; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), r = Math.atan2(b[0] - a[0], b[1] - a[1]), rx = -Math.atan2(y1 - y0, L), x = (a[0] + b[0]) / 2, z = (a[1] + b[1]) / 2, g = chunk(x, z), c = Math.cos(r), s = Math.sin(r), aberto = m > CITY + 2.4, h = aberto ? .7 : m - CITY + .7;
+    if (aberto) g.box(x, m - h / 2 - .14, z, hw * 2 + 1.5, h, L + .1, i % 2 ? '#f0a35a' : '#f4b06c', { ry: r, rx }); else if (Math.min(y0, y1) > CITY + .5) g.bot(x, CITY - .3, z, hw * 2 + 1.5, Math.min(y0, y1) - CITY - .25, L + .1, i % 2 ? '#f0a35a' : '#f4b06c', { ry: r }); if (!aberto) g.box(x, m - .48, z, hw * 2 + 1.52, .6, L + .1, i % 2 ? '#f0a35a' : '#f4b06c', { ry: r, rx });
+    solid({ x, z, hw: hw + .75, hd: L / 2 + .3, ry: r, y0: aberto ? Math.min(y0, y1) - .9 : 0, y1: Math.max(y0, y1) + .05, tp: (X, Z) => lerp(y0, y1, Math.max(0, Math.min(1, ((X - a[0]) * s + (Z - a[1]) * c) / L))) + .035 });
+    for (const e of [-1, 1]) { const o = e * (hw + .55), X = x - c * o, Z = z + s * o; g.box(X, m + .42, Z, .32, .84, L + .12, i % 2 ? '#e8433f' : '#fffdf6', { ry: r, rx }); g.box(X, m + .9, Z, .42, .16, L + .12, '#33304a', { ry: r, rx }); boxS(X, Z, .4, L + .3, m - .8, m + .95, { ry: r, vaza: 1 }); }
+    if (aberto && i % 4 === 0) for (const e of [-1, 1]) { const X = x - c * e * 5, Z = z + s * e * 5; if (P.every((q, j) => j > 60 || Math.hypot(q[0] - X, q[1] - Z) > hw + 1.6)) { g.bot(X, CITY - 1, Z, 1.3, m - CITY + .4, 1.3, '#e88a4a', { ry: r }); boxS(X, Z, 1.3, 1.3, 0, m - .6, { ry: r }); } }
+  }
+  for (const e of [-1, 1]) { const q = ponto(baixo + .3 + e * 2.95), g = chunk(q[0], q[2]), y = CITY + Y[alto]; g.at(q[0], y, q[2], q[3] + (e > 0 ? 0 : PI)); for (const s of [-1, 1]) { g.sph(s * 2.5, 1.5, .1, 1.25, 1.35, .5, '#fffdf6', { seg: 16, ...LUZ }); g.sph(s * 2.35, 1.45, .5, .6, 1, .2, '#2c2233', { seg: 12 }); g.cone(s * 4.4, 2.4, -.3, 1.5, 2.8, '#f0a35a', { seg: 4, rz: -s * .25 }); g.cone(s * 4.35, 2.2, .1, .8, 1.7, '#ffc9a8', { seg: 4, rz: -s * .25 }); for (const k of [-1, 1]) g.box(s * 4.9, -.2 + k * .55, .3, 2.6, .12, .12, '#4a2d3c', { rz: s * k * .16 }); } g.sph(0, .35, .5, .75, .5, .4, '#e8436d', { seg: 12 }); g.off(); }
+}
+// ---------- a rampa do salto ----------
+function rampa() {
+  const N = 4, H_ = 1.7, y = k => CITY + H_ * (k / N) ** 1.35; for (let k = 0; k < N; k++) { const u = salto + k, a = ponto(u), b = ponto(u + 1), x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, r = a[3], L = Math.hypot(b[0] - a[0], b[2] - a[2]), g = chunk(x, z), h = [y(k), y(k + 1)], rx = -Math.atan2(h[1] - h[0], L); g.box(x, (h[0] + h[1]) / 2 - .13, z, hw * 1.7, .3, L / Math.cos(rx) + .06, k % 2 ? '#49c6e5' : '#ffd447', { ry: r, rx }); g.bot(x, CITY - .1, z, hw * 1.66, Math.max(.05, (h[0] + h[1]) / 2 - CITY - .16), L, '#2d7fa4', { ry: r }); solid({ x, z, hw: hw * .85, hd: L / 2 + .15, ry: r, y0: 0, y1: h[1], tp: (X, Z) => lerp(h[0], h[1], Math.max(0, Math.min(1, ((X - a[0]) * Math.sin(r) + (Z - a[2]) * Math.cos(r)) / L))) + .04 }); }
+  const e = ponto(salto + N - .05), g = chunk(e[0], e[2]); g.at(e[0], CITY, e[2], e[3]); for (const s of [-1, 1]) { g.cyl(s * 5.7, 1.6, 0, .14, 3.2, '#fffdf6', { seg: 7 }); g.box(s * 5.7 + s * .7, 2.8, 0, 1.4, .8, .05, s > 0 ? '#ff5d9d' : '#6fd66b', { fx: [12, .03] }); } g.off(); for (const s of [-1, 1]) { const q = ponto(salto + N, s * 5.7); cylS(q[0], q[2], .16, 0, CITY + 3.2, { vaza: 1 }); }
+}
+// ---------- muretas coloridas e pilhas de pneu: ninguém sai do kartódromo sem querer ----------
+function muros() {
+  const M = hw + 5.3, cor = ['#e8433f', '#fffdf6', '#2d7fc4', '#fffdf6', '#ffd447', '#fffdf6']; for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+    if (Y[i] > .25 || Y[em(i + 1)] > .25 || !longe(i + .5, s * M, hw + 3.2)) continue; const a = ponto(i, s * M), b = ponto(i + 1, s * M), x = (a[0] + b[0]) / 2, z = (a[2] + b[2]) / 2, L = Math.hypot(b[0] - a[0], b[2] - a[2]), r = Math.atan2(b[0] - a[0], b[2] - a[2]); if (L < .3 || x > -720 && x < -704 && z > -122) continue; const y = Math.max(CITY, H(x, z)), g = chunk(x, z);
+    if (Math.abs(C[i]) > .045 && C[i] * s > 0) { for (let k = 0; k < Math.ceil(L / .8); k++) { const t = (k + .5) / Math.ceil(L / .8), X = lerp(a[0], b[0], t), Z = lerp(a[2], b[2], t); for (let h = 0; h < 3; h++) g.tor(X, y + .17 + h * .32, Z, .3, .16, h === 1 ? '#fffdf6' : pk(['#2b2a38', '#2b2a38', '#e8433f']), { rx: Q, seg: 9 }); } } else { g.bot(x, y - .2, z, .34, .95, L + .06, cor[i % 6], { ry: r }); g.box(x, y + .79, z, .42, .1, L + .06, '#33304a', { ry: r }); }
+    boxS(x, z, .6, L + .2, 0, y + .95, { ry: r, vaza: 1 });
+  }
+}
+// ---------- a largada ----------
+function largada() {
+  for (let j = 0; j < 2; j++) for (let k = 0; k < 14; k++) quad(0, -hw + .4 + k * .8, -hw + .4 + (k + 1) * .8, .056, (j + k) % 2 ? '#fffdf6' : '#2b2a38', {}, j * .27, (j + 1) * .27);
+  for (let k = 0; k < 6; k++) { const u = VAGA(k), l = LADO(k), p = ponto(u, l), g = chunk(p[0], p[2]); g.at(p[0], p[1] + .052, p[2], p[3]); for (const s of [-1, 1]) g.box(s * 1.1, 0, .2, .12, .012, 2.6, '#fffdf6', { sl: 1 }); g.box(0, 0, 1.55, 2.3, .012, .14, '#fffdf6', { sl: 1 }); g.off(); }
+  const q = ponto(.27), g = chunk(q[0], q[2]), W = hw + 1.3; g.at(q[0], CITY, q[2], q[3]); for (const s of [-1, 1]) { g.bot(s * W, 0, 0, 1, 7, 1, '#fffaf0'); for (let k = 0; k < 4; k++) g.bot(s * W, .4 + k * 1.7, 0, 1.06, .75, 1.06, k % 2 ? '#e8433f' : '#2b2a38'); g.sph(s * W, 7.5, 0, .7, .7, .7, '#ffd447', { seg: 12 }); g.cone(s * W - .35, 8.2, 0, .24, .5, '#ffd447', { seg: 4 }); g.cone(s * W + .35, 8.2, 0, .24, .5, '#ffd447', { seg: 4 }); } g.box(0, 6.5, 0, W * 2, 1.5, .6, '#2b2a38'); for (let k = 0; k < 18; k++) for (let j = 0; j < 2; j++) if ((j + k) % 2) for (const s of [-1, 1]) g.box(-W + .4 + k * .82, 5.92 + j * .36 + (j ? .82 : 0), s * .31, .82, .36, .03, '#fffdf6'); g.off();
+  for (const s of [-1, 1]) { const a = ponto(.27, s * W); cylS(a[0], a[2], .7, 0, CITY + 7); } const r = q[3], f = Math.sin(r), h = Math.cos(r); placa('KARTÓDROMO DO MIAU', q[0] - f * .36, CITY + 6.5, q[2] - h * .36, r + PI, 10.4); placa('KARTÓDROMO DO MIAU', q[0] + f * .36, CITY + 6.5, q[2] + h * .36, r, 10.4);
+}
+// vaga de cada um na largada: o primeiro sai na frente
+export const VAGA = k => -1.6 - k * 1.05, LADO = k => k % 2 ? 2.6 : -2.6;
+// ---------- boxes: garagens, karts parados e quem comanda a pista ----------
+function boxes() {
+  asfalto(-712, -113.6, 10, 24); asfalto(BOX.x + .6, BOX.z + .4, 26, 11.4, .024); const g = chunk(BOX.x, BOX.z), y = CITY, z = -106; for (let k = 0; k < 3; k++) { const x = BOX.x - 5 + k * 6.2, c = ['#ff5d9d', '#ffd447', '#49c6e5'][k]; g.bot(x, y, z + .9, 5.9, 3.6, .3, '#fffaf0'); for (const s of [-1, 1]) { g.bot(x + s * 2.95, y, z - .8, .3, 3.6, 3.6, '#fffaf0'); boxS(x + s * 2.95, z - .8, .3, 3.6, 0, y + 3.6); } g.box(x, y + 3.75, z - .9, 6.3, .3, 4.2, c); g.box(x, y + 3.3, z - 2.7, 6, .7, .2, c, { fx: [7, 8] }); boxS(x, z + .9, 5.9, .3, 0, y + 3.6); boxS(x, z - .9, 6.3, 4.2, y + 3.6, y + 3.95); g.box(x - 1.4, y + 1.6, z + .7, 1.4, .1, .4, '#8a93ad'); g.tor(x + 1.3, y + .4, z + .3, .4, .2, '#2b2a38', { seg: 12 }); g.tor(x + 1.3, y + .85, z + .3, .4, .2, '#2b2a38', { rx: .4, seg: 12 }); }
+  placa('MIAU PNEUS', BOX.x + 1.2, y + 4.6, z - 1.2, PI, 7); g.box(BOX.x + 1.2, y + 4.6, z - 1, 7.6, 1.5, .2, '#2b2a38'); for (const [a, b] of [[-717.6, -104.6], [-706.4, -104.6]]) { chunk(a, b).cyl(a, y + 2.4, b, .14, 4.8, '#3b4457', { seg: 7 }); cylS(a, b, .2, 0, y + 4.8); } placa('KARTÓDROMO DO MIAU', -712, y + 5, -104.6, 0, 10.6); placa('KARTÓDROMO DO MIAU', -712, y + 5, -104.7, PI, 10.6); chunk(-712, -104.6).box(-712, y + 5, -104.65, 11.6, .24, .06, '#3b4457');
+  for (const [a, r] of [[-1.6, 2.7], [4.6, PI], [10.8, 3.5]]) FROTA.push(['kart', BOX.x - 3.4 + a, z - 1.6, r]);
+}
+// ---------- arquibancada e torcida ----------
+function gente(g, x, y, z, ry) { const c = pk(CONF), p = pk(['#f7c9a4', '#cd9468', '#8a5a3c', '#f3c199', '#6b4430']), h = pk(['#35232c', '#5a3a28', '#cb984f', '#1f171a', '#b5482f']); g.at(x, y, z, ry, .92 + R() * .2); g.sph(0, .42, 0, .26, .4, .2, c, { seg: 7, fx: [12, .035] }); g.sph(0, .98, 0, .22, .24, .21, p, { seg: 8, fx: [12, .05] }); g.half(0, 1.02, -.03, .25, .24, .24, h, { seg: 8, fx: [12, .05] }); if (R() < .5) for (const s of [-1, 1]) g.bar([s * .24, .62, 0], [s * .42, 1.25 + R() * .2, .05], .06, p, { seg: 4, fx: [12, .09] }); else if (R() < .5) { g.bar([.24, .62, 0], [.4, 1.2, .06], .06, p, { seg: 4, fx: [12, .09] }); g.box(.62, 1.5, .06, .5, .34, .03, pk(CONF), { fx: [12, .12] }); } g.off(); }
+function arquibancadas() {
+  for (let q = 0; q < 3; q++) { const x = -748 - q * 17.4, z = -107.6, y = CITY, g = chunk(x, z), c = CONF[q]; for (let i = 0; i < 4; i++) { const d = z - 2.4 + i * 1.35; g.bot(x, y, d, 16, .6 + i * .6, 1.4, i % 2 ? '#fffaf0' : c); boxS(x, d, 16, 1.4, 0, y + .6 + i * .6); for (let k = 0; k < 13; k++) if (R() < .82) gente(chunk(x, d), x - 7 + k * 1.16 + R() * .3, y + .55 + i * .6, d, PI); } for (const s of [-1, 1]) for (const d of [-2.9, 2.3]) { g.cyl(x + s * 7.8, y + 3, z + d, .13, 6, '#8a93ad', { seg: 7 }); cylS(x + s * 7.8, z + d, .16, 0, y + 6); } g.box(x, y + 6.1, z - .3, 16.6, .2, 6.2, c, { fx: [7, 9], rx: .06 }); boxS(x, z - .3, 16.6, 6.2, y + 6, y + 6.3); }
+  placa('BIGODE TURBO', -765, CITY + 7.3, -108.2, PI, 9); chunk(-765, -108).box(-765, CITY + 7.3, -108, 9.8, 1.8, .2, '#2b2a38');
+}
+// ---------- pódio ----------
+function podio() { const { x, z } = PODIO, g = chunk(x, z), y = CITY; g.cyl(x, y + .06, z, 6.4, .12, '#fff1c4', { seg: 28 }); for (const [a, h, c] of [[0, 1.5, '#ffd447'], [-2.5, 1.05, '#d5dbe8'], [2.5, .7, '#e0a068']]) { g.bot(x + a, y, z, 2.4, h, 2.2, c); g.box(x + a, y + h * .55, z + 1.12, 1.1, h * .5, .04, '#fffdf6'); boxS(x + a, z, 2.4, 2.2, 0, y + h); } for (const s of [-1, 1]) { g.cyl(x + s * 4.6, y + 2.4, z - 1.2, .12, 4.8, '#fffdf6', { seg: 7 }); cylS(x + s * 4.6, z - 1.2, .16, 0, y + 4.8); } g.box(x, y + 4.4, z - 1.2, 9.2, 1.5, .16, '#7a55c7'); placa('PÓDIO', x, y + 4.4, z - 1.08, 0, 5); for (let k = -4; k <= 4; k++) g.sph(x + k * 1.1, y + 5.4 - Math.abs(k) * .08, z - 1.2, .32, .38, .32, CONF[(k + 8) % 6], { seg: 9 }); }
+// ---------- outdoors, balões, árvores e luzes ----------
+function enfeites() {
+  const cartaz = (t, i, l, c) => { const p = ponto(i, l), g = chunk(p[0], p[2]), y = Math.max(CITY, H(p[0], p[2])), r = p[3] + PI; g.at(p[0], y, p[2], r); for (const s of [-1, 1]) g.cyl(s * 3.6, 2.2, -.2, .12, 4.4, '#3b4457', { seg: 6 }); g.box(0, 4.6, -.15, 8.4, 2, .22, c); g.off(); placa(t, p[0] + Math.sin(r) * .02, y + 4.6, p[2] + Math.cos(r) * .02, r, 7.4); caixaS(p[0], p[2], r, 0, -.15, 8.4, .3, 0, y + 5.6); };
+  cartaz('AÇAÍ DO TUCA', 57, 18.5, '#7a3fa8'); cartaz('BIGODE TURBO', 163, -19, '#2b2a38'); cartaz('MIAU PNEUS', 93, 18, '#e8433f'); cartaz('AÇAÍ DO TUCA', 206, 18.6, '#7a3fa8');
+  for (const [x, z, h, c, d] of [[-849, -181, 15, '#ff9d4a', '#fff0d6'], [-742, -192, 17, '#8f7bea', '#e6dcff'], [-712, -170, 13, '#ff8fbd', '#ffe1ea']]) { const y = CITY, g = chunk(x, z); g.bar([x, y, z], [x, y + h - 4, z], .05, '#fffdf6', { seg: 4 }); g.bot(x, y, z, 1.6, .7, 1.6, '#8a5a3a'); boxS(x, z, 1.6, 1.6, 0, y + .7); g.sph(x, y + h, z, 3.6, 3.4, 3.4, c, { seg: 18, fx: [12, .05] }); for (const s of [-1, 1]) { g.cone(x + s * 2, y + h + 3.4, z, 1.1, 2, c, { seg: 5, rz: -s * .35, fx: [12, .05] }); g.sph(x + s * 1.2, y + h + .5, z + 3, .5, .75, .3, '#2c2233', { seg: 9, fx: [12, .05] }); g.sph(x + s * 1.2, y + h + .5, z - 3, .5, .75, .3, '#2c2233', { seg: 9, fx: [12, .05] }); } for (const s of [-1, 1]) { g.sph(x, y + h - .7, z + s * 3.1, 1.2, .8, .6, d, { seg: 10, fx: [12, .05] }); g.sph(x, y + h - .3, z + s * 3.6, .3, .22, .2, '#ff5d8f', { seg: 7, fx: [12, .05] }); } }
+  for (let i = 6; i < n; i += 13) for (const s of [i % 2 ? 1 : -1]) { const l = s * (hw + 6.9), p = ponto(i, l); if (Y[em(i)] < .2 && longe(i, l, hw + 6.4) && !(p[0] > -722 && p[0] < -676 && p[2] > -121)) lamp(p[0], p[2], Math.max(CITY, H(p[0], p[2]))); }
+  for (let t = 0, k = 0; t < 260 && k < 30; t++) { const x = lerp(-900, -668, R()), z = lerp(-226, -122, R()), d = Math.min(...P.map(q => Math.hypot(q[0] - x, q[1] - z))); if (d < hw + 9.5 || Math.hypot(x - PODIO.x, z - PODIO.z) < 9 || H(x, z) > CITY + 2 || [[-849, -181], [-742, -192], [-712, -170]].some(q => Math.hypot(q[0] - x, q[1] - z) < 5)) continue; k++; R() < .35 ? palm(x, z, 6 + R() * 1.6, H(x, z)) : arvoreta(x, z, 1 + R() * .5, pk(['#3fae5d', '#2f9a55', '#5cbd52', '#7cc653'])); }
+}

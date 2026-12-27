@@ -111,7 +111,7 @@ export function rollEvent(id) { if (id) { evBegin(id, EV[id]); return; } const o
 export { EV, evAdd, spotNear, runner, bubble, setEvT };
 
 // toda brincadeira tem fim: se ninguém terminar, o sino toca, vale o que já foi feito e o jogo segue
-const LIMITE = { dragao: 240, fadas: 240, nenufar: 240, doces: 90, trilha: 420, argolas: 240, presentes: 210, ovos: 300, natal: 300, lagoa: 240, perolas: 240, basquete: 100, penalti: 100, frescobol: 200, gato: 600, praia: 480, conchas: 480, pipa: 480, foto: 480, pistas: 480 };
+const LIMITE = { kart: 400, dragao: 240, fadas: 240, nenufar: 240, doces: 90, trilha: 420, argolas: 240, presentes: 210, ovos: 300, natal: 300, lagoa: 240, perolas: 240, basquete: 100, penalti: 100, frescobol: 200, gato: 600, praia: 480, conchas: 480, pipa: 480, foto: 480, pistas: 480 };
 function sino(m, dt) {
   if (!m.k || !m.npc || G.freeze > 0 && !m.busy) return false; m.vida = (m.vida || 0) + dt; const lim = LIMITE[m.k] || 240, r = lim - m.vida; if (r < 30 && !m.avisou) { m.avisou = 1; G.sfx.sino(); G.ui.toast('Últimos 30 segundos!', 'relogio'); } if (r > 0) return false;
   if (!(m.busy || m.clock || m.timer)) { quitMission(); return true; } G.sfx.sino(); const n = m.max ? Math.min(m.n, m.max) : 0; endMission(n ? `O sino tocou! Você fez ${n} de ${m.max}. Quase lá!` : 'O sino tocou! Na próxima a gente pega o jeito.', 6 + Math.round(n / (m.max || 1) * 12), 'bronze'); return true;
