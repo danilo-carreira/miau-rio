@@ -12,9 +12,9 @@ const lado = (i, o) => { const a = dir(i); return [P[i][0] + Math.cos(a) * o, P[
 const iA = P.findIndex((p, i) => i > i0 && noSalao(p[0], p[1], 20)), iB = P.length - 1 - [...P].reverse().findIndex(p => noSalao(p[0], p[1], 20));
 
 export function buildTunel() {
-  rua(P, 11.6, 1, 0); cobertura(); for (const [a, b, c, d] of [[i0, iA, '#3f9ec4', '#dff0f2'], [iB, i1, '#f0913c', '#fbeedd']]) forro(a, b, c, d); salao(); boca(i0, 1); boca(i1, -1);
+  rua(P, 11.6, 1, (x, z) => z > -33 || z < -350); cobertura(); for (const [a, b, c, d] of [[i0, iA, '#3f9ec4', '#dff0f2'], [iB, i1, '#f0913c', '#fbeedd']]) forro(a, b, c, d); salao(); boca(i0, 1); boca(i1, -1);
   for (let i = 3; i < P.length - 2; i += 3) if (i % 12) MOEDAS.push([P[i][0] + Math.sin(i) * 3, Y + .9, P[i][1]]);
-  for (const i of [2, P.length - 3]) for (const k of [-1, 1]) { const [x, z] = lado(i, k * 7.2), g = chunk(x, z); g.cyl(x, Y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, Y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); lamps.push([x, Y + 4.6, z]); }
+  for (const i of [2, P.length - 3]) for (const k of [-1, 1]) { const [x, z] = lado(i, k * 7.2); if (z > -13 && z < -3) continue; /* aí já é a rua de São Conrado */ const g = chunk(x, z); g.cyl(x, Y + 2.2, z, .1, 4.4, '#3b4457', { seg: 6 }); g.sph(x, Y + 4.6, z, .34, .34, .34, '#fff1c4', { seg: 11, fx: [4] }); lamps.push([x, Y + 4.6, z]); }
 }
 // ---------- o morro por cima ----------
 function cobertura() {

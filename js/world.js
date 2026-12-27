@@ -14,7 +14,7 @@ export const PONTE = -56, ponteY = x => CITY + .12 + 22 * SS(214, 400, x) * (1 -
 export const ARCOS = [], ruaY = (x, z) => { if (x > 203 && x < 736 && Math.abs(z - PONTE) < 6) return ponteY(x); if (z < -506 && x > -100 && x < 96) return CITY + BRA.alto(braI(x, z)[0]); if (x < -540) for (const a of ARCOS) if (x > a.x0 && x < a.x1 && z > a.z0 && z < a.z1) return a.f(x, z); return CITY; };
 export const ILHA = { x: -110, z: 330 }, VULCAO = { x: -134, z: 348 }, FOSSA = { x: 140, z: 368 }, CASA = { x: -2100, z: 0 };
 export const ESPECIAIS = {}; // portas que não são de loja comum
-export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [], RETOS = []; // RETOS: retângulos de asfalto, que ruas.js desenha com os cantos redondos
+export const MOEDAS = [], BLOCOS = [], LOJAS = [], ASFALTO = [], RETOS = [], FUNIS = []; // FUNIS: pedaços de asfalto que abrem uma estrada estreita numa avenida larga · RETOS: retângulos de asfalto, que ruas.js desenha com os cantos redondos
 // caminhos que cortam o relevo: [pontos, meia largura]. O chão fica plano em volta deles.
 export const AV = 80, AERO = { x: 268, z: -244 };
 // Os Arcos, os morros e o Centro ficam 70 m ao norte: no vão entre eles e a cidade mora o Parque dos Arcos. antes(z): onde aquele chão ficava, para o relevo continuar igual
@@ -46,19 +46,19 @@ export function suave(P, w = 8) {
 export const VIAS = {
   kart: [[...KART.P.filter((_, i) => i % 2 === 0), KART.P[0]], 12],
   bra0: [BRA.P.slice(BRA.v1 - 1, BRA.g0 + 4), 9.6], bra1: [BRA.P.slice(BRA.g0 + 3, BRA.g1 - 2), 13.8], bra2: [BRA.P.slice(BRA.g1 - 3, BRA.g1 + 8), 10], bra3: [BRA.P.slice(BRA.g1 + 7), 6.4], braC: [[[-384, -608], [-384, -724]], 5.8], braP: [[[-300, -738], [-300, -756]], 3],
-  tunel: [[[AV, -64], [AV, -308]], 5.8], floresta: [[[-90, -60], [-94.5, -140], [-99, -150], [-98, -174], [-90, -198], [-85, -230], [-90, -268], [-104, -308]], 6.2],
+  tunel: [[[AV, -64], [AV, -308]], 7.4], floresta: [[[-90, -60], [-94.5, -140], [-99, -150], [-98, -174], [-90, -198], [-85, -230], [-90, -268], [-104, -308]], 6.2],
   lagoa: [volta(-142, -8, 53, 43, 32), 4], praia: [[[-136, 66], [-136, 32]], 4], barcas: [[[122, 15], [200, 15], [213, 21]], 4.4], aero: [[[172, -308], [188, -296], [206, -292], [250, -292]], 7],
   // Zona Norte e Zona Oeste
-  zn1: [[[-104, -400], [-150, -400], [-196, -410], [-244, -412], [-292, -403], [-338, -400]], 8.4], zn2: [[[-104, -492], [-338, -492]], 7.6], trilho: [[[66, -508], [-886, -508]], 7], quinta: [[[-104, -492], [-104, -536], [-114, -556], [-134, -566]], 6.2],
-  niemiau: [[[-146, 72], [-160, 90], [-174, 105], [-194, 112], [-218, 108], [-244, 98], [-270, 90], [-298, 86], [-404, 86]], 7.2], gavea: [[[-195, -8], [-226, -8], [-252, 6], [-274, 30], [-288, 58], [-298, 86]], 6.6],
-  joa: [[[-404, 86], [-424, 98], [-446, 120], [-470, 129], [-496, 127], [-518, 114], [-534, 102], [-548, 100]], 7.4], joaN: [[[-548, 100], [-549, 60], [-552, 20], [-557, -8], [-570, -24], [-590, -28]], 7], joaS: [[[-548, 100], [-549, 126], [-550.5, 137], [-555, 144], [-564, 146]], 7],
-  linha: [[[-662, -28], [-662, -110], [-654, -150], [-622, -188], [-584, -212], [-562, -232], [-556, -250], [-556, -340], [-553, -368], [-545, -400]], 9.4], trans: [[[-912, -28], [-912, -100], [-906, -160], [-884, -220], [-862, -280], [-850, -340], [-844, -400], [-844, -446]], 7.8],
+  zn1: [[[-104, -400], [-150, -400], [-196, -410], [-244, -412], [-292, -403], [-338, -400]], 8.4, 14], zn2: [[[-104, -492], [-338, -492]], 7.6, 12], trilho: [[[66, -508], [-886, -508]], 7], quinta: [[[-104, -492], [-104, -536], [-114, -556], [-134, -566]], 6.2],
+  niemiau: [[[-146, 72], [-160, 90], [-174, 105], [-194, 112], [-218, 108], [-244, 98], [-270, 90], [-298, 86], [-392, 86]], 7.2], gavea: [[[-195, -8], [-226, -8], [-252, 6], [-274, 30], [-288, 58], [-298, 86]], 6.6, 13],
+  joa: [[[-386, 86], [-404, 86], [-424, 98], [-446, 120], [-470, 129], [-496, 127], [-518, 114], [-534, 102], [-548, 100]], 7.4], joaN: [[[-548, 100], [-549, 60], [-552, 20], [-557, -8], [-570, -24], [-590, -28]], 7], joaS: [[[-548, 100], [-549, 126], [-550.5, 137], [-555, 144], [-564, 146]], 7],
+  linha: [[[-662, -28], [-662, -110], [-654, -150], [-622, -188], [-584, -212], [-562, -232], [-556, -250], [-556, -340], [-553, -368], [-545, -400]], 9.4], trans: [[[-912, -28], [-912, -100], [-906, -160], [-884, -220], [-862, -280], [-850, -340], [-844, -400], [-844, -446]], 7.8, 15],
   zd1: [[[-526, -446], [-564, -446]], 5.7], zd2: [[[-526, -524], [-564, -524]], 5.7], zd3: [[[-664, -446], [-702, -446]], 5.7], zd4: [[[-664, -524], [-702, -524]], 5.7], zd5: [[[-526, -492], [-564, -492]], 5.7], zd6: [[[-664, -492], [-702, -492]], 5.7], zd7: [[[-526, -400], [-564, -400]], 5.7], // as ruas que ligam um bairro ao outro
-  mac: [[[734, -56], [779, -56], [780, -40]], 6], parque: [[[913, -44], [913, -60], [944, -76]], 4.4],
+  mac: [[[734, -56], [773, -56], [773.2, -38]], 6], parque: [[[913, -44], [913, -60], [944, -76]], 4.4],
 };
 const viaG = new Map(), VC = 16; // só confere os trechos que passam perto
-for (const [P, w] of Object.values(VIAS)) for (let i = 1; i < P.length; i++) { const [a, b] = P[i - 1], [c, d] = P[i], m = w + 5; for (let u = Math.floor((Math.min(a, c) - m) / VC); u <= Math.floor((Math.max(a, c) + m) / VC); u++) for (let v = Math.floor((Math.min(b, d) - m) / VC); v <= Math.floor((Math.max(b, d) + m) / VC); v++) { const k = u * 1000 + v; if (!viaG.has(k)) viaG.set(k, []); viaG.get(k).push([a, b, c - a, d - b, w]); } }
-export function via(x, z) { let k = 0; for (const [a, b, c, d, w] of viaG.get(Math.floor(x / VC) * 1000 + Math.floor(z / VC)) || []) { const t = clamp(((x - a) * c + (z - b) * d) / (c * c + d * d), 0, 1), r = Math.hypot(x - a - c * t, z - b - d * t); if (r < w + 5) k = Math.max(k, SS(w + 5, w + .5, r)); } return k; }
+for (const [P, w, e = 5] of Object.values(VIAS)) for (let i = 1; i < P.length; i++) { /* e: em quantos metros o barranco sobe */ const [a, b] = P[i - 1], [c, d] = P[i], m = w + e; for (let u = Math.floor((Math.min(a, c) - m) / VC); u <= Math.floor((Math.max(a, c) + m) / VC); u++) for (let v = Math.floor((Math.min(b, d) - m) / VC); v <= Math.floor((Math.max(b, d) + m) / VC); v++) { const k = u * 1000 + v; if (!viaG.has(k)) viaG.set(k, []); viaG.get(k).push([a, b, c - a, d - b, w, e]); } }
+export function via(x, z) { let k = 0; for (const [a, b, c, d, w, e] of viaG.get(Math.floor(x / VC) * 1000 + Math.floor(z / VC)) || []) { const t = clamp(((x - a) * c + (z - b) * d) / (c * c + d * d), 0, 1), r = Math.hypot(x - a - c * t, z - b - d * t); if (r < w + e) k = Math.max(k, SS(w + e, w + .5, r)); } return k; }
 export const shoreZ = x => x < -206 ? costa(x) : x < 100 ? 126 : lerp(126, 38, SS(100, 190, x));
 const costa = x => lerp(lerp(lerp(126, 142, SS(-270, -310, x)), 134, SS(-400, -430, x)), 196, SS(-522, -572, x));
 const hs = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -203,7 +203,7 @@ export const ABRIGOS = []; // onde dá para se esconder da chuva: { x, z, v: vag
 export const lamps = [], doors = [], trash = [];
 export const root = new T.Group();
 export const signs = []; // {x,y,z,ry,w,t}
-export const placa = (n, x, y, z, ry, w) => signs.push({ x, y, z, ry, w, t: SIGNS.indexOf(n) });
+export const placa = (n, x, y, z, ry, w) => { const t = SIGNS.indexOf(n); signs.push({ x, y, z, ry, w, t: t < 0 ? 1000 + SIGNS2.indexOf(n) : t }); }; // SIGNS2: a segunda folha de placas
 const R = seeded(77);
 const pk = a => a[Math.floor(R() * a.length)];
 const PAL = ['#f6b99a', '#fbe3a5', '#a9dcd2', '#f59f9f', '#c9b6ea', '#fdf3df', '#9fcdf0', '#f7c873', '#e8a0c4', '#bfe09c', '#ffd9c2', '#86c9c0'];
@@ -334,7 +334,7 @@ export function buildWorld(mais = []) {
     if (ci < -4 && cj > 5 || cj < -10 && ci > 3) continue; const mar = cj > 5 || cj < -8 && ci > 0 || ci < -4 && cj > 3; if (mar) { terrainChunk(ci * CH, cj * CH, 12, CH / 12); continue; } const f = talude(ci * CH, cj * CH, n, s); terrainChunk(ci * CH, cj * CH, n * f, s / f, f > 1); }
 
   // ruas e quarteirões
-  RETOS.push([17.6, -2, 224.8, 134, .02, '#6b6e80'], [-17, 72, 262, 16, .02, '#62657a']);
+  RETOS.push([17.6, -2, 224.8, 134, .02, '#6b6e80'], [-8, 72, 244, 16, .02, '#62657a']); FUNIS.push([[[-130, 64], [-147.5, 64], [-160.4, 82.1]], [[-130, 80], [-142.6, 80], [-152.4, 88.4]], '#62657a']);
   chunk(0, 88).quad(-19, CITY + .05, 88, 258, 13, '#fff', { fx: [2] });
   avenida();
   const cols = [-69, -27, 15, 57, 99], rows = [-43, -1, 41];
@@ -347,7 +347,7 @@ export function buildWorld(mais = []) {
     BLOCOS.push([cx, cz]);
     const g = chunk(cx, cz), sp = (cx === 15 && cz !== 41) || (cz === -1 && (cx === -27 || cx === 57));
     bloco(g, cx, cz, cx === 15 && cz === -1 ? '#f0d9b8' : '#ddd8d2'); boxS(cx, cz, 32, 32, 0, PAV);
-    for (const [a, b] of [[-15, -15], [15, -15], [15, 15], [-15, 15]]) lamp(cx + a, cz + b, PAV);
+    for (const [a, b] of [[-14.8, -12.4], [14.8, -12.4], [14.8, 12.4], [-14.8, 12.4]]) lamp(cx + a, cz + b, PAV);
     if (sp) return;
     const sea = j === 2, t = Math.floor(R() * 3), B = (x, z, w, d, h, f) => roofs.push(building(cx + x, cz + z, w, d, h, pk(PAL), f));
     const hh = (a, b) => Math.round((a + R() * (b - a)) / 3.1) * 3.1, S = 0, N = Math.PI, L = -Math.PI / 2, Q = Math.PI / 2;
@@ -473,7 +473,7 @@ export const TRAM = [[-92, CITY, -156], [-74, CITY + .3, -156], [-46, 13.3, -156
 function arcos() {
   const mk = () => { const s = new T.Shape(); s.moveTo(-4, 0); s.lineTo(4, 0); s.lineTo(4, 12); s.lineTo(-4, 12); const hole = (w, y0, y1) => { const h = new T.Path(); h.moveTo(-w, y0); h.lineTo(-w, y1); h.absarc(0, y1, w, Math.PI, 0, true); h.lineTo(w, y0); h.lineTo(-w, y0); return h; }; s.holes.push(hole(2.8, .02, 2.6), hole(2.4, 6.6, 8.2)); return new T.ExtrudeGeometry(s, { depth: 3, bevelEnabled: false, curveSegments: 6 }); };
   for (let x = -42; x < 78; x += 8) { chunk(x, -156).geom('arco', mk, x, CITY - .1, -157.5, 1, '#fffaf0'); boxS(x - 4, -156, 2.4, 3, 0, 12); }
-  chunk(74, -156).bot(74.6, CITY - .1, -156, 1.2, 12, 3, '#fffaf0'); boxS(74, -156, 2.4, 3, 0, 12); // a avenida passa pelo vão grande
+  chunk(73, -156).bot(73.3, CITY - .1, -156, 1.3, 12, 3, '#fffaf0'); boxS(73, -156, 1.9, 3, 0, 12); // a avenida passa pelo vão grande
   for (let x = -42; x <= 70; x += 8) { const g = chunk(x, -156); g.box(x, 12.9, -156, 8.1, .5, 4, '#f2e4cc'); g.box(x, 13.25, -157.9, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.25, -154.1, 8.1, .5, .2, '#e8d5b5'); g.box(x, 13.2, -156.6, 8.1, .08, .12, '#666'); g.box(x, 13.2, -155.4, 8.1, .08, .12, '#666'); }
   boxS(14, -156, 120, 4, 11.4, 13.15);
   // rampa
@@ -558,17 +558,22 @@ function extras() {
 
 // ---------- letreiros, luzes, água, borda da página ----------
 export const SIGNS = [...SHOPS,  'LOJA DA LILI', 'CASA DOS GATINHOS', 'GALPÃO DO PICOLÉ', 'BONDE', 'TREM DO GATÃO', 'BONDINHO', 'ASA-DELTA', 'AEROPORTO SANTOS MIAU', 'TRILHA', 'PONTE RIO-NITERÓI', 'MAC NITERÓI', 'CAMPO DE SÃO BENTO', 'CASA DO PAPAI NOEL', 'CONFEITARIA NOEL', 'BARCAS', 'BARCA PARA NITERÓI', 'BARCA PARA O RIO', 'ICARAÍ', 'PARAPENTE', 'ILHA DOS DINOS', 'FEIRA DE ARTE', 'TÚNEL DO GATÃO', 'MIAUCANÃ', 'METRÔ DO MIAU', 'RODA MIAU', 'EMBARQUE', 'MIAU AIR', 'PORTO DOS MURAIS', 'PARQUINHO DAS MOLAS', 'CENTRO', 'HOJE TEM CINE GATÃO!', 'PÃO QUENTINHO É NA PADARIA DO MIAU', 'CAVERNA DO RONCO', 'TRILHA DO MIRANTE', 'PARQUE DOS ARCOS', 'PARQUE DO ATERRO', 'LABIRINTO DO MIAU', 'LAGO DOS SAPOS', 'PISTA RADICAL', 'CAMINHO NAS ÁRVORES', 'TÚNEL DO JACARÉ', 'MÉIER', 'CACHAMBI', 'PIEDADE', 'MADUREIRA', 'BARRA DA TIJUCA', 'SÃO CONRADO', 'NORTE MIAU SHOPPING', 'BARRA MIAU SHOPPING', 'MERCADÃO DE MADUREIRA', 'PARQUE MADUREIRA', 'JARDIM DO MÉIER', 'PARQUE PIEDADE', 'QUINTA DA BOA VISTA', 'LAGOA DOS JACARÉS', 'BAILE DO VIADUTO', 'CENTRAL DO MIAU', 'POUSO DA ASA-DELTA', 'BALANÇO DO INFINITO', 'LINHA AMARELA', 'PEDÁGIO DO SORRISO', 'FESTIVAL DE PIPAS', 'KARTÓDROMO DO MIAU', 'ESTRADA DO JOÁ', 'ZONA NORTE', 'AVENIDA NIEMIAU', 'ÔNIBUS', 'RUA DA ESTAÇÃO', 'RUA DOS TRILHOS', 'RUA DO COMÉRCIO', 'SUBMARINO', 'REINO DE NUVEM', 'ÁRVORE SÁBIA', 'VILA DOS DOCES', 'BOSQUE DAS FADAS', 'LAGO CANTOR', 'MONTANHA DO DRAGÃO', 'CASTELO DA RAINHA', 'SALA DO TESOURO', 'SINO DO CÉU', 'NITERÓI 500 M', 'NITERÓI 300 M', 'NITERÓI 100 M', 'RIO 500 M', 'RIO 300 M', 'RIO 100 M', 'MIRANTE DA BAÍA', 'ILHA FISCAL', 'TÚNEL DA FLORESTA', 'MÉIER 400 M', 'MÉIER 200 M', 'LAGOA 400 M', 'LAGOA 200 M', 'SALÃO DOS VAGA-LUMES', 'AVENIDA MIAU BRASIL', 'MADUREIRA 900 M', 'MADUREIRA 600 M', 'MADUREIRA 300 M', 'CENTRO 900 M', 'CENTRO 600 M', 'CENTRO 300 M', 'FEIRA DA SANFONA', 'IGREJINHA DA PEDRA', 'PISCINÃO DO MIAU', 'CIRCO DO MIAU', 'BISCOITO DO MIAU', 'LAVA-RÁPIDO BOLHA', 'POSTO DO LEITE', 'MERCADÃO DAS FRUTAS', 'MIAU PNEUS', 'BIGODE TURBO', 'AÇAÍ DO TUCA', 'PÓDIO'];
+// a primeira folha está cheia (128): placa nova entra aqui
+export const SIGNS2 = ['TRILHA DA GÁVEA'];
 export function nomeCasa(n, de = 'DA') { SIGNS[13] = n ? `CASA ${de} ` + n.toUpperCase() : 'CASA DOS GATINHOS'; redesenha && redesenha(); }
 let redesenha = null, malhaPlacas = null; export const placasDesde = n => malhaPlacas(signs.slice(n)), nPlacas = () => signs.length;
 function signMesh() {
-  const N = Math.ceil(SIGNS.length / 2), c = document.createElement('canvas'); c.width = 1024; c.height = 64 * N; const x = c.getContext('2d'); const cs = ['#e8433f', '#2d7fc4', '#f0a31c', '#2f8f5b', '#d94f93', '#7a55c7'];
-  const tex = new T.CanvasTexture(c); const draw = () => { SIGNS.forEach((s, k) => { const i = k % N; x.setTransform(1, 0, 0, 1, k < N ? 0 : 512, 0); x.fillStyle = '#17121f'; x.fillRect(0, i * 64, 512, 64); const via_ = /\d M$/.test(s); x.fillStyle = via_ ? '#1d7a4c' : cs[k % 6]; x.fillRect(5, i * 64 + 5, 502, 54); if (via_) { x.strokeStyle = '#fff8e6'; x.lineWidth = 3; x.strokeRect(11, i * 64 + 11, 490, 42); } x.font = '46px Bangers, "Comic Neue", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = '#17121f'; x.strokeText(s, 256, i * 64 + 35, 470); x.fillStyle = '#fff8e6'; x.fillText(s, 256, i * 64 + 35, 470); }); tex.needsUpdate = true; }; redesenha = draw; draw(); if (document.fonts) document.fonts.ready.then(draw);
+  const [a, ra] = folhaDePlacas(SIGNS, 0), [b] = folhaDePlacas(SIGNS2, 1000); redesenha = ra; malhaPlacas = L => { const g = new T.Group(), p = L.filter(s => s.t < 1000), q = L.filter(s => s.t >= 1000); if (p.length) g.add(a(p)); if (q.length) g.add(b(q)); return g; }; root.add(malhaPlacas(signs));
+}
+function folhaDePlacas(NOMES, base) {
+  const N = Math.ceil(NOMES.length / 2), c = document.createElement('canvas'); c.width = 1024; c.height = 64 * N; const x = c.getContext('2d'); const cs = ['#e8433f', '#2d7fc4', '#f0a31c', '#2f8f5b', '#d94f93', '#7a55c7'];
+  const tex = new T.CanvasTexture(c); const draw = () => { NOMES.forEach((s, k) => { const i = k % N; x.setTransform(1, 0, 0, 1, k < N ? 0 : 512, 0); x.fillStyle = '#17121f'; x.fillRect(0, i * 64, 512, 64); const via_ = /\d K?M$/.test(s); x.fillStyle = via_ ? '#1d7a4c' : cs[k % 6]; x.fillRect(5, i * 64 + 5, 502, 54); if (via_) { x.strokeStyle = '#fff8e6'; x.lineWidth = 3; x.strokeRect(11, i * 64 + 11, 490, 42); } x.font = '46px Bangers, "Comic Neue", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 7; x.lineJoin = 'round'; x.strokeStyle = '#17121f'; x.strokeText(s, 256, i * 64 + 35, 470); x.fillStyle = '#fff8e6'; x.fillText(s, 256, i * 64 + 35, 470); }); tex.needsUpdate = true; }; draw(); if (document.fonts) document.fonts.ready.then(draw);
   tex.generateMipmaps = true; tex.anisotropy = 4;
   const mat = new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ...U, map: { value: tex } }, vertexShader: 'varying vec2 v; varying float d; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying float d; uniform sampler2D map; uniform float uNight; ${GLSL_FIN} void main(){ vec3 c=texture2D(map,vec2(gl_FrontFacing?v.x:floor(v.x*1.9999)+.5-v.x,v.y)).rgb; gl_FragColor=vec4(fin(c*(1.-.15*uNight),d),1.); }` });
-  malhaPlacas = L => {
-  const P = [], V = [], I = []; for (const s of L) { const v = P.length / 3, h = s.w / 8, c1 = Math.cos(s.ry), s1 = Math.sin(s.ry); for (const [a, b, u, w] of [[-.5, -.5, 0, 1], [.5, -.5, 1, 1], [.5, .5, 1, 0], [-.5, .5, 0, 0]]) { P.push(s.x + a * s.w * c1 + .12 * s1, s.y + b * h, s.z - a * s.w * s1 + .12 * c1); V.push((u + (s.t < N ? 0 : 1)) / 2, 1 - (s.t % N + w) / N); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); }
+  return [L => {
+  const P = [], V = [], I = []; for (const s of L) { const v = P.length / 3, h = s.w / 8, c1 = Math.cos(s.ry), s1 = Math.sin(s.ry); for (const [a, b, u, w] of [[-.5, -.5, 0, 1], [.5, -.5, 1, 1], [.5, .5, 1, 0], [-.5, .5, 0, 0]]) { P.push(s.x + a * s.w * c1 + .12 * s1, s.y + b * h, s.z - a * s.w * s1 + .12 * c1); V.push((u + (s.t - base < N ? 0 : 1)) / 2, 1 - ((s.t - base) % N + w) / N); } I.push(v, v + 1, v + 2, v, v + 2, v + 3); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(V, 2)); g.setIndex(I);
-  return new T.Mesh(g, mat); }; root.add(malhaPlacas(signs));
+  return new T.Mesh(g, mat); }, draw];
 }
 // clarão suave em volta das lâmpadas, sempre virado para a câmera
 function halos() {
