@@ -1,0 +1,19 @@
+// Onde se compra roupa: cada região tem a sua loja, com peças que só vendem ali. O guarda-roupa de casa só veste.
+// itens: [lugar do corpo, nome da peça] · x, z: a porta · c, h, o: parede, balcão e piso, chapéu e falas de quem atende
+export const MODA = {
+  lili: { n: 'Loja da Lili', onde: 'na Praça dos Miados', x: -20, z: 9, i: [['casaco', 'lilas'], ['casaco', 'menta'], ['casaco', 'coral'], ['orelha', 'rosa'], ['orelha', 'flores']], c: ['#c9f0ea', '#d94f93', '#fff0dc'], h: 'laco', o: ['Esse look é a sua cara!', 'O provador é ali.', 'Chegou coleção nova!'] },
+  mare: { n: 'Maré Alta', onde: 'perto da praia, na Zona Sul', x: 106, z: 55, i: [['casaco', 'sol'], ['casaco', 'marujo'], ['orelha', 'viseira'], ['orelha', 'pirata']], c: ['#d6f1fb', '#2d7fc4', '#ffe9b8'], h: 'panama', o: ['Roupa de praia combina com tudo!', 'Já passou protetor?', 'Esse aqui seca rapidinho.'] },
+  arcos: { n: 'Alfaiataria dos Arcos', onde: 'no Centro', x: 50, z: -346, i: [['casaco', 'noite'], ['casaco', 'bonde'], ['orelha', 'coroa'], ['mochila', 'capivara']], c: ['#efe0c8', '#7a4a28', '#d9b07a'], h: 'oculos', o: ['Feito sob medida!', 'Só um alfinetinho aqui...', 'Elegância não tem idade.'] },
+  laje: { n: 'Ateliê da Laje', onde: 'no Largo da Batucada, na Rocinha', x: -260, z: 119.6, i: [['casaco', 'laje'], ['orelha', 'bandana'], ['mochila', 'papagaio']], c: ['#ffd9a0', '#ff7a5c', '#bfe6e0'], h: 'flor', o: ['Tudo costurado aqui em cima!', 'Cada retalho tem uma história.', 'Leva um abraço de brinde!'] },
+  mercadao: { n: 'Mercadão da Moda', onde: 'em Madureira', x: -817, z: -481, i: [['casaco', 'azulao'], ['orelha', 'aba'], ['orelha', 'coelho'], ['mochila', 'cavaco']], c: ['#dbe6ff', '#2d5fc4', '#fff6e2'], h: 'bone', o: ['Aqui tem de tudo, pode procurar!', 'Preço bom é aqui!', 'Leva dois, sorri três!'] },
+  brecho: { n: 'Brechó do Méier', onde: 'no Méier', x: -442, z: -454, i: [['casaco', 'retro'], ['casaco', 'floresta'], ['orelha', 'ouro']], c: ['#f3dcc4', '#7a3350', '#e2c7a0'], h: 'gorro', o: ['Roupa antiga tem mais histórias!', 'Essa já foi a um baile.', 'Olha o que eu achei no baú!'] },
+  neon: { n: 'Neon Barra', onde: 'na Barra da Tijuca', x: -726, z: -59, i: [['casaco', 'galaxia'], ['orelha', 'estrela'], ['orelha', 'astro']], c: ['#2b2a55', '#ff4fc3', '#49c6e5'], h: 'fone', o: ['Isso aqui brilha até no escuro!', 'Moda do futuro, hoje!', 'Três, dois, um... estilo!'] },
+  parafina: { n: 'Parafina', onde: 'no Recreio dos Miaus', x: -1536, z: 128, i: [['casaco', 'parafina'], ['mochila', 'prancha'], ['mochila', 'tucano']], c: ['#bfeff0', '#ff9d2e', '#ffe6b0'], h: 'bone', o: ['Aloha, miau!', 'Tem areia aí? Aqui também!', 'O mar está chamando.'] },
+  icarai: { n: 'Chic Icaraí', onde: 'em Icaraí, Niterói', x: 793, z: 114, i: [['casaco', 'museu'], ['orelha', 'boina'], ['mochila', 'asas']], c: ['#fff3ee', '#ff6b4a', '#dfe9f2'], h: 'coracao', o: ['Artista de verdade usa boina!', 'Isso é moda ou é arte? Os dois!', 'Combina com o disco voador.'] },
+  feira: { n: 'Feira do Pano', onde: 'na Avenida Miau Brasil', x: -719, z: -711, i: [['casaco', 'xadrez'], ['orelha', 'couro'], ['mochila', 'dragao']], c: ['#ffe2b0', '#e8433f', '#d9b98a'], h: 'palha', o: ['Pano bom, freguês!', 'Pode apertar que é macio!', 'Hoje tem sanfona e tem desconto!'] },
+  nuvens: { n: 'Costura das Nuvens', onde: 'no Reino de Nuvem, dentro do castelo', x: 0, z: 0, i: [['casaco', 'ceu'], ['orelha', 'nuvem'], ['mochila', 'fada']], reino: 1, c: ['#fff', '#c39bff', '#ffe0f0'], h: 'estrela', o: [] },
+};
+// peça → a loja que vende
+export const vende = (k, id) => Object.entries(MODA).find(([, L]) => L.i.some(q => q[0] === k && q[1] === id));
+// letreiros: [loja, nome na placa]
+export const LETREIROS = [['mare', 'MARÉ ALTA'], ['arcos', 'ALFAIATARIA DOS ARCOS'], ['mercadao', 'MERCADÃO DA MODA'], ['brecho', 'BRECHÓ DO MÉIER'], ['neon', 'NEON BARRA'], ['parafina', 'PARAFINA'], ['icarai', 'CHIC ICARAÍ'], ['feira', 'FEIRA DO PANO']];

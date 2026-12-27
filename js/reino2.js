@@ -110,7 +110,15 @@ function escorrega(u0 = 0) {
 }
 
 // ---------- montagem ----------
-aoMontar(S_ => {
+// Costura das Nuvens: a barraca de roupa do reino, com a gata costureira
+const COST = { x: -13.5, z: 121, ry: 1.75 }; let costura;
+function barraca(S_) {
+  const { x, z, ry } = COST, y = hh(x, z), m = part(g => { g.bot(0, 0, 0, 4.6, 1.05, 1, '#ffffff'); g.box(0, 1.1, 0, 4.9, .14, 1.3, '#ffd1f0'); for (const s of [-1, 1]) { g.cyl(s * 2.3, 1.7, -.9, .12, 3.4, '#c39bff', { seg: 8 }); g.cyl(s * 2.3, 1.7, .5, .12, 3.4, '#c39bff', { seg: 8 }); } for (const [a, b, r] of [[-1.9, 0, .9], [-.7, .3, 1.15], [.7, .3, 1.15], [1.9, 0, .9]]) g.sph(a, 3.7 + b, -.2, r, r * .7, 1.2, '#ffffff', { seg: 14 });
+    g.bar([-3.4, 2, -1.8], [3.4, 2, -1.8], .06, '#ffd447'); ['#dff3ff', '#ffb3e0', '#ffe25c', '#b8f0d8', '#c39bff', '#ffc2a8'].forEach((c, i) => { const a = -2.9 + i * 1.16; g.box(a, 1.3, -1.8, .8, 1, .14, c); g.box(a, 1.62, -1.8, 1.15, .26, .12, c); }); for (const s of [-1, 1]) g.cyl(s * 3.4, 1, -1.8, .08, 2, '#c39bff', { seg: 6 }); g.sph(-1.5, 1.42, 0, .26, .26, .26, '#ff8fd0', { seg: 10 }); g.sph(-.95, 1.36, .1, .19, .19, .19, '#8fd3ea', { seg: 9 }); g.sph(1.5, 1.45, 0, .5, .3, .4, '#fffafd', { seg: 10 }); });
+  m.position.set(X0 + x, y, z); m.rotation.y = ry; S_.g.add(m); const k = Math.cos(ry), s = Math.sin(ry), B = (a, b, w, d, h) => solid({ x: X0 + x + a * k + b * s, z: z - a * s + b * k, hw: w / 2, hd: d / 2, c: k, s, y0: y - 1, y1: y + h }); B(0, 0, 4.6, 1.1, 1.2); B(0, -1.8, 6.8, .5, 2);
+  costura = makeCat({ b: '#fff6fb', w: '#fff', h: 'laco' }, 2.1); costura.position.set(X0 + x - s * .95, y + .05, z - k * .95); costura.rotation.y = ry; S_.g.add(costura);
+}
+aoMontar(S_ => { barraca(S_);
   nimbo = new Creature(NIMBO); nimbo.scale.setScalar(1.15); nimbo.position.set(X0 + 4.6, CITY + .1, 130); nimbo.rotation.y = -.4; S_.g.add(nimbo); rainha = new Creature(GATA); rainha.scale.setScalar(3.1); rainha.position.set(X0, CITY + 2.2, TRONO.z - 1.2); S_.g.add(rainha); escorregador();
   for (const n of npcs) if (n.x < -3300) { n.y = gy(n.x, n.z, H(n.x, n.z) + 1); n.m.position.y = n.y; } const f = npcs.find(q => q.id === 'lumi'); if (f) { const w = part(g => { for (const s of [-1, 1]) { g.sph(s * .52, 1.3, -.3, .5, .34, .04, '#e6f8ff', { rz: s * .5, seg: 11, fx: [13] }); g.sph(s * .42, .9, -.3, .34, .22, .04, '#ffd1f0', { rz: -s * .4, seg: 10, fx: [13] }); } }); f.m.add(w); f.asa = w; }
 });
@@ -119,6 +127,7 @@ export function updateReino2(dt) {
   if (!G.noReino || !nimbo) return; const p = pl.p, liv = G.mode === 'jogo' && !G.mission && !G.passando && pl.st === 'livre' && !pl.veh && !G.drive; const olha = (m, r) => { const d = near(m.position.x, m.position.z); if (d < r) m.rotation.y += Math.atan2(Math.sin(Math.atan2(p.x - m.position.x, p.z - m.position.z) - m.rotation.y), Math.cos(Math.atan2(p.x - m.position.x, p.z - m.position.z) - m.rotation.y)) * Math.min(1, dt * 5); return d; };
   { const d = olha(nimbo, 12); nimbo.position.y = CITY + .15 + Math.sin(G.t * 1.7) * .14; nimbo.swing.value = Math.sin(G.t * 5) * (d < 12 ? .7 : .2); falaN -= dt; if (d < 14 && falaN < 0 && liv) { falaN = 14; speak(G.save.reino.ok ? 'Olha quem voltou!' : pick(['Ei! Aqui! Fala comigo!', 'Cuidado: aqui tudo é macio!']), () => nimbo.position, { dy: 2.6, who: nimbo, l: 2.4 }); } if (d < 3.4 && liv) offer('Falar com o Nimbo', 'balao', .1, falaNimbo); }
   { const d = near(X0, TRONO.z); rainha.visible = d < 120; rainha.tail.value = Math.sin(G.t * 1.6) * .5; rainha.scale.y = 3.1 * (1 + Math.sin(G.t * 1.9) * .012); if (d < 7.4 && liv && p.z > TRONO.z - 4) offer('Falar com a Rainha', 'coroa', .1, falaRainha); }
+  if (costura) { const d = near(X0 + COST.x, COST.z); costura.tail.value = Math.sin(G.t * 2) * .5; if (d < 4.4 && liv) offer('Ver roupas de nuvem', 'cabide', .2, () => G.ui.shop('nuvens')); }
   { const d = near(X0 + ARV_S.x, ARV_S.z); if (d < 8.4 && p.z > ARV_S.z + 2 && p.y < CITY + 3 && liv) offer('Ouvir um enigma', 'balao', .3, enigma); }
   if (G.mode === 'jogo' && pl.st === 'livre' && !pl.veh && !G.drive) pisaArco();
   { const f = npcs.find(q => q.id === 'lumi'); if (f && f.asa) f.asa.rotation.y = Math.sin(G.t * 16) * .16; }

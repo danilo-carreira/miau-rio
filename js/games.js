@@ -46,7 +46,7 @@ export const GAMES = [
   { k: 'nenufar', h: 'coaxo', n: 'Lago Cantor', d: 'Repita a música das flores', i: 'nota', g: ['casaco', 'magia'], rn: 1 },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
-G.jogo = k => GAMES.find(j => j.k === k) || { n: { murais: 'ache os 5 murais da Rocinha', baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa' }[k] || k };
+G.jogo = k => GAMES.find(j => j.k === k) || { n: { sons: 'traga de volta os sons da cidade, no Livro 2', murais: 'ache os 5 murais da Rocinha', baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa' }[k] || k };
 
 // ---------- recompensa em tudo ----------
 export function nivel(xp) { let n = 1, c = 60; while (xp >= c) { xp -= c; n++; c += 40; } return { n, p: xp / c }; }

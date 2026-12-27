@@ -5,6 +5,7 @@ import { H, MAPA, ASFALTO, BLOCOS, PONTE, GAVEA, waterAt } from './world.js';
 import { pl } from './player.js';
 import { npcs } from './play.js';
 import { CATS } from './content.js';
+import { MODA } from './moda.js';
 import { available, live } from './cats.js';
 import { METRO } from './cidade.js';
 import { PARADAS, ZT } from './trem.js';
@@ -24,7 +25,7 @@ function pinos() {
   for (const c of CATS) { if (S.cats.includes(c.id) || c.rn) continue; const k = live.find(q => q.album && q.def === c), at = c.at || c.roof || k && [k.x, k.z]; if (!at) continue; const [a, b] = sorte(c.id), ok = available(c); put('gato', 'pata', ok ? 'Gatinho por aqui' : 'Gatinho tímido', at[0] + a * 34, at[1] + b * 34, `Pista: ${c.d}`, { area: 30, fraco: !ok }); }
   for (const p of PONTOS) put('transp', 'bonde', `Ônibus: ${p.n}`, p.x, p.z, 'Pegue o Miaubus daqui para qualquer bairro.', { mini: 1 }); for (const [n, x, z] of METRO) put('transp', 'bonde', `Metrô: ${n}`, x, z, 'Desça a escada e viaje num pulo.', { mini: 1, c: '#7a55c7' }); for (const [n, x] of PARADAS) put('transp', 'bonde', `Trem: ${n}`, x, ZT + 5, 'O Trem do Miau para aqui.', { mini: 1, c: '#e8433f' });
   put('transp', 'barca', 'Barca para Niterói', 213, 25.5, 'Atravesse a baía olhando o mar.'); put('transp', 'barca', 'Barca para o Rio', 722, -42, 'Atravesse a baía olhando o mar.'); for (const d of DOCAS) put('transp', 'sub', `Submarino: ${d.n}`, d.x, d.z, 'Pilote até o fundo do mar. Tem lanterna!', { c: '#ff8a3c' }); if (G.aviao) put('transp', 'aviao', 'Aviãozinho', G.aviao.x, G.aviao.z, 'Está parado aqui, esperando você.', { c: '#ff8a3c' });
-  if (S.ronc) put('segredo', 'lupa', 'Caverna do Ronco', 940, -78, S.ronc.ok ? 'Você já fez as pazes com o Roncador.' : 'Dizem que alguém ronca lá dentro...'); if (S.gruta) put('segredo', 'mergulho', 'Gruta da Pérola', 186, 126, S.gruta.ok ? 'Você já resolveu o segredo dela.' : 'Fica no fundo do mar.'); if (S.bruxa.foi) put('segredo', 'estrela', 'Casa da Bruxa', -1196, -396, S.bruxa.ok ? 'A Miauvina virou sua amiga. A estradinha só aparece à noite.' : 'A estradinha só aparece à noite!'); else put('segredo', 'lua', 'Bosque da Barra', -1186, -50, 'De noite, dizem, aparece uma estradinha...'); if (G.pinosMais) G.pinosMais(put);
+  if (S.ronc) put('segredo', 'lupa', 'Caverna do Ronco', 940, -78, S.ronc.ok ? 'Você já fez as pazes com o Roncador.' : 'Dizem que alguém ronca lá dentro...'); if (S.gruta) put('segredo', 'mergulho', 'Gruta da Pérola', 186, 126, S.gruta.ok ? 'Você já resolveu o segredo dela.' : 'Fica no fundo do mar.'); if (S.bruxa.foi) put('segredo', 'estrela', 'Casa da Bruxa', -1196, -396, S.bruxa.ok ? 'A Miauvina virou sua amiga. A estradinha só aparece à noite.' : 'A estradinha só aparece à noite!'); else put('segredo', 'lua', 'Bosque da Barra', -1186, -50, 'De noite, dizem, aparece uma estradinha...'); for (const L of Object.values(MODA)) if (!L.reino) put('lugar', 'cabide', L.n, L.x, L.z, `Loja de roupa ${L.onde}.`, { foi: 1 }); if (G.pinosMais) G.pinosMais(put);
   return L;
 }
 // ---------- caminho pelas ruas ----------
@@ -40,6 +41,7 @@ export function caminho(ax, az, bx, bz) {
   const P = [[bx, bz]]; for (let k = de[e]; k > 0 && k !== s; k = de[k]) P.push([X0 + (k % W + .5) * C, Z0 + ((k / W | 0) + .5) * C]); P.push([ax, az]); P.reverse(); for (let v = 0; v < 2; v++) for (let i = 1; i < P.length - 1; i++) P[i] = [(P[i - 1][0] + P[i][0] * 2 + P[i + 1][0]) / 4, (P[i - 1][1] + P[i][1] * 2 + P[i + 1][1]) / 4]; return P;
 }
 export function marca(n, x, z) { G.rota = { n, x, z, P: caminho(pl.p.x, pl.p.z, x, z), t: 0 }; G.hint = { x, z, t: 1e9, rota: 1 }; G.ui.toast(`Caminho marcado: ${n}`, 'mapa'); G.did && G.did('mapa'); }
+G.irPara = (n, x, z) => { const a = G.emCasa() ? [-27, -1] : [pl.p.x, pl.p.z]; G.rota = { n, x, z, P: caminho(a[0], a[1], x, z), t: 0 }; G.hint = { x, z, t: 1e9, rota: 1 }; G.ui.toast(`Caminho marcado: ${n}`, 'mapa'); };
 export function desmarca() { G.rota = null; if (G.hint && G.hint.rota) G.hint = null; }
 export function updateMapa(dt) { // quem sai da rota ganha outra; quem chega ouve o aviso
   const r = G.rota; if (!r || G.mode !== 'jogo') return; if (near(r.x, r.z) < 9) { G.sfx.pega(); G.ui.toast(`Você chegou: ${r.n}!`, 'mapa'); desmarca(); return; } if (!G.hint) G.hint = { x: r.x, z: r.z, t: 1e9, rota: 1 }; r.t += dt; if (r.t < 1.5 || G.emCasa()) return; r.t = 0; let i = 0, b = 1e9; r.P.forEach((p, k) => { const d = near(p[0], p[1]); if (d < b) { b = d; i = k; } }); if (b > 34) r.P = caminho(pl.p.x, pl.p.z, r.x, r.z); else if (i > 1) r.P = r.P.slice(i - 1);
