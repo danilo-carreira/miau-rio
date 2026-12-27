@@ -16,7 +16,7 @@ export const offer = (label, icon, pr, fn) => G.offers.push({ label, icon, pr, f
 
 // ---------- pedestres ----------
 export const peds = []; let umb;
-export function randomLook() { const s = pick(SKINS); return { s, h: pick(HAIRS), hs: pick(['curto', 'curto', 'black', 'coque', 'longo', 'rabo', 'tranca', 'careca']), c: pick(['#ff7a5c', '#ffd447', '#49c6e5', '#6fd66b', '#b06bea', '#fff6e2', '#ff7bb0', '#2d7fc4']), p: pick(['#3f6fb5', '#33303f', '#c98f58', '#fff6e2', '#2f8f5b']), short: Math.random() < .5, dress: Math.random() < .25, stripe: Math.random() < .25, x: pick([0, 0, 0, 'bone', 'oculos', 'palha', 'flor']), slv: Math.random() < .3, belly: Math.random() < .2, bigode: Math.random() < .12, bolsa: Math.random() < .2 }; }
+export function randomLook() { const s = pick(SKINS); return { s, h: pick(HAIRS), hs: pick(['curto', 'curto', 'topete', 'topete', 'black', 'cacho', 'coque', 'longo', 'longo', 'rabo', 'bob', 'tranca', 'careca']), c: pick(['#ff7a5c', '#ffd447', '#49c6e5', '#6fd66b', '#b06bea', '#fff6e2', '#ff7bb0', '#2d7fc4']), p: pick(['#3f6fb5', '#33303f', '#c98f58', '#fff6e2', '#2f8f5b']), short: Math.random() < .5, dress: Math.random() < .25, stripe: Math.random() < .25, x: pick([0, 0, 0, 'bone', 'oculos', 'palha', 'flor']), slv: Math.random() < .3, belly: Math.random() < .2, bigode: Math.random() < .10, barba: Math.random() < .10, bolsa: Math.random() < .2 }; }
 // zonas: quarteirão, calçadão (Rio e Icaraí) e areia (Rio e Icaraí); cada papel só anda onde combina
 // o que os bairros novos acrescentam: rotas de carro, calçadões, veículos parados
 export const ROTAS = [], ORLAS = [], FROTA = [], PARE = [];

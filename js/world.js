@@ -126,6 +126,10 @@ export function waterAt(x, z) { if (x < -3300) { const a = x - REINO; return Mat
 
 // ---------- colisões ----------
 const CELL = 8, grid = new Map();
+export function areia(x, z, h = H(x, z)) { // é areia de praia? (o mesmo critério da cor do chão)
+  if (x < -3300 || h < -.5 || h > 3.1) return false; if (Math.hypot(x - ILHA.x, z - ILHA.z) < 70) return h < 2.6; const ds = z - (shoreZ(x) - 32);
+  if (x < -206) return !(x < -560 && z < 96) && ds > (x < -560 ? 6 : 0) && h < 1.7; if (x > 330) return x < 504 && z > -30 && z < 132; return ds > 0 && h < 1.7 || Math.hypot(x + 60, z - 178) < 30;
+}
 export const solids = [];
 export function solid(s) {
   s.c = Math.cos(s.ry || 0); s.s = Math.sin(s.ry || 0); s.R = s.r || Math.hypot(s.hw, s.hd); solids.push(s);

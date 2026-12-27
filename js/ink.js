@@ -36,12 +36,24 @@ attribute vec4 aFx; uniform float uTime; uniform float uWind; uniform vec4 uTq[3
 #ifdef LIMB
 attribute vec4 aPiv; uniform float uSwing; uniform float uTail;
 #endif
+#ifdef DOBRA
+uniform float uDob, uDobY;
+#endif
 void limb(inout vec3 p, inout vec3 n){
+#ifdef DOBRA
+  { float w = smoothstep(uDobY + .055, uDobY - .055, p.y)*uDob, c = cos(w), s = sin(w); vec2 e = vec2(p.y - uDobY, p.z); p.y = uDobY + c*e.x - s*e.y; p.z = s*e.x + c*e.y; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }   // joelho e cotovelo de quem brinca
+#endif
 #ifdef LIMB
+  p.y *= 1. + .007*sin(uTime*2.2 + modelMatrix[3].x*.4);   // respira
   float a = aPiv.w;
+  if(a > 1.5 && a < 4.){ float q = fract(uTime*(.21 + aFx.y*.06) + aFx.y); p = mix(aPiv.xyz, p, step(.970, q)); }   // pálpebra: só aparece na piscada
+  else
   if(a > 5.){ float r = uTail*(a-10.), c = cos(r), s = sin(r); p -= aPiv.xyz;
     p = vec3(c*p.x-s*p.y, s*p.x+c*p.y, p.z); n = vec3(c*n.x-s*n.y, s*n.x+c*n.y, n.z); p += aPiv.xyz; }
-  else if(abs(a) > .01){ float r = uSwing*a, c = cos(r), s = sin(r); p -= aPiv.xyz;
+  else if(abs(a) > .01){ float r = uSwing*a, c, s;
+    if(aFx.x < .5 && aFx.z > 0.){ float q = aPiv.y - aFx.z, w = smoothstep(q + aFx.z*.22, q - aFx.z*.22, p.y), d = aFx.w > 0. ? max(0., r)*1.25*aFx.w : -(.16*step(.02, abs(uSwing)) + max(0., -r)*.75)*-aFx.w;   // joelho dobra para trás, cotovelo para a frente
+      d *= w; c = cos(d); s = sin(d); vec3 e = vec3(p.x, p.y - q, p.z - aPiv.z); p.y = q + c*e.y - s*e.z; p.z = aPiv.z + s*e.y + c*e.z; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }
+    c = cos(r); s = sin(r); p -= aPiv.xyz;
     p = vec3(p.x, c*p.y-s*p.z, s*p.y+c*p.z); n = vec3(n.x, c*n.y-s*n.z, s*n.y+c*n.z); p += aPiv.xyz; }
 #endif
   if(aFx.x > 11.5 && aFx.x < 12.5){ float w = sin(uTime*1.7 + p.x*.35 + p.z*.27) * aFx.y * uWind; p.x += w; p.z += w*.5;
@@ -159,6 +171,27 @@ void main(){
       float tuft = vFx.y > .5 ? smoothstep(.055,.03,length(f)) : smoothstep(.03,.012,abs(abs(f.x)*1.6-(f.y+.12)))*step(-.12,f.y)*step(f.y,.10);
       c = mix(c, c*.62, tuft*near_);
       if(r > .955 && c.g > c.r*1.12 && c.g > c.b*1.12){ float a = atan(f.y, f.x), l = length(f), k = .075 + .028*cos(a*5.); c = mix(c, r > .985 ? vec3(1.,.62,.80) : r > .97 ? vec3(1.,.90,.42) : vec3(1.), smoothstep(k+.02, k, l)*near_); c = mix(c, vec3(1.,.72,.2), smoothstep(.034,.022,l)*near_); } }
+    if(vFx.y < .5 && uFino > 0. && vC.g > vC.r*1.12 && vC.g > vC.b*1.12){ float k = 1. - smoothstep(9., 30., vD); if(k > 0.){ vec2 p = vW.xz; float t = vno(p*1.1)*4., b1 = vno(vec2(p.x*8.5 + t, p.y*2.8)), b2 = vno(vec2(p.x*3.1 - p.y*7.3, p.y*2.2 + p.x*1.1 + t)); c *= 1. + .13*k*(smoothstep(.58,.80,b1) - smoothstep(.40,.18,b2)); } }   // capim penteado
+    if(vFx.y > .5){                               // areia: ondinhas do vento, conchas, faixa molhada e a onda que sobe e desce
+      vec2 p = vW.xz; float k = 1. - smoothstep(10., 32., vD), seca = smoothstep(.13, .26, vW.y);
+      if(k > 0. && uFino > 0.){
+        float u = p.y*1.9 + p.x*.45 + 3.4*vno(p*.22) + .9*vno(p*.95+5.), w = fwidth(u), s = abs(fract(u)-.5)*2., m = smoothstep(.40,.60, vno(p*.10+2.))*k*(1.-smoothstep(.22,.5,w))*mix(.35, 1., seca);
+        c *= 1. - .075*smoothstep(.60-w, .84+w, s)*m + .04*smoothstep(.34, .06, s)*m;
+        c *= 1. + .09*(vno(mat2(.8,.6,-.6,.8)*p*19.) - .5)*(1. - smoothstep(4., 12., vD));
+        vec2 g2 = p*.62, i2 = floor(g2), f2 = (fract(g2) - .3 - .4*vec2(h21(i2+11.), h21(i2+17.)))*1.62; float q = h21(i2+23.);
+        if(q > .74 && vW.y > .05 && vW.y < 1.16){ float a = q*91., ca = cos(a), sa = sin(a); vec2 z = mat2(ca,-sa,sa,ca)*f2; float d, kk = k*k, e = .006 + dot(fwidth(p), vec2(.5)); vec3 cc;
+          if(q > .955){ float an = atan(z.y, z.x); d = length(z) - .115 - .062*cos(an*5.); cc = mix(vec3(1.,.55,.36), vec3(1.,.76,.52), step(.5, fract(length(z)*17.))); }
+          else if(q > .86){ d = max(length(z) - .115, -z.y - .045); d = min(d, max(abs(z.x) - .035, abs(z.y+.055) - .03)); float r = atan(z.x, z.y + .085); cc = mix(q > .91 ? vec3(1.,.76,.80) : vec3(1.,.93,.82), vec3(.93,.58,.60), .45*step(.62, fract(r*3.4 + .5))); }
+          else if(q > .80){ d = length(vec2(z.x, z.y*(1.6 + 1.6*z.x*4.))) - .09; cc = mix(vec3(.98,.88,.74), vec3(.80,.58,.44), step(.55, fract(z.x*17.))); }
+          else { d = length(z*vec2(1.,1.35)) - .05; cc = vec3(.72,.68,.70); }
+          c *= 1. - .22*smoothstep(.05, .0, length(max(vec2(0.), abs(z - vec2(.018,-.018)))) - .11)*step(.80, q)*kk*.6;
+          c = mix(c, ink, smoothstep(.016+e, .016, d)*kk*.85); c = mix(c, cc, smoothstep(e, 0., d)*kk); } }
+      if(vW.y > -.6 && vW.y < .34){ float bo = .055 + .05*vno(p*.33) ; c = mix(c, c*vec3(.74,.71,.70), 1. - seca);
+        vec3 V2 = normalize(cameraPosition - vW); c = mix(c, uFog, (1.-seca)*(.10 + .45*pow(1.-clamp(V2.y,0.,1.), 4.)));   // areia molhada espelha o céu
+        float ag = bo + .075*sin(uTime*.7 + p.x*.03 + 1.1), dd2 = vW.y - ag, ew = fwidth(vW.y) + .002; float fil = smoothstep(ew, -ew, dd2);
+        c = mix(c, mix(vec3(.72,.93,.90), vec3(1.), smoothstep(.030, .006, -dd2)*(.55 + .45*step(.42, vno(p*3.4 + uTime*.3)))), fil*mix(.30, .88, smoothstep(.030, .006, -dd2)));
+        float mar = bo + .078; c = mix(c, vec3(1.,.99,.95), smoothstep(.0052 + ew*.5, .001, abs(vW.y - mar - .012*vno(p*1.3)))*.42*k); }
+    }
   } else if(ty == 6.){                            // asfalto: salpicado, com rachadura, bueiro e poça
     flat_ = 1.; vec2 p = vW.xz; float n2 = (1. - smoothstep(12., 34., vD))*uFino, r = h21(floor(p*8.)); if(n2 > 0.) c *= 1. + (.13*step(.90, r) - .11*step(r, .10))*smoothstep(.36, .22, length(fract(p*8.) - .3 - .4*vec2(fract(r*37.), fract(r*91.))))*n2; c *= 1. + .05*(smoothstep(.45,.55, vno(p*.11)) - .5);
     float gt = n2 > .01 ? smoothstep(.62, .68, vno(p*.09+3.))*n2 : 0.; if(gt > 0.){ float k = vno(p*.42) + .16*vno(p*2.6) + .05*vno(p*9.); c *= 1. - .26*smoothstep(.011, .004, abs(k-.62))*gt; }
@@ -193,7 +226,7 @@ void main(){
   float pl = smoothstep(uLuz,1.,distance(vW, uPl)) * uNight;
   vec3 lit = uLit, shd = uShade; shd = mix(shd, max(shd, vec3(.80,.70,.62)), pl*.75); lit = mix(lit, max(lit, vec3(.96,.86,.74)), pl*.75);
   #ifdef SUAVE
-    shd = mix(shd, vec3(dot(shd, vec3(.33))), .42)*1.1;          // pele na sombra não fica cinza-azulada
+    shd = min(mix(shd, vec3(dot(shd, vec3(.33))), .42)*vec3(1.36, 1.23, 1.18), lit*.94);          // pele na sombra não fica cinza-azulada
   #endif
   if(flat_ > .5) c *= 1. - uWet*.24;
   vec3 a = c*lit, b = c*shd;
@@ -259,8 +292,8 @@ void main(){ vec3 c = fin(uInk, vD*1.15);
 }`;
 const INK = { value: new T.Color(.09, .07, .13) };
 
-export function inkMats({ limb = false, ghost = false, width = 1, suave = false, uni = {} } = {}) {
-  const defines = {}; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
+export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, uni = {} } = {}) {
+  const defines = {}; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
   const own = { uSwing: { value: 0 }, uTail: { value: 0 }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
   const main = new T.ShaderMaterial({ uniforms: { ...lights(), ...U, ...own }, vertexShader: VS, fragmentShader: FS, defines, vertexColors: true, lights: true, transparent: ghost });
   const line = new T.ShaderMaterial({ uniforms: { ...U, ...own, uInk: INK, uW: { value: width } }, vertexShader: VO, fragmentShader: FO, defines, side: T.BackSide, transparent: ghost });
@@ -290,6 +323,18 @@ const P = {
 };
 // folha: losango arredondado com nervura, bem mais leve que uma esfera achatada
 P.folha = () => prim('folha', () => { const n = 8, o = [], v = [], uv = []; for (let i = 0; i < n; i++) { const a = i / n * 6.283; o.push([Math.sin(a) * (1 - .25 * Math.abs(Math.cos(a))), 0, Math.cos(a)]); } for (const s of [1, -1]) for (let i = 0; i < n; i++) { const a = o[i], b = o[(i + 1) % n]; v.push(0, s, 0, ...(s > 0 ? a : b), ...(s > 0 ? b : a)); } const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; });
+// formas esculpidas (js/formas.js): nome -> primitiva; '-nome' é a mesma forma no espelho
+let FM = null; const fcache = new Map(); export const comFormas = f => { FM = f; };
+const b64 = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a.buffer; };
+export function forma(nome) {
+  let q = fcache.get(nome); if (q) return q; const esp = nome[0] === '-', f = FM[esp ? nome.slice(1) : nome]; if (!f) throw new Error('forma ' + nome); const n = f.n, P16 = new Uint16Array(b64(f.p)), N8 = new Int8Array(b64(f.k)), p = new Float32Array(n * 3), no = new Float32Array(n * 3), B = f.b, i = new Uint16Array(b64(f.i)).slice(), t = f.t ? Float32Array.from(new Uint8Array(b64(f.t)), v => v / 255) : null, uv = new Float32Array(n * 2);
+  for (let j = 0; j < n; j++) { for (let k = 0; k < 3; k++) { p[j * 3 + k] = P16[j * 3 + k] / 65535 * B[3 + k] + B[k]; no[j * 3 + k] = N8[j * 3 + k] / 127; } if (esp) { p[j * 3] *= -1; no[j * 3] *= -1; } } if (!f.u) for (let j = 0; j < n; j++) uv[j * 2] = p[j * 3 + 1]; if (f.u) { const U_ = new Uint16Array(b64(f.u)); for (let j = 0; j < n * 2; j++) uv[j] = U_[j] / 65535; }
+  if (esp) for (let j = 0; j < i.length; j += 3) { const a = i[j + 1]; i[j + 1] = i[j + 2]; i[j + 2] = a; } q = { p, n: no, s: no, uv, i, t }; fcache.set(nome, q); return q;
+}
+// a mesma forma com a junta dobrada (joelho de quem senta, cotovelo de quem segura algo): dobra em x abaixo de yk
+export function dobrada(nome, yk, a) {
+  const key = nome + '|' + yk + '|' + a.toFixed(2); let q = fcache.get(key); if (q) return q; const f = forma(nome), p = f.p.slice(), n = f.n.slice(); for (let j = 0; j < p.length; j += 3) { const w = SS(yk + .06, yk - .06, p[j + 1]), c = Math.cos(a * w), s = Math.sin(a * w), y = p[j + 1] - yk, z = p[j + 2]; p[j + 1] = yk + c * y - s * z; p[j + 2] = s * y + c * z; const m = n[j + 1], o = n[j + 2]; n[j + 1] = c * m - s * o; n[j + 2] = s * m + c * o; } q = { ...f, p, n, s: n }; fcache.set(key, q); return q;
+}
 const rgbCache = new Map();
 export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h); if (!c) { const k = new T.Color(h); rgbCache.set(h, c = [k.r, k.g, k.b]); } return c; }
 
@@ -313,7 +358,7 @@ export class Geo {
       let SX = e[0] * ux + e[4] * uy + e[8] * uz, SY = e[1] * ux + e[5] * uy + e[9] * uz, SZ = e[2] * ux + e[6] * uy + e[10] * uz;
       if (b) { let t = X * b.c + Z * b.s; Z = (-X * b.s + Z * b.c) * b.k + b.z; X = t * b.k + b.x; Y = Y * b.k + b.y; t = NX * b.c + NZ * b.s; NZ = -NX * b.s + NZ * b.c; NX = t; t = SX * b.c + SZ * b.s; SZ = -SX * b.s + SZ * b.c; SX = t; }
       this.P.push(X, Y, Z); this.N.push(NX, NY, NZ); if (o.sl) this.S.push(0, 0, 0); else this.S.push(SX, SY, SZ);
-      if (c2) { const t = q.p[j + 1] + .5; this.C.push(lerp(c2[0], c1[0], t), lerp(c2[1], c1[1], t), lerp(c2[2], c1[2], t)); } else this.C.push(c1[0], c1[1], c1[2]);
+      if (c2) { const t = q.p[j + 1] + .5; this.C.push(lerp(c2[0], c1[0], t), lerp(c2[1], c1[1], t), lerp(c2[2], c1[2], t)); } else if (q.t) { const t = q.t[i], u = 1 - (1 - t) * .82; this.C.push(c1[0] * t, c1[1] * (t * .4 + u * .6), c1[2] * u); } else this.C.push(c1[0], c1[1], c1[2]);
       if (win) { const side = Math.abs(q.n[j]) > .5, top = Math.abs(q.n[j + 1]) > .5; if (top) this.F.push(0, 0, 0, 0); else this.F.push(win[0], q.uv[i * 2] * Math.max(1, Math.round((side ? sz : sx) / win[1])), q.uv[i * 2 + 1] * Math.max(1, Math.round(sy / win[2])), win[3]); }
       else if (fx) { if (fx[0] === 9 || fx[0] === 7 || fx[0] === 14) this.F.push(fx[0], q.uv[i * 2] * fx[1], q.uv[i * 2 + 1] * (fx[2] || 1), fx[3] || 0); else this.F.push(fx[0], fx[1] || 0, fx[2] || 0, fx[3] || 0); }
       else this.F.push(0, 0, 0, 0);
@@ -331,6 +376,7 @@ export class Geo {
   half(x, y, z, rx, ry, rz, c, o = {}) { return this.add(P.half(this.sg(o.seg || 12)), x, y, z, rx, ry, rz, c, o); }
   folha(x, y, z, rx, ry, rz, c, o) { return this.add(P.folha(), x, y, z, rx, ry, rz, c, o); }
   face(x, y, z, w, h, c, o) { return this.add(prim('face', () => new T.PlaneGeometry(1, 1)), x, y, z, w, h, 1, c, { sl: 1, ...o }); } // um lado só, virado para +z
+  f(nome, x, y, z, s, c, o) { const k = typeof s === 'number' ? [s, s, s] : s; return this.add(typeof nome === 'string' ? forma(nome) : nome, x, y, z, k[0], k[1], k[2], c, o); } // forma esculpida
   geom(key, make, x, y, z, s, c, o = {}) { return this.add(prim(key, make), x, y, z, s, s, s, c, o); }
   // barra entre dois pontos
   bar(a, b, r, c, o = {}) {

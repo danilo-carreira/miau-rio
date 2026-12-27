@@ -30,6 +30,7 @@ export function buildSky(scene) {
     fragmentShader: `varying vec3 v; uniform vec3 uTop,uMid,uHor,uSunP,uMoonP,uRidge,uCadA,uCadB; uniform vec4 uRaio; uniform float uBow,uCl,uCh,uFase,uCadT,uNight,uTime,uDot; ${GLSL_FIN}
     float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }
+    float pf(float x){ return sqrt(max(0.,1.-4.*x*x)); }
     float puf(float x){ x=fract(x)-.5; return sqrt(max(0.,1.-4.*x*x)); }
     void main(){ vec3 d=normalize(v); float y=clamp(d.y,0.,1.); vec2 gp=mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/(uDot*1.5); float dd=length(fract(gp)-.5);
       float t=sqrt(y); vec3 c=mix(uHor,uMid,smoothstep(.06,.46,t)); c=mix(c,uTop,smoothstep(.38,.92,t));
@@ -53,7 +54,13 @@ export function buildSky(scene) {
         float h2_=.004+e*(.040*puf(a*17.+.45)+.026*puf(a*43.+.1)); if(d.y>-.01&&d.y<h){ vec3 n=mix(uHor,vec3(1.),.66*k); n=mix(n,mix(uHor,uTop,.17),step(d.y,h2_)*.6); c=mix(c,n,.88*(1.-uCh*.45)); if(d.y>h-.0035) c=mix(c,mix(uTop,uHor,.35),.45*k); } }
       if(uCh>.3){ float a=atan(d.x,d.z), p=vn(vec2(a*5.+uTime*.02,2.)), l=step(.52,fract(a*46.+d.y*20.+uTime*.35)); c*=1.-.20*smoothstep(.40,.62,p)*(.45+.55*l)*smoothstep(.36,.05,d.y)*(uCh-.3); }                          // cortinas de chuva ao longe
       c+=vec3(.80,.80,1.)*exp(-distance(d,uRaio.xyz)*4.2)*uRaio.w*.34;
-      float az=atan(d.x,-d.z); float rd=.045+.035*sin(az*3.+1.)+.03*sin(az*7.+.4)+.018*sin(az*13.); rd*=smoothstep(1.95,1.25,abs(az)); if(d.y<rd) c=mix(uRidge,uHor,.25+.3*step(d.y,rd-.006)); if(d.y<0.) c=mix(c,uHor,.6);
+      float az=atan(d.x,-d.z); float rd=.045+.035*sin(az*3.+1.)+.03*sin(az*7.+.4)+.018*sin(az*13.); rd*=smoothstep(1.95,1.25,abs(az)); if(d.y<rd) c=mix(uRidge,uHor,.25+.3*step(d.y,rd-.006));
+      if(d.y>-.004&&d.y<.05){ float as=atan(d.x,d.z), il=max(max(.021*pf((as+.62)/.20),.014*pf((as+.47)/.13)),max(.026*pf((as-.52)/.17),max(.013*pf((as-.66)/.16),.008*pf((as-.02)/.05))));      // ilhas lá no mar aberto
+        il+=.0022*sin(as*160.)*step(.002,il)+.0015*sin(as*71.); if(il>.002&&d.y<il){ c=mix(mix(vec3(.24,.44,.36),uRidge,.45+.4*uNight),uHor,.44+.16*step(d.y,il-.0045)); }
+        for(int i=0;i<4;i++){ float fi=float(i), v=fi<2.?.0016:.0034, x=mod(fi*1.13+.4+uTime*v*(fi==1.||fi==3.?-1.:1.),2.6)-1.3, q=(as-x)*(fi==1.||fi==3.?-1.:1.); vec3 k=vec3(-1.);
+          if(fi<2.){ if(abs(q)<.040-.25*max(0.,.006-d.y)&&d.y<.0062) k=mix(vec3(.80,.27,.24),vec3(.20,.24,.36),step(.0022,d.y)); else if(q>-.030&&q<.022&&d.y>.0062&&d.y<.0062+.0036*(1.+floor(2.*h2(vec2(floor(q*170.),fi))))) k=.62+.36*cos(6.283*(h2(vec2(floor(q*170.),floor(d.y*278.)))+vec3(0.,.33,.67))); else if(q<-.030&&q>-.038&&d.y<.0165&&d.y>=.0062) k=vec3(.97,.96,.92); }
+          else { float h=.021-d.y; if(d.y<.0028&&abs(q)<.0085) k=vec3(.97,.95,.90); else if(d.y>.0040&&h>0.&&((q>.0006&&q<h*.42)||(q<-.0006&&q>-h*.24))) k=fi==2.?vec3(1.):vec3(1.,.56,.42); }
+          if(k.x>=0.) c=mix(mix(k,uRidge,uNight*.8),uHor,.30); } } if(d.y<0.) c=mix(c,uHor,.6);
       gl_FragColor=vec4(fin(c,0.),1.); }` }));
   dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome); fazNuvens(scene); fazRaio(scene);
   // chuva
