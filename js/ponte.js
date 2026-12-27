@@ -38,7 +38,7 @@ export function buildPonte() {
 // ---------- o mirante no meio do caminho ----------
 function mirante() {
   const y = TOPO, zc = (MZ0 + MZ1) / 2 - .3, g = chunk(MX, zc), W = M1 - M0, D = MZ1 - MZ0 + .7; g.box(MX, y - .42, zc, W, .8, D, '#d3d7e0'); g.box(MX, y + .02, zc, W - .4, .06, D, '#e8dcc4', { fx: [10] }); boxS(MX, zc, W, D, y - .82, y + .05);
-  for (const [a, b] of [[M0 + 3, MZ1 - 2], [M1 - 3, MZ1 - 2]]) { g.bot(a, -9, b, 1.8, y + 8.2, 1.8, '#b9bec9'); boxS(a, b, 1.8, 1.8, -9, y - .8); }
+  for (const [a, b] of [[M0 + 3, MZ1 - 2], [M1 - 7, MZ1 - 2]]) { /* a perna do leste fica longe do caracol do tobogã */ g.bot(a, -9, b, 1.8, y + 8.2, 1.8, '#b9bec9'); boxS(a, b, 1.8, 1.8, -9, y - .8); }
   const cerca = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(L / 1.6)); for (let i = 0; i <= n; i++) g.cyl(lerp(x0, x1, i / n), y + .55, lerp(z0, z1, i / n), .05, 1.1, '#fffaf0', { seg: 5 }); for (const k of [.5, 1.1]) g.bar([x0, y + k, z0], [x1, y + k, z1], .05, '#2d5fc4', { seg: 6 }); boxS((x0 + x1) / 2, (z0 + z1) / 2, Math.max(.2, Math.abs(x1 - x0)), Math.max(.2, Math.abs(z1 - z0)), y, y + 1.15, { vaza: 1 }); };
   cerca(M0 + .2, MZ0, M0 + .2, MZ1); cerca(M0 + .2, MZ1, 497.6, MZ1); cerca(502.4, MZ1, M1 - .2, MZ1); cerca(M1 - .2, MZ1, M1 - .2, -41.2); cerca(M1 - .2, -45.2, M1 - .2, MZ0);
   // quiosque de coco, bancos, flores e a luneta
@@ -68,7 +68,10 @@ function ilhaFiscal() {
 // ---------- tobogã em caracol ----------
 function toboga() {
   const P = [], A = []; for (let i = 0; i <= TN; i++) { const p = TOB.getPointAt(i / TN), t = TOB.getTangentAt(i / TN); P.push(p); A.push(Math.atan2(t.x, t.z)); } const meia = (r0, r1, y0) => { const L = []; for (let k = 0; k <= 6; k++) { const a = -Q + k / 6 * Math.PI; L.push([Math.sin(a) * r1, y0 - Math.cos(a) * r1]); } for (let k = 6; k >= 0; k--) { const a = -Q + k / 6 * Math.PI; L.push([Math.sin(a) * r0, y0 - Math.cos(a) * r0]); } return L; };
-  for (let i = 0; i < TN; i += 10) { const g = chunk(P[i].x, P[i].z); g.fita(P.slice(i, i + 11).map(p => [p.x, p.y, p.z]), meia(1, 1.14, 1), i % 20 ? '#ffd447' : '#ff5d9d', { oca: 1 }); } for (let i = 14; i < TN - 6; i += 8) { const p = P[i]; if (p.y < 2) continue; const g = chunk(p.x, p.z); g.cyl(p.x, p.y / 2 - 5, p.z, .22, p.y + 9.6, '#8fd8cf', { seg: 8 }); }
+  for (let i = 0; i < TN; i += 10) { const g = chunk(P[i].x, P[i].z); g.fita(P.slice(i, i + 11).map(p => [p.x, p.y, p.z]), meia(1, 1.14, 1), i % 20 ? '#ffd447' : '#ff5d9d', { oca: 1 }); } 
+  // um mastro só, no meio do caracol, com braços por baixo da pista: coluna em pé embaixo de cada volta furava a volta de baixo
+  const g = chunk(519, -33), cor = '#8fd8cf', alto = P[0].y + 1.2; g.cyl(519, alto / 2 - 5, -33, .55, alto + 10, cor, { seg: 12 }); g.sph(519, alto + .5, -33, .95, .95, .95, '#ffd447', { seg: 12 }); cylS(519, -33, .6, -10, alto);
+  for (let i = 10; i < TN; i += 5) { const p = P[i], dx = p.x - 519, dz = p.z + 33, r = Math.hypot(dx, dz); if (Math.abs(r - 10) < .5) { g.bar([519, p.y - 1.5, -33], [p.x, p.y - .3, p.z], .16, cor, { seg: 6 }); g.cyl(519, p.y - 1.5, -33, .72, .5, '#ffd447', { seg: 12 }); } else if (p.y > 1.2 && P.every(q => q.y > p.y - 1 || Math.hypot(q.x - p.x, q.z - p.z) > 1.8)) { g.cyl(p.x, p.y / 2 - 5.1, p.z, .22, p.y + 9.8, cor, { seg: 8 }); cylS(p.x, p.z, .24, -10, p.y - .4); } }
   for (let i = 0; i < TN; i++) { const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || .01, t = (x, z) => clamp(((x - a.x) * dx + (z - a.z) * dz) / (l * l), -.1, 1.1); solid({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, hw: 1.1, hd: l / 2 + .14, ry: Math.atan2(dx, dz), y0: Math.min(a.y, b.y) - .2, y1: Math.max(a.y, b.y) + .5, vaza: 1, tob: i / TN, t, tp: (x, z) => { const o = ((x - a.x) * dz - (z - a.z) * dx) / l; return a.y + (b.y - a.y) * t(x, z) + o * o * .45; } }); }
 }
 function desce(u0) {
