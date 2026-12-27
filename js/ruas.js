@@ -65,6 +65,9 @@ export function buildRuas() {
   for (const r of RUAS) if (r.faixa) { const e = E.find(q => q.P === r.P); let s = 0; for (let i = 1; i < r.P.length; i++) { const a = r.P[i - 1], b = r.P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [u[1], -u[0]]; let d = 0; while (d < l) { const w = (s + d - 3) % 6, on = s + d >= 3 && w < 2.4, ate = Math.min(l, d + (s + d < 3 ? 3 - s - d : on ? 2.4 - w : 6 - w) + 1e-4), m = (d + ate) / 2; if (on && !rua_(a[0] + u[0] * m, a[1] + u[1] * m, e)) risca([a[0] + u[0] * d, a[1] + u[1] * d], [a[0] + u[0] * ate, a[1] + u[1] * ate], n, -.11, .22, '#ffe27a'); d = ate; } s += l; } }
 }
 // ---------- em que chão estamos? 'asfalto', 'piso', 'terra', 'grama', 'areia' ou 'pedra'. s: em cima de quê (rampa, ponte, deque) ----------
-export function chaoDe(x, z, s, y = 0) { if (x < -1700) return 'piso'; const k = pintado(x, z); if (s && !(k && Math.abs(alturaPintada(x, z) - y) < .5)) return s.f ? 'asfalto' : 'piso'; if (k) return k; if (rua_(x, z, 0, .4) || gota(x, z)) return 'asfalto'; if (areia(x, z)) return 'areia'; return ladeira(x, z)[2] > .7 ? 'pedra' : 'grama'; }
+export function chaoDe(x, z, s, y = 0) {
+  if (x < -1700) return 'piso'; if (s && (s.casca || s.mato)) return 'grama'; /* morro por cima do túnel */ const h = H(x, z), a = alturaPintada(x, z), k = a > h - .07 ? pintado(x, z) : ''; /* tinta que ficou embaixo do barranco não conta */
+  if (s && !(k && Math.abs(a - y) < .5)) return s.f ? 'asfalto' : 'piso'; if (k) return k; if (a < -90 && (rua_(x, z, 0, .4) || gota(x, z))) return 'asfalto'; if (areia(x, z)) return 'areia'; return ladeira(x, z)[2] > 1.25 ? 'pedra' : 'grama';
+}
 G.chaoDe = chaoDe;
 export const naRua = (x, z, m = 0) => rua_(x, z, 0, m) || gota(x, z);

@@ -1,8 +1,8 @@
 // O chão de verdade: enquanto o mundo é desenhado, cada pedaço pintado no chão entra num quadriculado de 1 metro com o tipo dele. É daqui que os veículos sabem se estão no asfalto, no piso, na terra, na grama ou na areia.
-const L = 64, tiles = new Map(), COD = ['', 'asfalto', 'piso', 'terra', 'grama', 'areia'];
+const L = 64, tiles = new Map(), COD = ['', 'asfalto', 'piso', 'terra', 'grama', 'areia', 'pedra'];
 // o tipo sai do próprio desenho: textura de asfalto, de pedra, de capim, ou a cor quando a peça é lisa
 function tipo(f, r, g, b) {
-  if (f === 6 || f === 18) return 1; if (f === 5) return g > r ? 4 : 5; const verde = g > r * 1.12 && g > b * 1.2; if (f === 10) { if (verde) return 4; const h = (g - b) / (r - b || 1); return r - b > .27 && h > .42 && h < .84 ? 3 : 2; } // terra batida: castanho amarelado
+  if (f === 6 || f === 18) return f === 6 && r > b + .04 ? 6 : 1; /* brita do trilho é pedra, não asfalto */ if (f === 5) return g > r ? 4 : 5; const verde = g > r * 1.12 && g > b * 1.2; if (f === 10) { if (verde) return 4; const h = (g - b) / (r - b || 1); return r - b > .27 && h > .42 && h < .84 ? 3 : 2; } // terra batida: castanho amarelado
   if (f === 12) return 0; if (verde) return 4; const h = (g - b) / (r - b || 1); return r > .7 && r - b > .27 && h > .5 && h < .84 && g < .9 ? 3 : 2;
 }
 export function le(q, H) { // lê um rascunho de malha: só triângulo deitado, largo e rente ao chão

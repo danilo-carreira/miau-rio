@@ -56,7 +56,7 @@ function tunel() {
   for (const s of [-1, 1]) boxS(x + s * 6.6, zm, 1, D, 0, y + 6.4); boxS(x, zm, 13.4, D, y + 6.2, y + 13.4);
   // a grama por cima emenda no morro dos dois lados: ninguém cai no vão entre o teto e a encosta
   const teto = (a, b) => { const d = Math.abs(a - x), k = Math.max(0, Math.min(1, (d - 7.4) / 6.2)), t = Math.max(0, Math.min(1, (b - z1) / D)), e = Math.sign(a - x) * 13.8; return lerp(y + 12.15 + 1.5 * Math.sin(t * Math.PI), H(x + e, b) + .04, k * k * (3 - 2 * k)); };
-  const [m0, m1] = manto(x - 13.6, x + 13.6, z1 + .4, z0 - .4, teto, 18, 26, '#58ad58'); boxS(x, zm, 27.2, D - .8, Math.min(m0, y + 6.4), m1, { tp: teto });
+  const [m0, m1] = manto(x - 13.6, x + 13.6, z1 + .4, z0 - .4, teto, 18, 26, '#58ad58'); boxS(x, zm, 27.2, D - .8, Math.min(m0, y + 6.4), m1, { tp: teto, mato: 1 });
   for (let i = 0; i < 9; i++) { const a = x - 5 + (i % 3) * 5, b = z1 + 10 + i * 6.4; chunk(a, b).sph(a, teto(a, b) - .2, b, 2 + R(), 1.7, 2 + R(), pk(['#3fae5d', '#2f9a55', '#5cbd52']), { seg: 9, fx: [12, .02] }); }
   for (const [z, s] of [[z0, 1], [z1, -1]]) { // a boca do túnel é a boca do gato
     const g = chunk(x, z), c = '#f0a35a', d = '#fff0d6'; g.at(x, y, z, s > 0 ? 0 : Math.PI); for (const q of [-1, 1]) { g.bot(q * 9.9, -1, 0, 7.4, 13, 2.2, c); g.cone(q * 9.4, 14.6, 0, 3.6, 5.6, c, { seg: 5, rz: -q * .2 }); g.cone(q * 9.3, 14.2, 1.1, 2, 3.6, '#ffc9a8', { seg: 5, rz: -q * .2 }); g.sph(q * 4.7, 9.4, 1.2, 1.35, 1.6, .4, '#fffdf2', { seg: 16, fx: [4] }); g.sph(q * 4.5, 9.3, 1.55, .62, 1.15, .2, '#2c2233', { seg: 12 }); for (let k = -1; k <= 1; k++) g.box(q * 9.8, 6 + k * 1.1, 1.2, 5, .16, .12, '#4a2d3c', { rz: q * k * .16 }); g.box(q * 6.15, 3.1, .3, .5, 6.6, 2.4, d); }
