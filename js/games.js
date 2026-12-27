@@ -37,6 +37,7 @@ export const GAMES = [
   { k: 'lagoa', h: 'jaci', n: 'Faxina na Lagoa', d: 'Recolha o lixo montando no Jajá', i: 'onda', g: ['orelha', 'jacare'] },
   { k: 'pipas', h: 'tico', n: 'Festival de Pipas', d: 'Junte estrelas com a rabiola', i: 'estrela', g: ['casaco', 'pipa'] },
   { k: 'charme', h: 'zizi', n: 'Baile do Viaduto', d: 'Faça o passinho em grupo', i: 'nota', g: ['casaco', 'baile'] },
+  { k: 'canhao', h: 'soneca', n: 'Canhão do Circo', d: 'Voe do canhão até o alvo', i: 'estrela', g: ['orelha', 'circo'] },
   { k: 'doces', h: 'confeito', n: 'Chuva de Doces', d: 'Pegue os doces que caem do céu', i: 'doce', g: ['orelha', 'cupcake'], rn: 1 },
   { k: 'dragao', h: 'brasa', n: 'Voo do Dragão', d: 'Voe na Faísca pelas argolas', i: 'dragao', g: ['casaco', 'escama'], rn: 1 },
   { k: 'fadas', h: 'lumi', n: 'Esconde-esconde das Fadas', d: 'Ache as seis fadinhas', i: 'estrela', g: ['orelha', 'chifre'], rn: 1 },

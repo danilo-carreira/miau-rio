@@ -69,7 +69,7 @@ varying vec3 vN, vW, vC; varying vec4 vFx; varying float vD;
 void main(){
   vec3 p = position, n = normal; limb(p, n);
   mat4 m = modelMatrix;
-  vC = color;
+  vC = color.rgb;
   #ifdef USE_INSTANCING
     m = modelMatrix * instanceMatrix;
   #endif
@@ -148,7 +148,7 @@ void main(){
     c = mix(c, ink, 1. - smoothstep(.022, .022+e, m)); c = mix(c, k*(1. + .18*step(p.x+p.y*.4, 0.)), 1. - smoothstep(0., e, m)); if(y < .09) c = vec3(.76,.50,.32)*(1. - .35*step(.075, y));
     c = mix(vec3(.84,.79,.68), c, near_); float g = fract(vFx.y*.42 + f.y*.34 + sd); c += .14*(step(.30,g) - step(.46,g) + step(.51,g) - step(.55,g)); c *= 1. - .22*smoothstep(.10,.0,1.-f.y); glow = .42 + .45*smoothstep(.2,.55,uNight); liso = 1.;
   } else if(ty == 2.){                            // calçadão de ondas
-    vec2 q = vW.x > 400. ? vW.zx : vW.xz; float w = sin(q.x*.55)*1.05, s = fract((q.y + w)/2.9);
+    vec2 q = vW.x > 652. ? vW.zx : vW.xz; float w = sin(q.x*.55)*1.05, s = fract((q.y + w)/2.9);
     float e = fwidth((q.y + w)/2.9)+.004;
     float k = smoothstep(.0,e,s) * (1.-smoothstep(.5,.5+e,s));
     c = mix(vec3(.96,.95,.91), vec3(.20,.19,.24), k); flat_ = 1.;
@@ -162,6 +162,7 @@ void main(){
     vec3 k = vFx.w < 1. ? vec3(1.,.92,.62) : vFx.w < 2. ? .6+.4*cos(6.283*(s+vec3(0.,.33,.67))) : vFx.w < 3. ? vec3(.42,1.,.48) : vec3(.55,.85,1.);
     float on = step(length(fract(vFx.yz)-.5), .33)*near_; c = mix(c, k, max(on, (1.-near_)*.45*ac)); glow = max(on*(.3+.7*ac)*(.55+.45*tw), (1.-near_)*.5*ac); }
   else if(ty == 17.){ float t = fract(uTime/18. + vFx.z*.5), on = vFx.y < .5 ? step(.5, t) : vFx.y < 1.5 ? step(.41, t)*step(t, .5) : step(t, .41); c *= mix(.20, 1.1, on); glow = on; liso = 1.; }   // semáforo: verde, amarelo, vermelho
+  else if(ty == 18.){ float t = abs(fract(vFx.y*.125) - .5)*2.; glow = .84; c *= .90 + .16*smoothstep(.25, .85, t); if(N.y > .6) c *= 1. + .16*(vno(vW.xz*7.) - .5)*near_; }   // dentro do túnel, aceso, com a luz em manchas
   else if(ty == 13.) glow = .85;                                   // sempre aceso
   else if(ty == 5.){                              // chão: grama, areia, pedra
     flat_ = 1.; float n1 = vno(vW.xz*.16), n2 = vno(vW.xz*.55+9.);
@@ -303,6 +304,9 @@ export const WORLD = inkMats();
 export const THIN = inkMats({ width: .6 });
 
 // ---------- primitivas ----------
+// vértice econômico: normal em inteiro pequeno e cor em um byte por canal ocupam um terço da memória da placa de vídeo. fino: gente e objetos, com mais precisão
+export function miudo(a, fino) { const n = a.length / 3, M = fino ? 32767 : 127, q = fino ? new Int16Array(n * 4) : new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, a[i * 3 + k])) * M); return new T.BufferAttribute(q, 4, true); }
+export function corMiuda(a) { const n = a.length / 3, q = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(0, Math.min(1, a[i * 3 + k])) * 255); q[i * 4 + 3] = 255; } return new T.BufferAttribute(q, 4, true); }
 const cache = new Map();
 function prim(key, make) {
   let q = cache.get(key); if (q) return q;
@@ -388,6 +392,8 @@ export class Geo {
     [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].forEach(([a, b]) => { this.P.push(x + a, y, z + b); this.N.push(0, 1, 0); this.S.push(0, 1, 0); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); });
     this.I.push(v, v + 2, v + 1, v, v + 3, v + 2); return this;
   }
+  // laje: quatro cantos quaisquer, virada para cima
+  laje(p, c, o = {}) { const v = this.P.length / 3, k = rgb(c), f = o.fx || [0, 0, 0, 0]; for (const q of p) { this.P.push(...q); this.N.push(...(o.n || [0, 1, 0])); this.S.push(0, 0, 0); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); } this.I.push(v, v + 1, v + 2, v, v + 2, v + 3); return this; }
   // fita contínua ao longo de um caminho: perfil é o corte [lado, altura] em sentido anti-horário
   fita(pts, perfil, c, o = {}) {
     const n = pts.length, m = perfil.length, k = rgb(c), f = o.fx || [0, 0, 0, 0], lado = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)], x = b[0] - a[0], z = b[2] - a[2], l = Math.hypot(x, z) || 1; return [-z / l, x / l]; });
@@ -395,12 +401,12 @@ export class Geo {
     const poe = (i, j, a, q) => { const p = pts[i], s = lado[i], w = (j2 => perfil[j2 % m])(j), Q = qu[j % m]; this.P.push(p[0] + s[0] * w[0], p[1] + w[1], p[2] + s[1] * w[0]); if (a) this.N.push(...a); else this.N.push(s[0] * nor[q][0], nor[q][1], s[1] * nor[q][0]); if (o.sl) this.S.push(0, 0, 0); else this.S.push(s[0] * Q[0], Q[1], s[1] * Q[0]); this.C.push(...k); this.F.push(f[0], f[1] || 0, f[2] || 0, f[3] || 0); if (this.V) this.V.push(0, 0, 0, 0); };
     const tri = (...t) => { this.I.push(...t); if (!o.sl) this.J.push(...t); };
     for (let j = 0; j < m; j++) for (let i = 0; i < n - 1; i++) { const v = this.P.length / 3; poe(i, j, 0, j); poe(i, j + 1, 0, j); poe(i + 1, j + 1, 0, j); poe(i + 1, j, 0, j); tri(v, v + 2, v + 1, v, v + 3, v + 2); }
-    for (const e of [0, n - 1]) { const s = lado[e], a = e ? [s[1], 0, -s[0]] : [-s[1], 0, s[0]], v = this.P.length / 3; for (let j = 0; j < m; j++) poe(e, j, a); for (let j = 1; j < m - 1; j++) e ? tri(v, v + j + 1, v + j) : tri(v, v + j, v + j + 1); }
+    if (!o.oca) for (const e of [0, n - 1]) { const s = lado[e], a = e ? [s[1], 0, -s[0]] : [-s[1], 0, s[0]], v = this.P.length / 3; for (let j = 0; j < m; j++) poe(e, j, a); for (let j = 1; j < m - 1; j++) e ? tri(v, v + j + 1, v + j) : tri(v, v + j, v + j + 1); }
     return this;
   }
   build() {
     const g = new T.BufferGeometry(); const f = (n, a, k) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
-    f('position', this.P, 3); f('normal', this.N, 3); f('aSn', this.S, 3); f('color', this.C, 3); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4);
+    f('position', this.P, 3); const b = !this.mundo; g.setAttribute('normal', miudo(this.N, b)); g.setAttribute('aSn', miudo(this.S, b)); g.setAttribute('color', corMiuda(this.C)); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4);
     const A = this.P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setIndex(new T.BufferAttribute(new A(this.I), 1)); g.computeBoundingSphere(); if (this.J.length < this.I.length * .97) g.userData.linha = new T.BufferAttribute(new A(this.J), 1); return g;
   }
   mesh(mats = WORLD, { line = true, cast = true, receive = true } = {}) { return inkMesh(this.build(), mats, { line, cast, receive }); }

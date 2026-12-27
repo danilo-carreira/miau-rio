@@ -14,8 +14,9 @@ export const PONTOS = [
   ['Praça dos Miados', 57, 56, 0, 'Zona Sul'], ['Lagoa', -62, -16, PI, 'Zona Sul'], ['São Conrado', -334, 93.4, PI, 'Zona Sul'],
   ['Centro', 97, -316.1, 0, 'Centro'], ['Central do Trem', 52, -392, PI, 'Centro'], ['Porto dos Murais', 150, -438, PI, 'Centro'], ['Estádio Miaucanã', -4, -342, -PI / 2, 'Centro'], ['Aeroporto', 262, -285.9, PI, 'Centro'],
   ['Quinta da Boa Vista', -166, -485, PI, 'Zona Norte'], ['Méier', -406, -438, PI, 'Zona Norte'], ['Cachambi', -460, -562, PI, 'Zona Norte'], ['Piedade', -600, -484, PI, 'Zona Norte'], ['Madureira', -768, -437.8, PI, 'Zona Norte'], ['Parque Madureira', -775, -578, 0, 'Zona Norte'],
+  ['Feira da Sanfona', -196, -749.9, 0, 'Avenida'], ['Piscinão do Miau', -505, -749.3, 0, 'Avenida'], ['Circo do Miau', -668, -750.5, 0, 'Avenida'],
   ['Barra Shopping', -706, -41.6, 0, 'Barra'], ['Lagoa dos Jacarés', -704, 81, 0, 'Barra'], ['Praia da Barra', -676, 136.4, 0, 'Barra'],
-  ['Praia de Icaraí', 543, 76, 0, 'Niterói'], ['Campo de São Bento', 583, 40, -PI / 2, 'Niterói'], ['Centro de Niterói', 640, -8.1, 0, 'Niterói'],
+  ['Praia de Icaraí', 795, 76, 0, 'Niterói'], ['Campo de São Bento', 835, 40, -PI / 2, 'Niterói'], ['Centro de Niterói', 892, -8.1, 0, 'Niterói'],
 ].map(([n, x, z, ry, reg], i) => ({ n, x, z, ry, reg, i, s: Math.sin(ry), c: Math.cos(ry) }));
 const RUMO = p => p.ry - PI / 2, FORA = 3.1; // o ônibus encosta com a porta do lado da calçada
 let bus, V = null, esperaT = 0;

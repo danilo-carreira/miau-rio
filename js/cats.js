@@ -63,7 +63,7 @@ export function updateHome(dt) { for (const h of home) { h.m.tail.value = Math.s
 export function callCats() {
   if (G.pancada && G.pancada()) return; // no ar, a patinha vira pancada (depois do Roncador)
   if (G.superMiau && G.superMiau()) return; // na história, o Supermiado tem serviço a fazer
-  G.sfx.miau(1.25, .26); setFace('lingua', .8); speak(heroi().chama, () => pl.p, { dy: 1.95, l: 1.1, who: 'eu' }); let best = null, bd = 1e9; for (const k of live) { const d = Math.hypot(k.x - pl.p.x, k.z - pl.p.z) - (k.album ? 40 : 0); if (d < bd) { bd = d; best = k; } }
+  G.miou = G.t; G.sfx.miau(1.25, .26); setFace('lingua', .8); speak(heroi().chama, () => pl.p, { dy: 1.95, l: 1.1, who: 'eu' }); let best = null, bd = 1e9; for (const k of live) { const d = Math.hypot(k.x - pl.p.x, k.z - pl.p.z) - (k.album ? 40 : 0); if (d < bd) { bd = d; best = k; } }
   setTimeout(() => {
     if (best && Math.hypot(best.x - pl.p.x, best.z - pl.p.z) < 85) { const d = Math.hypot(best.x - pl.p.x, best.z - pl.p.z); G.sfx.miau(1.5, clamp(.25 - d * .002, .06, .25)); if (d < 40) speak('Miau!', () => best.m.position, { dy: 1.2, l: 1.8, who: best }); paws(best.x, best.z); G.hint = { x: best.x, z: best.z, t: 9 }; }
     else { const c = nextCat(); if (c) { const p = placeOf(c); paws(p.x, p.z); G.hint = { x: p.x, z: p.z, t: 12 }; G.ui.caption(c.d); } else G.ui.toast('Agora só miados distantes... tente em outra hora ou outro clima!', 'pata'); }

@@ -14,7 +14,10 @@ import { buildGames, updateGames, stopDrive, GAMES, nivel } from './games.js';
 import { sfx, snd, initAudio, ambient, initVoice, say } from './audio.js';
 import { sceneShot, catPic } from './snap.js';
 import { CATS } from './content.js';
-import { buildPonte, buildNiteroi, updateNiteroi } from './niteroi.js';
+import { buildNiteroi, updateNiteroi } from './niteroi.js';
+import { buildAvenida, updateAvenida } from './avenida.js';
+import { buildTunel, updateTunel } from './tunel.js';
+import { buildPonte, updatePonte, updateRadio } from './ponte.js';
 import { buildIlha, updateIlha, arrumaBaus } from './ilha.js';
 import { buildMar, buildVida, updateMar } from './mar.js';
 import { buildCasa, updateCasa, entraCasa, saiCasa, fechaCasa, casa, placaCasa } from './casa.js';
@@ -54,7 +57,7 @@ async function boot(hot) {
   G.touchy = matchMedia('(pointer:coarse)').matches; load(); G.reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; bar(38); await tickFrame();
   const cv = $('#tela'); ren = G.renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); ren.outputColorSpace = T.LinearSRGBColorSpace; ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFShadowMap; ren.info.autoReset = true;
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); store(); setTimeout(() => location.reload(), 600); });
-  scene = G.scene = new T.Scene(); cam = G.camera = new T.PerspectiveCamera(60, 1, .2, 1300); G.world = root; buildWorld([buildPonte, buildNiteroi, buildIlha, buildMar, buildCasa, buildCidade, buildAeroporto, buildParque, buildMar2, buildOeste, buildTrem, buildJogos3, buildOnibus, buildObjetos, buildPraia]); indexaFolhas(); abreLojas(); scene.add(root); fundoBg = new T.Color(); bar(60); await tickFrame(); buildSky(scene); buildFarol(scene); initFx(scene); bar(68); await tickFrame();
+  scene = G.scene = new T.Scene(); cam = G.camera = new T.PerspectiveCamera(60, 1, .2, 1300); G.world = root; buildWorld([buildPonte, buildNiteroi, buildIlha, buildMar, buildCasa, buildCidade, buildAeroporto, buildParque, buildMar2, buildOeste, buildTunel, buildTrem, buildJogos3, buildAvenida, buildOnibus, buildObjetos, buildPraia]); indexaFolhas(); abreLojas(); scene.add(root); fundoBg = new T.Color(); bar(60); await tickFrame(); buildSky(scene); buildFarol(scene); initFx(scene); bar(68); await tickFrame();
   G.hero = buildHero(G.save.look); scene.add(G.hero.root); buildRides(); buildVehicles(); buildCars(); bar(78); await tickFrame(); buildPeds(); buildZoo(); buildFish(); buildPlay(); buildGames(); buildVida(); buildBalancos(); buildJacare(); buildPipas(); buildMoradores(); buildHistoria(); buildCastelo(); buildMap(); aplica(); bar(90); await tickFrame(); try { catPic(CATS[0]); } catch (e) { }
   G.makeBoard = () => { const g = new Geo(); g.sph(0, 0, 0, .34, .05, 1, '#ff5d9d', { seg: 12 }); g.box(0, .03, 0, .06, .05, 1.7, '#fff'); return g.mesh(); };
   G.dress = () => { // veste de novo e leva junto o que estava preso em quem joga (veículo, encomenda, raquete)
@@ -107,7 +110,7 @@ function loop(now) {
 function frame(dt) {
   G.t += dt; G.dt = dt; U.uTime.value = G.t % 3600; const M = G.mode;
   if (M === 'jogo') {
-    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateMoradores(dt); updateHistoria(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updateCaverna(dt); updateObjetos(dt); updatePraia(dt); updateParque(dt); updateMar2(dt); updateGruta(dt); updateBalancos(dt); updateTrem(dt); updateJacare(dt); updateJogos3(dt); updateOnibus(dt); updateCastelo(dt); updateReino(dt); updateReino2(dt); updateMapa(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
+    G.offers.length = 0; G.freeze = Math.max(0, G.freeze - dt); const sub = dt > .034 ? 2 : 1; for (let i = 0; i < sub; i++) updatePlayer(dt / sub); updateCats(dt); updateLife(dt); updateMoradores(dt); updateHistoria(dt); updateFisica(dt); updatePlay(dt); updateGames(dt); updateMar(dt); updateIlha(dt); updateNiteroi(dt); updatePonte(dt); updateRadio(dt); updateTunel(dt); updateAvenida(dt); updateCidade(dt); updateAeroporto(dt); updateLojas(dt); updateCasa(dt); updateCaverna(dt); updateObjetos(dt); updatePraia(dt); updateParque(dt); updateMar2(dt); updateGruta(dt); updateBalancos(dt); updateTrem(dt); updateJacare(dt); updateJogos3(dt); updateOnibus(dt); updateCastelo(dt); updateReino(dt); updateReino2(dt); updateMapa(dt); updatePortas(dt); updatePlatina(dt); updateHome(dt); tutorial(dt); G.played += dt; if (G.played > 1500 && !G.mission && !G.ev) { G.played = 0; G.ui.pause('Que tal beber água e esticar as pernas? O Rio espera por você.'); } st += dt; if (st > 12) { st = 0; store(); }
   } else if (M === 'capa') { cast.forEach((m, i) => { m.tail.value = Math.sin(G.t * 2 + i) * .5; m.rotation.z = Math.sin(G.t * 1.6 + i) * .05; }); }
   if (M === 'capa' || M === 'jogo') updateHero(dt); else if (M === 'menu') updateHero(dt * .6);
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro') updateCam(dt);

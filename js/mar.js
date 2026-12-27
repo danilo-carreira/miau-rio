@@ -14,7 +14,7 @@ import { olho, peixe, MAIS } from './bichos.js';
 const R = seeded(404), pk = a => a[Math.floor(R() * a.length)];
 export const DOCA = { x: 50.4, z: 151 };
 // um submarino em cada praia: [nome, começo do píer na areia, para onde ele aponta]
-export const DOCAS = [{ n: 'Praia dos Miados', x: 50.4, z: 151, yaw: .3, sai: [45.2, 1.6, 151] }], CAIS = [['São Conrado', -384, 126, 0], ['Praia da Barra', -846, 176, 0], ['Praia de Icaraí', 498, 108, -Math.PI / 2], ['Ilha dos Dinossauros', -78, 330, Math.PI / 2], ['Baía da Guanabara', 197, 58, Math.PI / 2], ['Porto dos Murais', 118, -506, Math.PI]]; let doca = DOCAS[0];
+export const DOCAS = [{ n: 'Praia dos Miados', x: 50.4, z: 151, yaw: .3, sai: [45.2, 1.6, 151] }], CAIS = [['São Conrado', -384, 126, 0], ['Praia da Barra', -846, 176, 0], ['Praia de Icaraí', 750, 108, -Math.PI / 2], ['Ilha dos Dinossauros', -78, 330, Math.PI / 2], ['Baía da Guanabara', 197, 58, Math.PI / 2], ['Porto dos Murais', 118, -506, Math.PI]]; let doca = DOCAS[0];
  G.limiteMar = () => G.save.gruta.ok ? -70 : -15; // quem tem a cauda de sereia vai mais fundo
 // g: desenho · k: cardume [x, y, z, quantos, raio] · s: sozinhos [x, y, z, raio da volta, tamanho] · r: distância para conhecer
 export const BICHOS = [

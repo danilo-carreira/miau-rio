@@ -8,7 +8,7 @@ import { offer } from './life.js';
 import { part } from './play.js';
 import { conduz, stopDrive } from './games.js';
 import { entraReino } from './reino.js';
-export const CAMPO = { x: 512, z: -178, y: 1.2 }, DECK = 62, K = { obj: null, cai: 0, real: false }; // K.obj: o desenho do castelo (quem cria é a história)
+export const CAMPO = { x: 764, z: -178, y: 1.2 }, DECK = 62, K = { obj: null, cai: 0, real: false }; // K.obj: o desenho do castelo (quem cria é a história)
 G.pinosMais = put => put('lugar', 'coroa', 'Castelo voador', CHAO.x, CHAO.z, (G.save.marcas.dif || []).includes('reino') ? 'A porta leva ao Reino de Nuvem. Suba pela nuvem ou pouse o avião.' : 'Suba pela nuvem-elevador ou pouse o avião na pista. A porta está brilhando...', { r: 1.2, c: '#c39bff' });
 const near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z), PISTA_Z = [13, 47], CHAO = { x: CAMPO.x + 35, z: CAMPO.z + 20 }, CAIS = { x: CAMPO.x + 8.6, z: CAMPO.z + 27 };
 const S = []; let ligado = 1, elev = null, porta = null, viagem = 0, emCima = 0;
