@@ -105,7 +105,7 @@ G.ui.historia = () => {
   const s = G.save, L = el('div', 'caps'); let f; CAP.forEach((C, i) => {
     const ok = i < s.hist, agora = i === s.hist, r = el('div', 'capit' + (ok ? ' ok' : agora ? ' atual' : '')), t = el('div'), fl = falta(); r.append(el('strong', '', i + 1)); t.append(el('b', '', ok || agora ? C.n : 'Capítulo secreto')); t.append(el('span', '', ok ? `${C.dom[1]}: ${C.dom[2]}` : agora ? (fl ? `Ache mais ${fl} ${fl > 1 ? 'gatinhos' : 'gatinho'} para abrir.` : `${C.quem} espera você ${C.onde}.`) : `Abre depois do capítulo ${i}.`)); r.append(t);
     if (ok) r.append(mk('button', 'mais', 'De novo', () => { f(); if (G.mission) quitMission(); vaiAte(C, () => comeca(i, 0, 1)); })); else if (agora && !fl) r.append(mk('button', 'mais', 'Ir', () => { f(); if (G.mission) quitMission(); vaiAte(C); })); L.append(r); });
-  const bg = el('div', 'bigodes'); for (let j = 0; j < 6; j++) bg.append(el('i', j < s.hist ? 'on' : '')); f = folha('grande historia', [el('h2', '', 'Minha história'), el('p', 'rank', RANK[s.hist]), bg, el('p', 'dica', s.hist > 5 ? 'Você salvou a cidade! Os capítulos podem ser jogados de novo.' : 'Junte os seis Bigodes de Ouro do Gatão. Cada um traz um dom!'), L]);
+  G.livro2UI && G.livro2UI(L, () => f()); const bg = el('div', 'bigodes'); for (let j = 0; j < 6; j++) bg.append(el('i', j < s.hist ? 'on' : '')); f = folha('grande historia', [el('h2', '', 'Minha história'), el('p', 'rank', RANK[s.hist]), bg, el('p', 'dica', s.hist > 5 ? 'Você salvou a cidade! Os capítulos podem ser jogados de novo.' : 'Junte os seis Bigodes de Ouro do Gatão. Cada um traz um dom!'), L]);
 };
 // ---------- tela "Meus poderes": o que cada um faz e como usar ----------
 G.ui.poderes = () => {

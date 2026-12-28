@@ -32,7 +32,7 @@ function sente(V, p, dt) { // olha o chão embaixo de cada roda e mistura: na di
   { const a = pl.alvoR ?? 1, r = pl.rende ?? a; pl.rende = damp(r, a, a > r ? 5.5 : 2.6, dt); } /* perde velocidade aos poucos, recupera logo */ const cor = PO[pl.piso]; if (cor && pl.on && pl.sp > 5 && Math.random() < dt * (pl.piso === 'terra' ? 20 : 34)) { const f = pl.piso === 'grama'; spawn(f ? SH.folha : SH.fumaca, p.x - Math.sin(pl.yaw) + rnd(-.8, .8), p.y + .15, p.z - Math.cos(pl.yaw) + rnd(-.8, .8), { vx: rnd(-2, 2) - Math.sin(pl.yaw) * 2, vz: rnd(-2, 2) - Math.cos(pl.yaw) * 2, vy: rnd(1.5, 4), g: f ? 9 : 7, fl: f ? 1 : 0, s: f ? .17 : .26, l: .8, c: pick(cor) }); } return pl.rende;
 }
 export function updatePlayer(dt) {
-  const p = pl.p, v = pl.v, I = G.input; let [dx, dz, mag] = moveDir(); if (G.freeze > 0) { mag = 0; I.jumpP = false; } const gr = GR * (G.pow.lua > 0 ? .33 : G.leve ? .22 : 1); pl.glide = false; pl.squash = Math.max(0, pl.squash - dt * 3);
+  const p = pl.p, v = pl.v, I = G.input; let [dx, dz, mag] = moveDir(); if (G.lento && mag > G.lento) { const k = G.lento / mag; dx *= k; dz *= k; mag = G.lento; } /* na ponta do pé */ if (G.freeze > 0) { mag = 0; I.jumpP = false; } const gr = GR * (G.pow.lua > 0 ? .33 : G.leve ? .22 : 1); pl.glide = false; pl.squash = Math.max(0, pl.squash - dt * 3);
   if (G.drive) return finish(dt, G.drive(dt)); // surfe e avião dirigem sozinhos
   if (pl.st === 'carona') { const c = pl.ride; const s = c.seat(); p.set(s[0], s[1], s[2]); pl.yaw = s[3]; if (I.jumpP) alight(true); return finish(dt, 0); }
   if (pl.st === 'asa') {

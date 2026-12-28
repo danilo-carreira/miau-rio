@@ -1,17 +1,19 @@
 // Som todo sintetizado: música brasileira de bolso, miados, trovão, mar e chuva.
 import { G } from './state.js';
 import { clamp, rnd, pick } from './ink.js';
-let ac, master, mus, fx, noiseBuf, seaG, rainG, step = 0, next = 0, mel = 4; export const snd = { mood: 'dia', on: false };
+let ac, master, mus, fx, noiseBuf, seaG, rainG, step = 0, next = 0, mel = 4; export const snd = { mood: 'dia', on: false }; let dim = 1;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 export function initAudio() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => { }); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch (e) { return; }
-  master = ac.createGain(); master.gain.value = .85; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); mus = ac.createGain(); mus.gain.value = G.save.mus ? .34 : 0; mus.connect(master); fx = ac.createGain(); fx.gain.value = .8; fx.connect(master);
+  master = ac.createGain(); master.gain.value = .85; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); mus = ac.createGain(); mus.gain.value = G.save.mus ? .34 * dim : 0; mus.connect(master); fx = ac.createGain(); fx.gain.value = .8; fx.connect(master);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); s.start(); return g; };
   seaG = loop('lowpass', 480, .4); rainG = loop('highpass', 2600, .3); snd.on = true; next = ac.currentTime + .1; setInterval(tick, 60);
 }
-export function setMusic(on) { G.save.mus = on ? 1 : 0; if (mus) mus.gain.linearRampToValueAtTime(on ? .34 : 0, ac.currentTime + .3); }
+export function setMusic(on) { G.save.mus = on ? 1 : 0; if (mus) mus.gain.linearRampToValueAtTime(on ? .34 * dim : 0, ac.currentTime + .3); }
+// região que perdeu o som: a música fica bem baixinha
+export function abafa(k) { dim = k; if (mus && G.save.mus) mus.gain.setTargetAtTime(.34 * k, ac.currentTime, .6); }
 export function hush(on) { if (ac) master.gain.linearRampToValueAtTime(on ? .0 : .85, ac.currentTime + .2); }
 function tone(f0, f1, t, len, type = 'sine', g = .2, out = fx, at = .008) { if (!ac) return; const o = ac.createOscillator(), v = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + len); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + at); v.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(v); v.connect(out); o.start(t); o.stop(t + len + .03); }
 function noise(t, len, f, q, g, type = 'bandpass', out = fx, f1) { if (!ac) return; const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.setValueAtTime(f, t); if (f1) b.frequency.exponentialRampToValueAtTime(f1, t + len); b.Q.value = q; const v = ac.createGain(); v.gain.setValueAtTime(g, t); v.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b); b.connect(v); v.connect(out); s.start(t, Math.random()); s.stop(t + len + .03); }
@@ -25,6 +27,12 @@ export const sfx = {
 };
 // ronco do kart: um som só, que afina com a velocidade e se cala sozinho quando ninguém chama
 let mt = null; sfx.motor = (v, turbo) => { if (!ac) return; const t = ac.currentTime; if (!mt) { const a = ac.createOscillator(), b = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); a.type = 'sawtooth'; b.type = 'square'; f.type = 'lowpass'; f.frequency.value = 620; g.gain.value = 0; a.connect(f); b.connect(f); f.connect(g); g.connect(fx); a.start(); b.start(); mt = { a, b, f, g }; } const h = 58 + v * 105 + (turbo ? 26 : 0); mt.a.frequency.setTargetAtTime(h, t, .06); mt.b.frequency.setTargetAtTime(h * .502, t, .06); mt.f.frequency.setTargetAtTime(420 + v * 700, t, .08); const q = mt.g.gain; q.cancelScheduledValues(t); q.setTargetAtTime(v <= 0 ? 0 : .035 + v * .02, t, .05); q.setTargetAtTime(0, t + .3, .08); };
+// os sons do Livro 2: cada um é o som de verdade e também entra na música quando volta para a cidade
+const chua = (t, g, out = fx) => { noise(t, 1.5, 420, .5, g * .5, 'lowpass', out, 1500); noise(t + .9, 1.7, 1700, .5, g, 'bandpass', out, 380); }, pio = (t, f, g, out = fx) => { tone(f, f * 1.35, t, .09, 'sine', g, out); tone(f * 1.35, f * 1.1, t + .1, .07, 'sine', g * .8, out); tone(f * 1.5, f * 1.2, t + .19, .13, 'sine', g, out); };
+const piui = (t, g, out = fx) => { for (const f of [554, 698, 831]) { tone(f, f, t, .28, 'triangle', g, out, .05); tone(f * 1.02, f * .97, t + .32, .85, 'triangle', g, out, .06); } }, buon = (t, g, l = 1.3, out = fx) => { tone(116, 113, t, l, 'sawtooth', g * .5, out, .09); tone(174, 171, t, l, 'triangle', g, out, .09); tone(58, 57, t, l, 'triangle', g, out, .09); };
+const blem = (t, f, g, out = fx) => { tone(f, f, t, 1.2, 'sine', g, out, .003); tone(f * 2.76, f * 2.76, t, .5, 'sine', g * .4, out, .003); tone(f * 5.4, f * 5.4, t, .2, 'sine', g * .2, out, .003); };
+sfx.som = id => { const t = now(); if (id === 'R') [0, .22, .33, .55, .66, .77].forEach((d, i) => { tone(i % 3 ? 190 : 100, i % 3 ? 120 : 52, t + d, .22, 'sine', .4); noise(t + d, .05, 1500, 2, .16); }); else if (id === 'N') piui(t, .09); else if (id === 'C') { blem(t, 1175, .16); blem(t + .3, 932, .16); } else if (id === 'O') chua(t, .3); else if (id === 'F') { pio(t, 2300, .1); pio(t + .42, 2700, .09); } else if (id === 'I') buon(t, .2); };
+sfx.tambor = (k = 0) => { const t = now(), f = [82, 118, 165, 232][k % 4]; tone(f * 1.7, f, t, .34, 'sine', .5); tone(f * 2, f * 2, t, .16, 'triangle', .16); noise(t, .05, 900 + k * 500, 1.4, .2); }; sfx.pio = (k = 1) => pio(now(), [1900, 2250, 2650, 3150][k % 4], .11);
 G.sfx = sfx;
 export const tocar = n => { if (ac) { const f = 440 * 2 ** ((n - 69) / 12); tone(f, f, now(), .7, 'triangle', .26); tone(f * 2, f * 2, now(), .4, 'sine', .08); } };
 const PROG = { vilao: [[50, [62, 65, 69]], [46, [58, 62, 65]], [48, [60, 63, 67]], [45, [57, 61, 64]]], rock: [[52, [64, 67, 71]], [55, [62, 67, 71]], [57, [64, 69, 72]], [50, [62, 66, 69]]], forro: [[55, [62, 67, 71]], [48, [60, 64, 67]], [50, [62, 66, 69]], [55, [62, 67, 71]]], ninar: [[48, [64, 67, 72]], [53, [65, 69, 72]], [55, [62, 67, 71]], [48, [64, 67, 72]]], casa: [[48, [64, 67, 71, 76]], [53, [65, 69, 72, 76]], [50, [62, 65, 69, 72]], [55, [62, 65, 71, 74]]], magia: [[53, [65, 69, 72, 76]], [55, [65, 67, 71, 74]], [52, [64, 67, 71, 76]], [57, [64, 69, 72, 76]]], mar: [[50, [62, 69, 73, 78]], [55, [62, 66, 71, 78]], [47, [62, 66, 69, 74]], [52, [59, 64, 67, 74]]], dia: [[50, [65, 69, 72, 76]], [55, [65, 69, 71, 76]], [48, [64, 67, 71, 74]], [57, [61, 67, 70, 76]]], noite: [[53, [64, 67, 69, 72]], [52, [62, 67, 71, 74]], [50, [60, 65, 69, 72]], [55, [62, 65, 69, 71]]], festa: [[57, [64, 69, 72]], [50, [62, 65, 69]], [52, [62, 68, 71]], [57, [64, 69, 72]]], acao: [[52, [59, 64, 67]], [48, [60, 64, 67]], [50, [62, 66, 69]], [47, [59, 63, 66, 69]]] };
@@ -49,6 +57,7 @@ const TEMAS = {
 let tema = null;
 function tick() {
   if (!ac || ac.state !== 'running') return; if (next < ac.currentTime - .5) next = ac.currentTime + .05;
+  if (snd.mood === 'mudo') { next = ac.currentTime + .1; return; }
   while (next < ac.currentTime + .18) {
     const tm = TEMAS[snd.mood]; if (tm !== tema) { tema = tm; step = 0; next = Math.max(next, ac.currentTime + .35); } if (tm) { tm.toca(step, next); step++; next += tm.passo; continue; }
     const m0 = G.save.disco && (snd.mood === 'dia' || snd.mood === 'noite') ? G.save.disco : snd.mood, m = PROG[m0] ? m0 : 'dia', calmo = m === 'noite' || m === 'ninar', bate = m === 'festa' || m === 'vilao' || m === 'acao' || m === 'rock' || m === 'forro', s16 = 60 / BPM[m] / 4, i = step % 16, bar = Math.floor(step / 16) % 4, [b, ch] = PROG[m][bar], t = next;
@@ -58,6 +67,8 @@ function tick() {
     if (bate) { if (i % 8 === 4) tone(110, 58, t, .3, 'sine', .55, mus); if (i % 8 === 0) tone(90, 52, t, .16, 'sine', .3, mus); if ([0, 3, 6, 8, 10, 13].includes(i)) noise(t, .04, 3100, 6, .3, 'bandpass', mus); } else if (i === 4 || i === 12) noise(t, .03, 2300, 5, .15, 'bandpass', mus);
     if (step % 64 === 0) { motif = []; for (let k = 0; k < 16; k++) motif.push(Math.random() < (calmo ? .28 : .42) ? pick([-2, -1, -1, 0, 1, 1, 2]) : null); }
     if (Math.floor(step / 64) % 2 === 0 || m === 'acao') { const q = motif[i]; if (q !== null && q !== undefined && !(bar === 3 && i > 9)) { mel = clamp(mel + q, 0, 7); const f = mtof((SC[m] || SC.noite)[mel]); tone(f, f, t, s16 * 3, 'sine', .13, mus, .02); tone(f * 2, f * 2, t, s16 * 1.6, 'sine', .025, mus, .02); } }
+    const L = m0 === 'dia' || m0 === 'noite' ? G.save.sons.ok : 0; if (L && L.length > 1) { // os sons que voltaram tocam junto, cada um no seu lugar
+      const c = step % 64; if (L.includes('R')) { if (i === 4 || i === 12) tone(104, 56, t, .26, 'sine', .4, mus); if ([0, 3, 7, 10, 14].includes(i)) noise(t, .035, 2600, 5, .16, 'bandpass', mus); } if (L.includes('C') && c % 32 === 0) blem(t, mtof(ch[1] + 12), .09, mus); if (L.includes('F') && (c === 22 || c === 54) && Math.random() < .75) pio(t, rnd(2100, 2900), .055, mus); if (L.includes('O') && c === 40) chua(t, .13, mus); if (L.includes('N') && step % 256 === 128) piui(t, .035, mus); if (L.includes('I') && step % 256 === 0) buon(t, .1, 1.6, mus); }
     step++; next += s16;
   }
 }

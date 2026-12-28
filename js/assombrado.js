@@ -103,7 +103,7 @@ export function updateAssombrado(dt) {
   if (!dia) { dia = mato(); G.world.add(dia); } const p = pl.p, perto = p.x < -940 && p.x > -1500 && p.z < 130 && !G.emCasa(), noite = isNight(); if ((checa -= dt) < 0) { checa = .15; D = perto ? Math.min(trilhaD(p.x, p.z), Math.hypot(p.x - ENTRADA.x, p.z - ENTRADA.z)) : 999; }
   const dentro = D < 34 && p.z < -47, on = !G.noReino && (perto && (noite || dentro && susto.on) || G.naBruxa) ? 1 : 0; dia.visible = perto && !on;
   if (on !== susto.on) { susto.on = on; if (on) monta(); if (S) S.g.visible = !!on; liga(NOITE, on); liga(DIA, on ? 0 : 1); if (D < 80) { G.sfx.range(1); burst(SH.fumaca, { x: ENTRADA.x, y: CITY + 1, z: ENTRADA.z - 4 }, 16, { v: 5, s: .8, up: 3, c: '#b9a5e6' }); } susto.erros = 0; if (breu) breu.visible = false; }
-  sky.prende = on && dentro || G.naBruxa ? 1 : 0; susto.k = damp(susto.k, on && !G.naBruxa ? clamp((105 - D) / 62, 0, 1) : 0, G.naBruxa ? 9 : 1.6, dt); sky.susto = susto.k < .004 ? 0 : susto.k;
+  sky.prende = on && dentro || G.naBruxa || G.noiteL2 ? 1 : 0; susto.k = damp(susto.k, on && !G.naBruxa ? clamp((105 - D) / 62, 0, 1) : 0, G.naBruxa ? 9 : 1.6, dt); sky.susto = susto.k < .004 ? 0 : susto.k;
   // a música começa já na avenida, quando a estradinha aparece ao lado
   if (on && D < 78 && G.mode === 'jogo' && !G.naBruxa) { if (snd.mood === 'dia' || snd.mood === 'noite') { snd.mood = 'medo'; minha = 1; } } else if (minha && !G.naBruxa) { minha = 0; if (snd.mood === 'medo') snd.mood = 'noite'; }
   if (!perto || G.mode !== 'jogo') return;
