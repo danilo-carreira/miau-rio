@@ -204,6 +204,9 @@ function rio(x, z) {
   if (z < -530 && x < -100) h = lerp(h, CITY, SS(50, 33, Math.hypot((x + 150) * 1.15, z + 577))); // gramado da Quinta
   const v = z < -58 || x < -84 || x > 118 ? via(x, z) : 0; return v ? lerp(h, CITY, v) : h;
 }
+// ondulação do mar aberto. OND.f é preenchido por ondas.js e soma as ondas da praia do surfe
+export const OND = { f: null }, marola = (x, z) => { if (x < -3300) return 0; const d = -H(x, z); if (d < 1.8) return 0; const q = U.uPico.value, p = U.uPl.value, t = U.uTime.value, a = U.uMar.value * SS(1.8, 4.5, d) * (1 - SS(70, 150, Math.hypot(x - p.x, z - p.z))) * (1 - SS(q.x - 14, q.x, x) * (1 - SS(q.y, q.y + 14, x)) * (1 - SS(q.z, q.z + 14, z)) * q.w); return a * (.45 * Math.sin(x * .13 + t * .9) + .35 * Math.sin(z * .17 - t * 1.1 + x * .05) + .28 * Math.sin(x * .16 + z * .19 + t * 1.5)); };
+export const mar = (x, z) => marola(x, z) + (OND.f ? OND.f(x, z) : 0);
 export function waterAt(x, z) { if (x < -3300) { const a = x - REINO; return Math.hypot((a - 100) / 48, (z + 64) / 38) < 1.06 ? 0 : Math.hypot((a + 96) / 21, (z - 62) / 16) < 1.04 ? .86 : -90; } if (x < COVAS) return z > 200 ? 0 : -60; if (Math.hypot(x + 150, z + 210) < 13) return 3.7; return 0; }
 
 // ---------- colisões ----------
@@ -523,7 +526,7 @@ function praia() {
   // píer com trampolim
   { const g = chunk(44, 134); for (let i = 0; i < 26; i++) g.box(44, 1.35, 114 + i * 1.8, 4, .22, 1.6, i % 2 ? '#c98f58' : '#b67c48'); for (let i = 0; i < 6; i++) for (const s of [-1.8, 1.8]) g.cyl(44 + s, 0, 116 + i * 8.6, .2, 4, '#8a5a3a', { seg: 6 }); boxS(44, 136.5, 4, 47, 0, 1.46); g.box(44, 1.9, 161.5, 1.6, .2, 5, '#ffd447'); boxS(44, 161.5, 1.6, 5, 1.2, 2.0, { bounce: 17 }); }
   // barquinhos
-  for (const [x, z, c] of [[-20, 150, '#ff6b4a'], [92, 140, '#3f8fd6'], [-110, 146, '#ffd447'], [130, 120, '#ef6fa6']]) { const g = chunk(x, z); g.at(x, 0, z, x); g.sph(0, .2, 0, 1.3, .8, 3, c, { seg: 10 }); g.box(0, .75, 0, 1.7, .12, 3.6, '#fff6e2'); g.cyl(0, 2.6, 0, .08, 4, '#a8683c', { seg: 5 }); g.geom('vela', () => new T.ConeGeometry(1, 1, 3), .05, 2.9, .9, 1, '#fff', {}); g.off(); cylS(x, z, 1.6, -1, .85); }
+  for (const [x, z, c] of [[63, 149, '#ff6b4a'], [92, 140, '#3f8fd6'], [-110, 146, '#ffd447'], [130, 120, '#ef6fa6']]) { const g = chunk(x, z); g.at(x, 0, z, x); g.sph(0, .2, 0, 1.3, .8, 3, c, { seg: 10 }); g.box(0, .75, 0, 1.7, .12, 3.6, '#fff6e2'); g.cyl(0, 2.6, 0, .08, 4, '#a8683c', { seg: 5 }); g.geom('vela', () => new T.ConeGeometry(1, 1, 3), .05, 2.9, .9, 1, '#fff', {}); g.off(); cylS(x, z, 1.6, -1, .85); }
 }
 const CURVA = Array.from({ length: 11 }, (_, i) => { const t = i / 10, u = 1 - t, p = (a, b, c) => u * u * a + 2 * u * t * b + t * t * c; return [p(74, 83.9, 97), p(13.3, 13.3, 13.9), p(-156, -156, -164.4)]; });
 export const TRAM = [[-92, CITY, -156], [-74, CITY + .3, -156], [-46, 13.3, -156], ...CURVA, [104.5, 14.2, -169.2], [112, 14.8, -174], [116, 17, -178]];
@@ -646,18 +649,10 @@ function glowMesh() {
   const m = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: U, vertexShader: 'varying vec2 v; varying float d; void main(){ v=uv; vec4 m=modelViewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m; gl_Position.z-=.0006*gl_Position.w; }', fragmentShader: 'varying vec2 v; varying float d; uniform float uNight; uniform float uDot; uniform vec2 uFogR; void main(){ float r=length(v); vec2 p=mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/uDot; float dd=length(fract(p)-.5); float a=smoothstep(.62,.55,r)*.30+step(dd,.52*(1.-smoothstep(.5,1.,r)))*step(.55,r)*.30; gl_FragColor=vec4(vec3(1.,.82,.48)*a*uNight*(1.-smoothstep(uFogR.x,uFogR.y,d)),1.); }' })); m.renderOrder = 2; root.add(m);
 }
 export let sea;
-function water() {
-  const n = 216, nz = 158, s = 6, P = [], D = [], I = []; const o = -222, oz = -522; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) { const x = o + i * s, z = oz + j * s; add(x, 0, z, -H(x, z)); }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; if (Math.max(D[v], D[v + 1], D[v + n + 1], D[v + n + 2]) < -1.5) continue; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
-  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-222, 426, 1500, 1100); far(1074, 130, 1500, 426); far(1074, -522, 1500, -212); far(-60, -1100, 1500, -900); far(222, -900, 1500, -522); far(-1900, 260, -222, 1100); far(-1900, 206, -1674, 260);
-  const grade = (x0, z0, a, b, q = 6) => { const v0 = P.length / 3; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) add(x0 + i * q, 0, z0 + j * q, -H(x0 + i * q, z0 + j * q)); for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const v = v0 + j * (a + 1) + i, f = Math.max(D[v], D[v + 1], D[v + a + 1], D[v + a + 2]); if (f < -1.5 || x0 < -3300 && Math.hypot((x0 + i * q - REINO - 97) / 48, (z0 + j * q + 67) / 38) > 1.14 || x0 < -3300 && f > 5) continue; I.push(v, v + a + 1, v + 1, v + 1, v + a + 1, v + a + 2); } }; grade(-1674, 8, 242, 42); grade(-90, -900, 52, 63); grade(-590, -830, 16, 11); grade(-560, -652, 5, 41); grade(REINO + 46, -108, 18, 15); // Barra e a baía ao norte
-  { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -210 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -210, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(D, 1)); g.setIndex(I);
-  sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK; varying vec3 vW; varying float vD; void main(){ vK=aD; vW=position; vec4 m=modelViewMatrix*vec4(position,1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK; varying vec3 vW; varying float vD; uniform float uTime,uNight,uWet,uNuv; uniform vec3 uLit,uShade,uSun; ${GLSL_FIN}
+export const GLSL_MAR = `uniform float uTime,uNight,uWet,uNuv; uniform vec3 uLit,uShade,uSun;
   float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }
-  void main(){ float k=vK + .16*sin(vW.x*.5+uTime*.9)*sin(vW.z*.35-uTime*.6);
+  vec3 mar(vec3 vW, float vK, float vD){ float k=vK + .16*sin(vW.x*.5+uTime*.9)*sin(vW.z*.35-uTime*.6);
     vec3 c = mix(vec3(.47,.88,.83), vec3(.20,.66,.82), smoothstep(.3,.9,k)); c = mix(c, vec3(.13,.48,.75), step(2.2,k)*.9);
     float near_=1.-smoothstep(40.,130.,vD);
     float row=floor(vW.z/3.2), ph=hh(vec2(row,3.)); float fz=fract(vW.z/3.2 + .10*sin(vW.x*.9+row*2.+uTime*1.3)); float mk=hh(vec2(floor(vW.x/4.+ph*9.+uTime*.12*(ph-.5)),row));
@@ -672,6 +667,18 @@ function water() {
       vec2 h = normalize(uSun.xz + 1e-4); float cam = smoothstep(.72, .99, dot(normalize(-V.xz + 1e-4), h)); c += step(es, .42*t)*step(.80 - .22*cam, r)*near_*mix(.75, .4, uNight)*(1.-uWet*.7);
       float br = step(.62, sin(vW.x*2.1 + sin(vW.z*1.7 + uTime*1.6)*1.3)*.5 + .5)*step(.5, fract(vW.z*.9 + .2*sin(vW.x + uTime*2.))); c += uLit*br*cam*cam*.20*(1.-uWet)*(1.-smoothstep(60.,240.,vD)*.5); }
     float aro = smoothstep(sw+.02, sw, k)*(1.-smoothstep(sw-.05, sw-.09, k)); c = mix(c, vec3(.80,.95,.97), aro*.5);
+    return c; }`;
+function water() {
+  const n = 216, nz = 158, s = 6, P = [], D = [], I = []; const o = -222, oz = -522; const add = (x, y, z, d) => { P.push(x, y, z); D.push(d); return P.length / 3 - 1; };
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= n; i++) { const x = o + i * s, z = oz + j * s; add(x, 0, z, -H(x, z)); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; if (Math.max(D[v], D[v + 1], D[v + n + 1], D[v + n + 2]) < -1.5) continue; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); }
+  const far = (x0, z0, x1, z1) => { const a = add(x0, -.02, z0, 5), b = add(x1, -.02, z0, 5), c = add(x1, -.02, z1, 5), d = add(x0, -.02, z1, 5); I.push(a, d, b, b, d, c); }; far(-222, 426, 1500, 1100); far(1074, 130, 1500, 426); far(1074, -522, 1500, -212); far(-60, -1100, 1500, -900); far(222, -900, 1500, -522); far(-1900, 260, -222, 1100); far(-1900, 206, -1674, 260);
+  const grade = (x0, z0, a, b, q = 6) => { const v0 = P.length / 3; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) add(x0 + i * q, 0, z0 + j * q, -H(x0 + i * q, z0 + j * q)); for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const v = v0 + j * (a + 1) + i, f = Math.max(D[v], D[v + 1], D[v + a + 1], D[v + a + 2]); if (f < -1.5 || x0 < -3300 && Math.hypot((x0 + i * q - REINO - 97) / 48, (z0 + j * q + 67) / 38) > 1.14 || x0 < -3300 && f > 5) continue; I.push(v, v + a + 1, v + 1, v + 1, v + a + 1, v + a + 2); } }; grade(-1674, 8, 242, 42); grade(-90, -900, 52, 63); grade(-590, -830, 16, 11); grade(-560, -652, 5, 41); grade(REINO + 46, -108, 18, 15); // Barra e a baía ao norte
+  { const a = P.length / 3; for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283; add(-150 + Math.sin(t) * 13, 3.7, -210 + Math.cos(t) * 13, .1); } const c = add(-150, 3.7, -210, 1.6); for (let i = 0; i < 18; i++) I.push(c, a + i, a + (i + 1) % 18); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aD', new T.Float32BufferAttribute(D, 1)); g.setIndex(I);
+  sea = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute float aD; varying float vK,vS; varying vec3 vW; varying float vD; uniform vec3 uPl; uniform vec4 uPico; uniform float uMar,uTime; void main(){ vK=aD; vW=position; float a=position.y<-.01||position.x<-3300.?0.:uMar*smoothstep(1.8,4.5,aD)*(1.-smoothstep(70.,150.,distance(position.xz,uPl.xz)))*(1.-smoothstep(uPico.x-14.,uPico.x,position.x)*(1.-smoothstep(uPico.y,uPico.y+14.,position.x))*(1.-smoothstep(uPico.z,uPico.z+14.,position.z))*uPico.w); vS=.45*sin(position.x*.13+uTime*.9)+.35*sin(position.z*.17-uTime*1.1+position.x*.05)+.28*sin(position.x*.16+position.z*.19+uTime*1.5); vS*=a; vec4 m=modelViewMatrix*vec4(position+vec3(0.,vS,0.),1.); vD=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying float vK,vS; varying vec3 vW; varying float vD; ${GLSL_FIN}
+${GLSL_MAR}
+  void main(){ vec3 c = mar(vW, vK, vD); c *= 1. + vS*.16;
     gl_FragColor = vec4(fin(c,vD*.8),1.); }` }));
   root.add(sea);
   // véu da cachoeira

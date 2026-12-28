@@ -17,7 +17,7 @@ export const U = {
   uLit: { value: new T.Color(1, 1, 1) }, uShade: { value: new T.Color(.6, .6, .8) },
   uNight: { value: 0 }, uFog: { value: new T.Color(.8, .9, 1) }, uFogR: { value: new T.Vector2(70, 210) },
   uGray: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
-  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, uFar: { value: new T.Vector4(0, 0, 0, 0) }, uFarD: { value: new T.Vector3(0, 0, 1) }, // uFar: onde está a lanterna e a força dela · uTq/uTk: onde alguém encostou na folhagem e com que força
+  uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uMar: { value: .2 }, uPico: { value: new T.Vector4(0, 0, 0, 0) }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, uFar: { value: new T.Vector4(0, 0, 0, 0) }, uFarD: { value: new T.Vector3(0, 0, 1) }, // uFar: onde está a lanterna e a força dela · uTq/uTk: onde alguém encostou na folhagem e com que força
 };
 // cada material leva a sua cópia: o estúdio das figurinhas não tem sombra e não pode mexer no mundo
 const lights = () => T.UniformsUtils.clone(T.UniformsLib.lights);

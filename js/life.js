@@ -1,6 +1,6 @@
 // Vida na cidade: gente, trânsito, bichos, peixinhos, caixas-surpresa, veículos e passeios.
 import { T, U, Geo, inkMesh, inkMats, WORLD, THIN, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
-import { suave, SEMA, ABRIGOS, VIAS, BLOCOS, MOEDAS, ruaY, H, fora, ground, push, CITY, PAV, TRAM, CABLE, CMID, TRAIN, solids, roofs } from './world.js';
+import { suave, SEMA, ABRIGOS, VIAS, BLOCOS, MOEDAS, ruaY, H, mar, fora, ground, push, CITY, PAV, TRAM, CABLE, CMID, TRAIN, solids, roofs } from './world.js';
 import { G } from './state.js';
 import { SKINS, HAIRS, makePerson, makeCapi, makeTucano, makeMico, makeDog, makeGull, makeDolphin, makeVeh, VEH, carMesh, makeTram, makeCabin, makeTrain, makeBox } from './chars.js';
 import { FALAS, STREET } from './content.js';
@@ -166,7 +166,7 @@ export function buildRides() {
 }
 export const FOOD = [{ x: 69, z: 1, y: 0, k: 'turbo', l: 'Picolé' }, { x: 48, z: 5, k: 'pulo', l: 'Suco de uva' }, { x: 6, z: -36.4, k: 'ima', l: 'Batata frita' }, { x: -105, z: 94.4, k: 'pulo', l: 'Suco de uva' }, { x: -28, z: 94.4, k: 'turbo', l: 'Picolé' }, { x: 82, z: 94.4, k: 'ima', l: 'Batata frita' }, { x: 24, z: -36.4, k: 'pulo', l: 'Suco de uva' }, { x: 763, z: 7, k: 'pulo', l: 'Água de coco' }, { x: 763, z: 85, k: 'turbo', l: 'Picolé' }, { x: 863, z: 19, k: 'turbo', l: 'Rabanada' }, { x: 848, z: 30, k: 'ima', l: 'Pipoca' }];
 export function updateLife(dt) {
-  updatePeds(dt); updateCars(dt); updateZoo(dt); updateFish(dt); updateBoxes(dt); for (const r of G.rides) r.update(dt); for (const v of vehs) if (!v.rider) { v.mesh.visible = near(v.x, v.z) < 110; if (VEH[v.k].water) { v.mesh.position.y = v.y + Math.sin(G.t * 1.6 + v.x) * .06; v.mesh.rotation.z = Math.sin(G.t * 1.2 + v.z) * .04; } }
+  updatePeds(dt); updateCars(dt); updateZoo(dt); updateFish(dt); updateBoxes(dt); for (const r of G.rides) r.update(dt); for (const v of vehs) if (!v.rider) { v.mesh.visible = near(v.x, v.z) < 110; if (VEH[v.k].water) { v.mesh.position.y = v.y + Math.sin(G.t * 1.6 + v.x) * .04 + (v.mesh.visible ? mar(v.x, v.z) : 0); v.mesh.rotation.z = Math.sin(G.t * 1.2 + v.z) * .04; } }
   if (G.mode !== 'jogo') return; const p = pl.p;
   if ((pl.st === 'livre' || pl.st === 'nado' || pl.veh) && p.y < 4) { if (p.x > 207 && p.x < 230 && Math.abs(p.z - 25.5) < 5) offer('Barca para Niterói', 'barca', .8, () => G.vaiDeBarca(0)); if (p.x > 705 && p.x < 728 && Math.abs(p.z + 42) < 5) offer('Barca para o Rio', 'barca', .8, () => G.vaiDeBarca(1)); }
   if (pl.veh) offer('Descer', 'pe', 1, () => dismount()); else if (pl.ride === G.barca) { if (G.barca.wait <= 0) offer('Chegar logo', 'barca', 1, () => G.ui.pageTurn(() => { const c = G.barca; if (pl.ride !== c) return; c.s = c.dir > 0 ? c.L - .5 : .5; })); } else if (pl.st === 'carona') offer('Descer', 'pe', 1, () => { G.input.jumpP = true; }); else if (pl.st === 'livre' || pl.st === 'nado') {

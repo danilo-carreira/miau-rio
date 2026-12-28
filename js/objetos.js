@@ -1,6 +1,6 @@
 // Coisas que reagem: cadeira, bola e balde que se empurram, guarda-sol que balança, árvore que farfalha e solta fruta.
 import { T, Geo, U, WORLD, FOLHAS, clamp, damp, rnd, pick, seeded } from './ink.js';
-import { H, CITY, waterAt, ground, push, OBJ, ARV, SPOT, objeto, root } from './world.js';
+import { H, CITY, waterAt, mar, ground, push, OBJ, ARV, SPOT, objeto, root } from './world.js';
 import { G } from './state.js';
 import { pl, setFace } from './player.js';
 import { corpo, pof } from './fisica.js';
@@ -44,7 +44,7 @@ function anda(o, dt) {
   if (o.t.areia) { if (o.volta > 0 && (o.volta -= dt) <= 0 && near(o.x, o.z) < 1.4) o.volta = 1; if (!(o.volta > 0)) o.ty = damp(o.ty, 1, 3, dt); return; }
   // tombar e voltar, feito joão-bobo
   const K = o.t.mola ? 60 : 85, D = o.t.mola ? 2.6 : 6; o.wx -= (o.ax * K + o.wx * D) * dt; o.wz -= (o.az * K + o.wz * D) * dt; o.ax = clamp(o.ax + o.wx * dt, -.7, .7); o.az = clamp(o.az + o.wz * dt, -.7, .7); if (Math.abs(o.ax) + Math.abs(o.az) + Math.abs(o.wx) + Math.abs(o.wz) < .004) o.ax = o.az = o.wx = o.wz = 0; if (o.t.mola) return;
-  const v = Math.hypot(o.vx, o.vz), agua = waterAt(o.x, o.z), g = ground(o.x, o.z, o.y, .45), boia = agua > g.y + .1, ch = boia ? agua - .06 + Math.sin(G.t * 1.7 + o.X) * .04 : g.y; if (v < .03 && !o.vy && Math.abs(o.y - ch) < .03) { o.vx = o.vz = o.w = 0; if (boia) o.y = ch; return; }
+  const v = Math.hypot(o.vx, o.vz), agua = waterAt(o.x, o.z) + (o.mexeu || o.y < .4 ? mar(o.x, o.z) : 0), g = ground(o.x, o.z, o.y, .45), boia = agua > g.y + .1, ch = boia ? agua - .06 + Math.sin(G.t * 1.7 + o.X) * .04 : g.y; if (v < .03 && !o.vy && Math.abs(o.y - ch) < .03) { o.vx = o.vz = o.w = 0; if (boia) o.y = ch; return; }
   const x = o.x + o.vx * dt, z = o.z + o.vz * dt, q = { x, z }; if (push(q, o.t.r, o.y, .8, .3)) { let nx = q.x - x, nz = q.z - z; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; const d = o.vx * nx + o.vz * nz; if (d < 0) { const e = o.t.rola ? 1.62 : 1.2; o.vx -= nx * d * e; o.vz -= nz * d * e; if (d < -2.5) toca(-d); } } o.x = q.x; o.z = q.z;
   if (o.y > ch + .02 || o.vy > 0) { o.vy -= 22 * dt; o.y += o.vy * dt; if (o.y <= ch) { o.y = ch; if (o.vy < -2.4 && !boia) { o.vy *= o.t.rola ? -.62 : -.3; if (near(o.x, o.z) < 20) toca(3); } else o.vy = 0; } } else o.y = Math.abs(ch - o.y) < .5 ? ch : o.y + (ch - o.y) * Math.min(1, dt * 12);
   if (!o.vy) { const f = Math.exp(-(boia ? 1.4 : o.t.atr) * dt); o.vx *= f; o.vz *= f; if (o.t.rola && !g.s && !boia) { const e = .4; o.vx -= (H(o.x + e, o.z) - H(o.x - e, o.z)) / e * 3.4 * dt; o.vz -= (H(o.x, o.z + e) - H(o.x, o.z - e)) / e * 3.4 * dt; } }

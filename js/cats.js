@@ -1,6 +1,6 @@
 // Os gatinhos: aparecer, brincar, fugir, ser abraçado, seguir e morar na casa.
 import { T, clamp, rnd, pick, damp, angDiff } from './ink.js';
-import { H, fora, ground, push, roofs, SPOT, PAV, waterAt } from './world.js';
+import { H, fora, ground, push, roofs, SPOT, PAV, waterAt, mar } from './world.js';
 import { G, store } from './state.js';
 import { CATS, catById, ACHEI, STREET } from './content.js';
 import { makeCat, makeCapi, makeBox, COATS, heroi } from './chars.js';
@@ -35,7 +35,7 @@ function step(k, dt) {
     case 'corre': goTo(k, k.hx + Math.sin(G.t * .7) * 8, k.hz + Math.cos(G.t * .7) * 4.5, d < 6 ? 6.6 : 5, dt); break;
     case 'danca': spin = Math.sin(G.t * 4) * .8; lift = Math.abs(Math.sin(G.t * 8)) * .16; tilt = Math.sin(G.t * 4) * .2; if (Math.random() < dt * 1.6 && d < 30) spawn(SH.nota, k.x + rnd(-.4, .4), k.y + 1, k.z, { vy: 1.4, g: -.4, c: pick(['#ff7bb0', '#ffd447', '#49c6e5']), s: .3, l: 1.2 }); break;
     case 'cava': tilt = 0; if (Math.random() < dt * 9 && d < 40) spawn(SH.fumaca, k.x - Math.sin(k.yaw) * .4, k.y + .1, k.z - Math.cos(k.yaw) * .4, { vx: -Math.sin(k.yaw) * 2, vz: -Math.cos(k.yaw) * 2, vy: 3, c: '#e8c27c', s: .16 }); anim = 1; if (k.t < 0) { k.t = 5; k.yaw = rnd(6); } break;
-    case 'surfa': { const a = G.t * .45; k.x = k.hx + Math.sin(a) * 9; k.z = k.hz + Math.cos(a) * 4; k.y = .28 + Math.sin(G.t * 1.6) * .12; k.yaw = a + 1.57; tilt = Math.sin(G.t * 1.6) * .2; if (!k.board) { k.board = 1; const g = new T.Mesh(new T.SphereGeometry(1, 12, 8), k.m.mats.main); g.geometry.dispose(); const S = G.makeBoard(); S.position.y = -.05; m.add(S); } if (Math.random() < dt * 8 && d < 40) spawn(SH.gota, k.x, .2, k.z, { vy: 2, s: .15, c: '#d9f6ff' }); break; }
+    case 'surfa': { const a = G.t * .45; k.x = k.hx + Math.sin(a) * 9; k.z = k.hz + Math.cos(a) * 4; k.y = .24 + Math.sin(G.t * 1.6) * .06 + mar(k.x, k.z); k.yaw = a + 1.57; tilt = Math.sin(G.t * 1.6) * .2; if (!k.board) { k.board = 1; const g = new T.Mesh(new T.SphereGeometry(1, 12, 8), k.m.mats.main); g.geometry.dispose(); const S = G.makeBoard(); S.position.y = -.05; m.add(S); } if (Math.random() < dt * 8 && d < 40) spawn(SH.gota, k.x, .2, k.z, { vy: 2, s: .15, c: '#d9f6ff' }); break; }
     case 'capi': { const a = G.t * .12, cx = SPOT.lagoa.x, cz = SPOT.lagoa.z; const s = Math.sin(a) * .9 + 1.2; k.x = cx + Math.sin(s) * 45; k.z = cz + Math.cos(s) * 37; const gy = H(k.x, k.z); k.yaw = Math.cos(a) > 0 ? s + 1.57 : s - 1.57; if (k.capi) { k.capi.position.set(k.x, gy, k.z); k.capi.rotation.y = k.yaw; k.capi.swing.value = Math.sin(G.t * 6) * .4; } k.y = gy + 1; break; }
     case 'bonde': { const p = G.tram.pos(); k.x = p[0]; k.y = p[1] + 1.05; k.z = p[2]; k.yaw = p[3]; break; }
     case 'caixa': if (k.box) { k.box.position.set(k.x, k.y, k.z); const w = Math.sin(G.t * 20) * (Math.sin(G.t * 1.7) > .4 ? .08 : 0); k.box.rotation.z = w; m.visible = false; if (d < 1.5) { burst(SH.fumaca, k.box.position, 10, { s: .4 }); k.box.free(); k.box = null; k.b = 'foge'; m.visible = true; G.sfx.puf(); pow('SURPRESA!', m.position); } } break;

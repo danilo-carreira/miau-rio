@@ -51,7 +51,7 @@ G.jogo = k => GAMES.find(j => j.k === k) || { n: { sons: 'termine o Livro 2 da h
 // ---------- recompensa em tudo ----------
 export function nivel(xp) { let n = 1, c = 60; while (xp >= c) { xp -= c; n++; c += 40; } return { n, p: xp / c }; }
 const FEZ = { // texto do desafio, meta, peixinhos, nome da primeira vez
-  gato: ['Abrace 3 gatinhos', 3, 20, 'abraço em gatinho'], mola: ['Quique 6 vezes em toldos e guarda-sóis', 6, 15, 'pulo na mola'], caixa: ['Abra 3 caixas que mexem', 3, 18, 'caixa-surpresa'], comida: ['Prove 2 lanches', 2, 12, 'lanchinho'], foto: ['Tire 2 fotos', 2, 12, 'foto'], carinho: ['Faça carinho em 2 capivaras', 2, 18, 'carinho em capivara'], veic: ['Dirija 2 veículos', 2, 12, 'direção'], passeio: ['Ande de bonde, trenzinho ou bondinho', 1, 18, 'passeio'], jogo: ['Jogue 2 brincadeiras', 2, 25, 'brincadeira'], peixe: ['Junte 25 peixinhos dourados', 25, 15, ''], miss: ['Termine 1 aventura', 1, 20, 'aventura'],
+  gato: ['Abrace 3 gatinhos', 3, 20, 'abraço em gatinho'], mola: ['Quique 6 vezes em toldos e guarda-sóis', 6, 15, 'pulo na mola'], caixa: ['Abra 3 caixas que mexem', 3, 18, 'caixa-surpresa'], comida: ['Prove 2 lanches', 2, 12, 'lanchinho'], foto: ['Tire 2 fotos', 2, 12, 'foto'], carinho: ['Faça carinho em 2 capivaras', 2, 18, 'carinho em capivara'], veic: ['Dirija 2 veículos', 2, 12, 'direção'], passeio: ['Ande de bonde, trenzinho ou bondinho', 1, 18, 'passeio'], jogo: ['Jogue 2 brincadeiras', 2, 25, 'brincadeira'], peixe: ['Junte 25 peixinhos dourados', 25, 15, ''], miss: ['Termine 1 aventura', 1, 20, 'aventura'], onda: ['Pegue 1 onda na praia', 1, 20, 'onda na praia'],
 };
 function desafios() { const s = G.save; while (s.des.length < 3) { const o = Object.keys(FEZ).filter(k => !s.des.some(d => d.k === k) && k !== s.desU); s.des.push({ k: pick(o), n: 0 }); } }
 G.did = (k, q = 1) => {
@@ -92,42 +92,6 @@ export const conduz = (f, fim) => { G.drive = f; solta = fim; };
 export function stopDrive() { if (!G.drive) return; G.drive = null; pl.st = 'livre'; pl.bank = pl.tilt = 0; pl.v.set(0, 0, 0); G.pose = null; if (solta) solta(); solta = null; }
 const hoop = (c, r = 3.6) => part(g => { g.tor(0, 0, 0, r, .32, c, { seg: 24 }); for (let i = 0; i < 6; i++) g.sph(Math.sin(i * 1.047) * r, Math.cos(i * 1.047) * r, 0, .5, .5, .5, '#fff', { seg: 7 }); });
 const medalha = (r, a = .8, b = .5) => r >= a ? 'ouro' : r >= b ? 'prata' : 'bronze';
-
-// ---------- surfe ----------
-const WZ = 171, X0 = -24, CUR = 200, wy = u => u <= 0 ? 0 : 4.3 * Math.pow(u, 1.8), wz = u => WZ + u * 6;
-function onda() { // parede de água que acompanha a prancha, com espuma na crista
-  const g = new T.Group(), P = [], K = [], I = [], pf = []; for (let i = 0; i <= 14; i++) { const u = -.9 + i / 14 * 1.95; pf.push([wz(u) - WZ, wy(u)]); } pf.push([5.4, 5.2], [6.8, 5.1], [9, 3.4], [12, 1.3], [16, -.3]); const n = 34, m = pf.length;
-  for (let i = 0; i <= n; i++) { const x = -26 + i / n * 88, a = SS(62, 30, x); pf.forEach(([z, y], j) => { P.push(x, y * a + .03, z); K.push(j / (m - 1), a); }); }
-  for (let i = 0; i < n; i++) for (let j = 0; j < m - 1; j++) { const v = i * m + j; I.push(v, v + 1, v + m, v + m, v + 1, v + m + 1); }
-  const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(P, 3)); b.setAttribute('aK', new T.Float32BufferAttribute(K, 2)); b.setIndex(I);
-  g.add(new T.Mesh(b, new T.ShaderMaterial({ side: T.DoubleSide, uniforms: U, vertexShader: 'attribute vec2 aK; varying vec2 k; varying vec3 w; varying float d; void main(){ k=aK; vec4 p=modelMatrix*vec4(position,1.); w=p.xyz; vec4 m=viewMatrix*p; d=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 k; varying vec3 w; varying float d; uniform float uTime; uniform vec3 uLit,uShade; ${GLSL_FIN}
-    void main(){ float h=clamp(w.y/5.,0.,1.); vec3 c=mix(vec3(.20,.66,.82),vec3(.36,.86,.84),step(.32,h)); c=mix(c,vec3(.62,.95,.88),step(.68,h));
-      float s=fract(h*3.2-uTime*.55+sin(w.x*.45)*.16); c=mix(c,vec3(1.),step(.9,s)*step(.35,fract(w.x*.21+floor(h*3.2-uTime*.55)*.37))*.8); float e=.93+.05*sin(w.x*1.7+uTime*3.); if(h>e||k.x>.74) c=mix(c,vec3(1.),.88);
-      gl_FragColor=vec4(fin(c*mix(uShade,uLit,.85),d*.8),1.); }` })));
-  const esp = part(q => { for (let i = 0; i < 44; i++) { const x = -25 + i * 1.75, a = SS(62, 30, x), r = rnd(.5, .95) * (a * .7 + .3); q.sph(x, 5.1 * a + .1, 5.4 * lerp(.4, 1, a) + rnd(-.3, .3), r, r * .72, r, '#fff', { seg: 7 }); } }); g.add(esp); g.userData.esp = esp; return g;
-}
-M.surfe = n => {
-  let w, L = [], tab, s = 0, u = .3, uv = 0, air = 0, av = 0, giro = 0, sp = 6, est = 0, voos = 0, comb = 0, tom = 0, done = 0; const N = [0, 0];
-  return { t: 'Surfe radical', busy: 1, say: 'Bora surfar? Mova para subir e descer na onda. Pegue as estrelas e pule para dar um giro nas argolas!', get text() { return `Estrelas ${est} · Manobras ${voos}`; }, start() {
-    if (pl.veh) dismount(0); w = onda(); G.world.add(w); tab = G.makeBoard(); tab.scale.setScalar(1.25); tab.rotation.y = 0; G.hero.root.add(tab); snd.mood = 'acao'; pl.st = 'surfe'; G.pose = 'surfe';
-    for (let x = 20, i = 1; x < CUR - 12; x += 5.5, i++) { const k = i % 6 === 0 ? 'boia' : i % 5 === 0 ? 'argola' : 'estrela', v = k === 'argola' ? .9 : .45 + .38 * Math.sin(x * .075 + 1); if (k !== 'boia') N[k === 'argola' ? 1 : 0]++; const m = k === 'argola' ? hoop('#ff7bb0', 1.5) : part(g => { if (k === 'boia') { g.sph(0, .2, 0, .55, .5, .55, '#ff5d5d', { seg: 10, fx: [7, 4] }); g.cyl(0, .95, 0, .06, .8, '#fff', { seg: 5 }); g.cone(.2, 1.2, 0, .2, .5, '#ffd447', { rz: -1.57, seg: 4 }); } else { for (let q = 0; q < 5; q++) g.cone(Math.sin(q * 1.257) * .34, Math.cos(q * 1.257) * .34, 0, .25, .5, '#ffd447', { rz: -q * 1.257, seg: 5, rz2: .15, fx: [13] }); g.sph(0, 0, 0, .3, .3, .18, '#ffe27a', { seg: 9, fx: [13] }); } }); m.position.set(X0 + x, wy(v) + (k === 'argola' ? 2.9 : k === 'boia' ? 0 : .75), wz(v)); if (k === 'argola') m.rotation.y = Math.PI / 2; else if (k === 'estrela') m.rotation.y = -Math.PI / 2; G.world.add(m); L.push({ m, x: X0 + x, u: v, k }); }
-    const c0 = new T.Vector3(); G.cam.over = (dt, c) => { const pt = innerHeight > innerWidth, p = pl.p; c0.set(p.x - (pt ? 8.6 : 7), p.y * .55 + 3.5, WZ - 2.6 + u * 2.4); if (c.position.distanceTo(c0) > 30) c.position.copy(c0); else c.position.lerp(c0, 1 - Math.exp(-7 * dt)); c.lookAt(p.x + 7, p.y * .55 + 1, WZ + 1.2 + u * 2.2); const f = pt ? 66 : 50; if (Math.abs(c.fov - f) > .1) { c.fov = f; c.updateProjectionMatrix(); } };
-    solta = () => { kill(w); kill(tab); L.forEach(o => kill(o.m)); G.cam.over = null; snd.mood = 'dia'; const x = n.x - .6, z = n.z - 1.9; setPos(x, gy(x, z), z, 0); };
-    G.drive = dt => {
-      const I = G.input; tom = Math.max(0, tom - dt); sp = damp(sp, tom ? 3.5 : 6.4 + s / CUR * 2.6 + Math.min(comb, 8) * .16, 2, dt); s += sp * dt; uv = damp(uv, tom ? 0 : (Math.abs(I.x) > Math.abs(I.y) ? I.x : I.y) * 1.25, 6, dt); u = clamp(u + uv * dt, -.2, 1);
-      if (I.jumpP && air <= 0 && !tom) { av = 7.4 + u * 1.6; air = .01; giro = 0; sfx.asa(); burst(SH.gota, pl.p, 10, { c: ['#fff', '#d9f6ff'], up: 6, s: .3 }); }
-      if (air > 0) { av -= 13 * dt; air += av * dt; giro = Math.min(1, giro + dt * 1.05); if (air <= 0) { air = 0; voos++; addFish(2); sfx.splash(); pow(pick(['360!', 'RADICAL!', 'AÉREO!', 'MANDOU!']), pl.p, { dy: 1.4 }); burst(SH.gota, pl.p, 14, { c: ['#fff', '#8fe0ff'], up: 7, v: 4, s: .3 }); } }
-      pl.p.set(X0 + s, wy(u) + .1 + air + Math.sin(G.t * 5) * .04, wz(u)); pl.yaw = Math.PI / 2 - uv * .45 + (air > 0 ? giro * Math.PI * 2 : 0); pl.bank = tom ? Math.sin(G.t * 26) * .3 : uv * .3 - Math.max(0, u) * .25; pl.tilt = air > 0 ? -.25 : 0; w.position.set(pl.p.x, 0, WZ); w.userData.esp.position.y = Math.sin(G.t * 4) * .12;
-      if (Math.random() < dt * 34) spawn(SH.gota, pl.p.x - .8, pl.p.y + .1, pl.p.z + rnd(-.3, .3), { vx: rnd(-4, -1), vy: rnd(1, 4), vz: rnd(-1.5, 1.5), c: pick(['#fff', '#d9f6ff']), s: .2, g: 10, l: .5 });
-      for (let i = L.length - 1; i >= 0; i--) { const o = L[i], dx = o.x - pl.p.x; o.m.visible = dx < 62; if (o.k === 'estrela') o.m.rotation.x = Math.sin(G.t * 3 + o.x) * .3; if (dx < -4) { if (o.k === 'estrela') comb = 0; kill(o.m); L.splice(i, 1); continue; } if (Math.abs(dx) > 1.1) continue; const du = Math.abs(o.u - u);
-        if (o.k === 'estrela' && du < .21 && air < 1.5) { est++; comb++; addFish(1); sfx.peixe(); burst(SH.estrela, o.m.position, 6, { c: '#ffe25c', y: 0 }); if (comb % 5 === 0) pow(`${comb} SEGUIDAS!`, pl.p, { dy: 2 }); kill(o.m); L.splice(i, 1); }
-        else if (o.k === 'argola' && air > .8 && du < .4) { done++; addFish(5); sfx.pega(); confetti(o.m.position, 20); pow('NA ARGOLA!', o.m.position, { dy: 1 }); kill(o.m); L.splice(i, 1); }
-        else if (o.k === 'boia' && du < .15 && air < .8 && !tom) { tom = .9; comb = 0; sfx.boing(); setFace('uau', 1); pow('TÓIM!', pl.p, { dy: 1.4 }); G.cam.shake = .5; } }
-      if (s >= CUR - 6) { const r = (est + done * 2) / (N[0] + N[1] * 2); endMission(`${est} estrelas, ${done} argolas e ${voos} manobras! ${r > .7 ? 'Que reinado no mar!' : 'Que onda!'}`, 15 + est + done * 3, medalha(r, .68, .38)); }
-      return sp;
-    };
-  }, upd() { }, clean: stopDrive };
-};
 
 // ---------- avião ----------
 const PISTA = SPOT.pista; let aviao, helice;
