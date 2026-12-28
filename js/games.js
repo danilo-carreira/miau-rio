@@ -1,6 +1,6 @@
 // Brincadeiras: surfe, avião, trilha com asa-delta e minigames. Todas dão medalha, e o ouro dá uma roupa.
 import { T, U, Geo, inkMats, clamp, lerp, damp, SS, rnd, pick, GLSL_FIN } from './ink.js';
-import { H, ground, push, waterAt, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
+import { H, ground, push, waterAt, regionAt, REGIONS, SPOT, TRILHA, CITY, MAPA, fora, borda } from './world.js';
 import { daPouso, pousoAuto, chegouPouso, VAGA_C } from './castelo.js';
 import { G, store } from './state.js';
 import { M, near, gy, part, kill, setTarget, endMission, quitMission, npcs, talk } from './play.js';
@@ -47,7 +47,7 @@ export const GAMES = [
   { k: 'nenufar', h: 'coaxo', n: 'Lago Cantor', d: 'Repita a música das flores', i: 'nota', g: ['casaco', 'magia'], rn: 1 },
   { k: 'arte', h: 'clara', n: 'Ateliê do MAC', d: 'Pinte um quadro para sua casa', i: 'pincel', g: ['casaco', 'artista'] },
 ];
-G.jogo = k => GAMES.find(j => j.k === k) || { n: { sons: 'termine o Livro 2 da história', l2R: 'traga o batuque de volta na Rocinha', l2N: 'traga o apito do trem de volta na Zona Norte', l2C: 'desvende o Bonde Fantasma nos Arcos', l2O: 'traga o chuá de volta na Barra', l2F: 'ensine a canção na floresta', l2I: 'ache a buzina da barca em Niterói', murais: 'ache os 5 murais da Rocinha', baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa' }[k] || k };
+G.jogo = k => GAMES.find(j => j.k === k) || { n: { sons: 'termine o Livro 2 da história', l2R: 'traga o batuque de volta na Rocinha', l2N: 'traga o apito do trem de volta na Zona Norte', l2C: 'desvende o Bonde Fantasma nos Arcos', l2O: 'traga o chuá de volta na Barra', l2F: 'ensine a canção na floresta', l2I: 'ache a buzina da barca em Niterói', murais: 'ache os 5 murais da Rocinha', baus: 'abra todos os baús', platina: 'platine o jogo', historia: 'termine a história', trufas: 'ache as 12 trufas do Roncador', bruxa: 'quebre os cinco selos da casa da Bruxa', vulcao: 'acalme o vulcão com soluço', ambares: 'ache os seis âmbares da Ilha dos Dinossauros' }[k] || k };
 
 // ---------- recompensa em tudo ----------
 export function nivel(xp) { let n = 1, c = 60; while (xp >= c) { xp -= c; n++; c += 40; } return { n, p: xp / c }; }
@@ -78,12 +78,17 @@ G.ui.nivel = () => { const v = nivel(G.save.xp), p = $('#peixes'); p.style.setPr
 
 // ---------- mural das brincadeiras ----------
 const MED = { ouro: 'Ouro', prata: 'Prata', bronze: 'Bronze' };
+const achado = k => !!G.save.medals[k] || (G.save.marcas.jogos || []).includes(k);
+G.achouJogo = k => { const j = GAMES.find(q => q.k === k); if (!j || achado(k) || !G.marca('jogos', k)) return; store(); G.ui.toast(`${j.n}: liberado em Brincadeiras!`, j.i); };
 export function ir(j) { if (G.mission) { G.ui.toast('Termine a aventura de agora primeiro!', 'balao'); return; } if (j.rn) { G.irReino(() => { const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 2, z = n.z + Math.cos(n.ry) * 2; if (pl.veh) dismount(0); setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission && G.noReino) talk(n, j.k); }, 900); }); return; } G.ui.pageTurn(() => { G.home(); const n = npcs.find(q => q.id === j.h), x = n.x + Math.sin(n.ry) * 1.9, z = n.z + Math.cos(n.ry) * 1.9; setPos(x, gy(x, z, n.y + .5), z, n.ry + Math.PI); setTimeout(() => { if (G.mode === 'jogo' && !G.mission) talk(n, j.k); }, 650); }); }
 G.ui.games = () => {
   desafios(); const s = G.save, v = nivel(s.xp), L = el('div', 'desafios'), g = el('div', 'mural'); let f;
   s.des.forEach(d => { const q = FEZ[d.k], r = el('div'); r.style.setProperty('--p', Math.min(100, d.n / q[1] * 100) + '%'); r.append(el('span', '', q[0]), el('b', '', `${Math.min(d.n, q[1])}/${q[1]}`)); const e = el('em'); e.innerHTML = ic('peixe'); e.append('+' + q[2]); r.append(e); L.append(r); });
-  GAMES.forEach(j => { const md = s.medals[j.k], tem = s.own.includes(j.g[1]), b = mk('button', 'jg ' + (md || ''), ic(j.i), () => { f(); ir(j); }); const d = el('span'); d.append(el('b', '', j.n), el('i', '', tem ? 'Prêmio conquistado!' : 'Ouro dá: ' + LOOK[j.g[0]][j.g[1]].n)); b.append(d, el('u', '', md ? MED[md] : 'Ir!')); g.append(b); });
-  const n = GAMES.filter(j => s.medals[j.k] === 'ouro').length, rol = el('div', 'rola'); rol.append(mk('button', 'bt plat', ic('trofeu') + '<span>Platinar o jogo</span>', () => { f(); G.ui.lista(); }), el('h3', '', 'Desafios'), L, el('h3', '', 'Escolha e jogue'), g);
+  // só abre direto o que a criança já achou na cidade; o resto fica cinza, com cadeado e a pista de quem procurar
+  const falta = el('div', 'mural'), abertos = GAMES.filter(j => achado(j.k)).length;
+  GAMES.forEach(j => { const ok = achado(j.k), md = s.medals[j.k], tem = s.own.includes(j.g[1]), q = npcs.find(q => q.id === j.h), r = q && regionAt(q.x, q.z), onde = j.rn || !q ? 'Num lugar secreto, lá no céu' : `${q.n} · ${r === 'Mar' ? 'Píer da praia' : r === 'Cidade' ? 'perto: ' + REGIONS.reduce((a, b) => Math.hypot(b[1] - q.x, b[2] - q.z) < Math.hypot(a[1] - q.x, a[2] - q.z) ? b : a)[0] : r}`, b = mk('button', 'jg ' + (ok ? md || '' : 'preso'), ic(j.i), () => { if (ok) { f(); ir(j); return; } sfx.ops(); b.classList.remove('nao'); void b.offsetWidth; b.classList.add('nao'); G.ui.toast(j.rn || !q ? 'Primeiro ache este lugar secreto!' : `Primeiro ache ${q.n} pela cidade!`, 'cadeado'); }); const d = el('span'); d.append(el('b', '', j.n), el('i', '', !ok ? onde : tem ? 'Prêmio conquistado!' : 'Ouro dá: ' + LOOK[j.g[0]][j.g[1]].n)); b.append(d, ok ? el('u', '', md ? MED[md] : 'Ir!') : mk('em', '', ic('cadeado'))); if (!ok) b.setAttribute('aria-disabled', 'true'); (ok ? g : falta).append(b); });
+  if (!abertos) g.append(el('p', 'sub', 'Passeie pela cidade e converse com as pessoas. Cada brincadeira que você achar aparece aqui!'));
+  const n = GAMES.filter(j => s.medals[j.k] === 'ouro').length, rol = el('div', 'rola'); rol.append(mk('button', 'bt plat', ic('trofeu') + '<span>Platinar o jogo</span>', () => { f(); G.ui.lista(); }), el('h3', '', 'Desafios'), L, el('h3', '', 'Escolha e jogue'), g); if (abertos < GAMES.length) rol.append(el('h3', '', `Para descobrir: ${GAMES.length - abertos}`), falta);
   f = folha('grande', [el('h2', '', 'Brincadeiras'), el('p', 'sub', `Nível ${v.n} · ${n} de ${GAMES.length} medalhas de ouro`), rol]);
 };
 
