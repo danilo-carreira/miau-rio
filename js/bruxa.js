@@ -1,5 +1,6 @@
 // A casa da Bruxa por dentro: um salão com cinco velas e, em volta, a cozinha das poções, os quadros que mentem, o assoalho do relâmpago, o porão das abóboras e a torre do relógio.
 import { T, U, clamp, damp, rnd, pick, seeded } from './ink.js';
+import { bruxaGeo } from './turma.js';
 import { boxS, cylS, H, placasSoltas } from './world.js';
 import { G, store } from './state.js';
 import { pl, setPos, setFace, dismount } from './player.js';
@@ -20,8 +21,7 @@ const PI = Math.PI, X = -2800, Z = -620, Y = 2, LUZ = { fx: [13] }, B = () => G.
 const quebrados = () => B().sel.reduce((a, b) => a + (b ? 1 : 0), 0);
 
 // ---------- quem mora aqui ----------
-const chapeu = g => { const h = 1.62; g.cyl(0, h + .2, 0, .58, .05, '#2f2145', { seg: 18 }); g.cone(0, h + .6, 0, .34, .84, '#2f2145', { seg: 13, rx: -.08 }); g.cone(.1, h + 1.08, -.1, .13, .42, '#3b2a57', { seg: 9, rz: -.7 }); g.cyl(0, h + .27, 0, .345, .1, '#ff9d2e', { seg: 14 }); g.box(0, h + .27, .34, .13, .12, .04, '#ffe14a'); for (const s of [-1, 1]) g.cone(s * .3, h + .36, .1, .1, .26, '#3b2a57', { seg: 4, rz: -s * .4 }); };
-const BRX = { s: '#cfe8b0', h: '#ff8a4a', hs: 'longo', c: '#4b2f78', p: '#33214f', dress: 1, slv: 1, boca: 1, br: [.5, 1.5], ab: .5, prop: g => { chapeu(g); g.cone(0, 1.5, .4, .06, .22, '#bfdc9c', { rx: PI / 2, seg: 7 }); g.sph(.07, 1.55, .34, .025, .025, .02, '#8a5a3a', { seg: 5 }); } };
+const BRX = { geo: bruxaGeo, s: '#7fb04e', h: '#e8722c', c: '#2c2436', p: '#2c2436', dress: 1, br: [1.15, .35] };
 export const BR = { id: 'bruxa', n: 'Bruxa Miauvina', o: BRX };
 
 // ---------- física: feita uma vez só ----------

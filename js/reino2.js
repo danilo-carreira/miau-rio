@@ -1,5 +1,6 @@
 // Quem mora no Reino de Nuvem e o que dá para fazer lá: quatro brincadeiras, enigmas da árvore, o sino, o escorregador de arco-íris e a rainha.
 import { T, clamp, damp, rnd, pick, SS } from './ink.js';
+import { rainhaGeo, nimboGeo } from './turma.js';
 import { H, CITY, REINO as X0, RAIO_R, TRILHAS_R, LUG_R, reinoH, solid, ground } from './world.js';
 import { G, store } from './state.js';
 import { makePerson, makeCat, catGeo, Creature } from './chars.js';
@@ -77,7 +78,7 @@ const dica = (x, z) => { G.hint = { x: X0 + x, z, t: 300 }; };
 
 // ---------- Nimbo, o guia, e a Rainha Nuvita ----------
 const coroaG = (g, y, z, s) => { const o = g.base; g.at(0, y, z, 0, s); g.cyl(0, .1, 0, .3, .18, '#ffcf4a', { seg: 14, top: 1.12, fx: [13] }); for (let i = 0; i < 7; i++) { const a = i * .8976; g.cone(Math.sin(a) * .31, .28, Math.cos(a) * .31, .075, .22, '#ffcf4a', { seg: 5 }); g.sph(Math.sin(a) * .32, .42, Math.cos(a) * .32, .05, .05, .05, ARCO[i % 6], { seg: 6, fx: [13] }); } g.base = o; };
-const GATA = g => { catGeo(g, { b: '#fffafd', p: 'orelhas', q: '#ffb8d8', w: '#fff', e: '#8fd0ff' }, 1); g.at(0, 0, 0); for (let i = 0; i < 9; i++) g.sph(Math.sin(i * .7) * .22, .44 + (i % 2) * .03, .1 + Math.cos(i * .7) * .17, .09, .08, .09, i % 2 ? '#ffd1e6' : '#fff', { seg: 7 }); coroaG(g, .75, .2, .5); g.off(); }, NIMBO = g => { for (let i = 0; i < 8; i++) g.sph(Math.sin(i * .785) * .42, 1 + (i % 2) * .1, Math.cos(i * .785) * .34, .36, .32, .34, i % 2 ? '#fffafd' : '#dff2ff', { seg: 9 }); g.sph(0, 1.2, 0, .5, .42, .44, '#fffafd', { seg: 12 }); for (const s of [-1, 1]) { g.sph(s * .17, 1.14, .52, .065, .1, .05, '#17121f', { seg: 8 }); g.sph(s * .15, 1.18, .57, .02, .03, .02, '#fff', { seg: 5 }); g.sph(s * .34, 1, .5, .1, .06, .05, '#ff9cc4', { seg: 7 }); g.bar([s * .55, 1, .1], [s * .86, .84, .26], .06, '#fffafd', { seg: 6, piv: [s * .55, 1, .1, s * 1.1] }); } g.sph(0, 1, .56, .1, .05, .04, '#e8436d', { seg: 7 }); g.cyl(0, 1.6, 0, .34, .08, '#5b6fe0', { seg: 14 }); g.cyl(0, 1.78, 0, .24, .32, '#5b6fe0', { seg: 14 }); g.cyl(0, 1.68, 0, .25, .07, '#ffd447', { seg: 14 }); };
+const GATA = rainhaGeo, NIMBO = nimboGeo;
 const NIM_ = { id: 'nimbo', n: 'Nimbo', get foto() { return G.fotoMovel('nimbo', { g: NIMBO }); } }, RAI_ = { id: 'rainha', n: 'Rainha Nuvita', get foto() { return G.fotoMovel('rainha', { g: GATA }); } }; let nimbo, rainha, ovelhinha = 0, tr = null;
 const ONDE = [['vermelho', 'na Vila dos Doces, com o Chef Confeito', PD], ['laranja', 'na Montanha do Dragão, com a Guardiã Brasa', NINHO_D], ['amarelo', 'no Sino do Céu. Suba pela Árvore Sábia e pule nas nuvens', { x: ARV_S.x + 5, z: ARV_S.z + 4 }], ['verde', 'no Bosque das Fadas, com a Fada Lumi', { x: 88.5, z: 50 }], ['azul', 'no Lago Cantor, com o Maestro Coaxo', { x: 100, z: -28 }]];
 function falaNimbo() {

@@ -1,5 +1,6 @@
 // Livro 2: Quem Roubou o Som da Cidade? Um contato em cada região, na ordem que a criança quiser. Aqui ficam o motor e as peças das missões.
 import { T, U, clamp, lerp, damp, rnd, pick, angDiff } from './ink.js';
+import { pantufaGeo, corujaGeo, polvoGeo } from './turma.js';
 import { H, CITY, push, ground, cylS } from './world.js';
 import { G, store } from './state.js';
 import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
@@ -19,21 +20,12 @@ const PI = Math.PI;
 // ---------- quem é quem ----------
 export const gente = id => { const d = MORADORES.find(m => m.id === id); return { ...d, id: 'mor_' + id, x: d.at[0], z: d.at[1], ry: d.at[2] }; };
 // Pantufa: bolinha de pelo com abafador de ouvido e pantufas de coelho. Anda sem fazer barulho nenhum
-export function pantufa(g, c = '#9a86e8', pote) {
-  g.sph(0, .62, 0, .5, .48, .46, c, { seg: 16 }); for (let i = 0; i < 9; i++) { const a = i * .7; g.sph(Math.sin(a) * .43, .5 + (i % 3) * .16, Math.cos(a) * .4, .15, .14, .15, c, { seg: 7 }); } g.sph(0, .66, .34, .33, .27, .2, '#fff1e6', { seg: 14 });
-  for (const s of [-1, 1]) { g.sph(s * .13, .72, .52, .055, .08, .03, '#17121f', { seg: 8 }); g.sph(s * .115, .75, .55, .018, .024, .012, '#fff', { seg: 5 }); g.sph(s * .22, .6, .49, .06, .035, .02, '#ffb3c8', { seg: 7 }); g.sph(s * .52, .72, 0, .13, .2, .2, '#ff7bb0', { seg: 11 }); g.sph(s * .2, .12, .1, .19, .13, .28, '#fffafd', { seg: 11 }); for (const q of [-.06, .06]) g.sph(s * .2 + q, .3, .22, .035, .13, .03, '#fffafd', { seg: 6 }); g.sph(s * .2, .17, .37, .025, .025, .02, '#ff7bb0', { seg: 5 }); }
-  g.tor(0, .82, 0, .52, .045, '#e0568f', { arc: PI, seg: 14 }); g.sph(0, .6, .53, .035, .028, .02, '#e0568f', { seg: 6 }); if (pote) { g.at(0, .3, .62, 0, .62); potinho(g, pote); g.off(); }
-}
+export const pantufa = (g, c = '#9a86e8', pote) => pantufaGeo(g, c, pote && (g => { g.at(0, .3, .62, 0, .62); potinho(g, pote); }));
 export function potinho(g, c = '#ffd447') { g.cyl(0, .4, 0, .34, .7, '#dff6ff', { seg: 16, fx: [13] }); g.cyl(0, .82, 0, .37, .16, '#ffd447', { seg: 16 }); g.sph(-.08, .3, .3, .11, .09, .06, c, { seg: 9, fx: [13] }); g.bar([.02, .32, .32], [.02, .62, .32], .028, c, { seg: 5, fx: [13] }); g.box(.1, .6, .32, .16, .07, .03, c, { rz: -.4, fx: [13] }); }
-export function corujaGeo(g, canta) { // Madame Psiu, a coruja mais elegante e mais quieta da baía
-  const c = '#6a4f96', d = '#8a6cb8'; g.sph(0, .95, 0, .62, .9, .56, c, { seg: 18 }); g.sph(0, .8, .24, .44, .66, .4, '#efe3ff', { seg: 14 }); for (let i = 0; i < 9; i++) g.sph(-.2 + (i % 3) * .2, .55 + Math.floor(i / 3) * .22, .6, .08, .06, .03, d, { seg: 6 });
-  g.sph(0, 1.78, .02, .6, .5, .52, c, { seg: 18 }); for (const s of [-1, 1]) { g.cone(s * .4, 2.24, 0, .16, .42, c, { rz: -s * .4, seg: 6 }); g.sph(s * .24, 1.82, .4, .25, .25, .14, '#fff6e2', { seg: 14 }); g.sph(s * .22, 1.8, .53, .105, canta ? .03 : .13, .04, '#17121f', { seg: 10 }); if (!canta) g.sph(s * .19, 1.86, .565, .035, .045, .015, '#fff', { seg: 6 }); g.box(s * .24, 2.06, .5, .3, .06, .05, '#4a3570', { rz: s * (canta ? .25 : -.12) }); g.sph(s * .62, 1, canta ? .2 : .05, .16, .55, .3, d, { rz: s * (canta ? 1.1 : .2), seg: 11 }); g.sph(s * .2, .06, .2, .16, .08, .24, '#ffb347', { seg: 9 }); }
-  g.cone(0, 1.66, .6, .09, canta ? .1 : .2, '#ffb347', { rx: PI / 2 + .5, seg: 7 }); if (canta) g.sph(0, 1.54, .52, .1, .12, .06, '#b8305a', { seg: 9 }); for (let i = 0; i < 9; i++) { const a = -1.3 + i * .325; g.sph(Math.sin(a) * .5, 1.36 - Math.cos(a) * .06, .06 + Math.cos(a) * .48, .07, .07, .07, '#fffafd', { seg: 8 }); } g.sph(.2, 1.82, .5, .3, .3, .02, '#ffd447', { seg: 4, fx: [13], sl: 1 }); g.off();
-}
 const foto = (id, n, g) => ({ id, n, get foto() { return G.fotoMovel(id, { g }); } });
 export const PANT = foto('pantufa', 'Pantufa', g => pantufa(g, '#9a86e8', '#ffd447')), PSIU = foto('psiu', 'Madame Psiu', g => corujaGeo(g)), PSIUC = foto('psiuc', 'Madame Psiu', g => corujaGeo(g, 1));
 export const POLVO = foto('polvo', 'Polvo Otávio', g => polvoGeo(g));
-export function polvoGeo(g) { const c = '#ff7a8a'; g.sph(0, 1.5, 0, .9, 1, .86, c, { seg: 20 }); for (const s of [-1, 1]) { g.sph(s * .32, 1.5, .74, .24, .28, .12, '#fff', { seg: 12 }); g.sph(s * .3, 1.48, .85, .11, .15, .05, '#17121f', { seg: 9 }); g.sph(s * .56, 1.2, .68, .13, .08, .05, '#ffb3c8', { seg: 8 }); } g.sph(0, 1.16, .84, .16, .07, .05, '#b8305a', { seg: 9 }); for (let i = 0; i < 8; i++) { const a = i * .785 + .39; let p = [Math.sin(a) * .5, .8, Math.cos(a) * .5]; for (let k = 1; k < 6; k++) { const q = [Math.sin(a + Math.sin(k + i) * .22) * (.5 + k * .3), .8 - k * .2 + Math.max(0, k - 3) * .28, Math.cos(a + Math.sin(k + i) * .22) * (.5 + k * .3)]; g.bar(p, q, .2 - k * .026, c, { seg: 8 }); p = q; } } g.cyl(0, 2.5, 0, .46, .12, '#2b2440', { seg: 16 }); g.cyl(0, 2.76, 0, .32, .46, '#2b2440', { seg: 16 }); g.cyl(0, 2.6, 0, .33, .1, '#ffd447', { seg: 16 }); }
+export { corujaGeo, polvoGeo };
 
 // ---------- motor ----------
 export const L2 = {}, ORDEM = ['P', 'R', 'N', 'C', 'O', 'F', 'I', 'Z'], SONS = ['R', 'N', 'C', 'O', 'F', 'I'];

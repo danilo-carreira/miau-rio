@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Jogo infantil 3D de mundo aberto com traço de gibi. Uma menina de orelhinhas de gato explora um Rio de Janeiro de quadrinhos, com praia, bondinho, Arcos e morros, e atravessa a ponte até Niterói para achar 63 gatinhos perdidos. Tem casa para decorar e gatinhos para cuidar, mergulho, submarino, ilha de dinossauros, castelo invisível com um reino mágico por dentro, corrida de kart com poderes, lista de conquistas. Tem dia e noite, chuva e arco-íris, missões, surfe, avião, trilha com asa-delta, minigames com medalhas, eventos-surpresa, veículos, álbum de figurinhas e controle por toque. Um sandbox alegre, sem violência.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="img/icone-192.png">
+<link rel="icon" href="img/app-192.png">
 <meta name="theme-color" content="#000000">
 <link rel="preload" as="image" href="img/porkho.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap">
@@ -267,7 +267,7 @@ window.__abre = (() => {
   const bar = document.querySelector('#carga i'), msg = document.getElementById('msg');
   const srcs = ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'https://unpkg.com/three@0.160.0/build/three.min.js'];
   const fail = t => { msg.textContent = t; __abre.falhou && __abre.falhou(); };
-  for (const f of 'main ink world moda solo sky state chars formas fx player fisica play content cats life gente audio moradores snap mar games castelo reino ui casa portas bichos niteroi avenida ponte cidade balanco tunel ruas gavea recreio oeste kartodromo assombrado bruxa historia porao varinha km kart ilha aeroporto lojas platina mar2 historia2 novas clima parque gruta niemiau livro2 ondas surfe abertura livro2cap jacare trem jogos3 onibus farol reino2 mapa praia objetos caverna'.split(' ')) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `./js/${f}.js`; document.head.append(l); } // baixa tudo já, mas só liga o jogo depois que o logo começou
+  for (const f of 'main ink world moda solo sky state chars turma formas fx player fisica play content cats life gente audio moradores snap mar games castelo reino ui casa portas bichos niteroi avenida ponte cidade balanco tunel ruas gavea recreio oeste kartodromo assombrado bruxa historia porao varinha km kart ilha aeroporto lojas platina mar2 historia2 novas clima parque gruta niemiau livro2 ondas surfe abertura livro2cap jacare trem jogos3 onibus farol reino2 mapa praia objetos caverna'.split(' ')) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `./js/${f}.js`; document.head.append(l); } // baixa tudo já, mas só liga o jogo depois que o logo começou
   const go = i => {
     const s = document.createElement('script'); s.src = srcs[i];
     s.onload = () => { bar.style.width = '28%'; __abre.comecou.then(() => import('./js/main.js')).then(m => m.default()).catch(e => { console.error(e); fail('Ops! O desenho borrou. Feche e abra de novo.'); }); };

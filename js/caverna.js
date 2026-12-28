@@ -1,5 +1,6 @@
 // A Caverna do Ronco, em Niterói: cristais que cantam, abismo com vento, sala dos espelhos e, lá no fundo, o Roncador.
 import { T, clamp, lerp, damp, rnd, pick, seeded } from './ink.js';
+import { roncaCabeca, roncaCorpo } from './turma.js';
 import { boxS, cylS } from './world.js';
 import { G, store } from './state.js';
 import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
@@ -25,20 +26,7 @@ const ESP = [[1, 4], [4, 4], [4, 1], [2, 1], [2, 4], [1, 0], [4, 0]], GEMA = [[4
 const TOCA = 130;
 
 // ---------- os bichos da caverna ----------
-function cabeca(g, aberto, y = 0) {
-  const P = '#efab9c', K = '#5a3826'; g.sph(0, y, 0, 1.02, .94, .92, P, { seg: 18 }); for (const s of [-1, 1]) { g.cone(s * .8, y + .78, -.02, .36, .72, '#e6917f', { seg: 5, rz: -s * .62, rx: .25 }); g.cone(s * .78, y + .72, .12, .2, .46, '#f7c9bd', { seg: 5, rz: -s * .62, rx: .25 }); g.sph(s * .62, y - .22, .66, .22, .15, .1, '#ff9c8f', { seg: 8 }); g.box(s * .4, y + .5, .78, .42, .13, .12, K, { rz: s * (aberto ? -.12 : .16) }); g.cone(s * .36, y - .5, .86, .09, .28, '#fffaf0', { seg: 6 });
-    if (aberto) { g.sph(s * .38, y + .2, .82, .19, .23, .1, '#fff', { seg: 11 }); g.sph(s * .35, y + .19, .9, .1, .13, .06, '#3a2418', { seg: 9 }); g.sph(s * .32, y + .24, .95, .035, .04, .02, '#fff', { seg: 6 }); } else g.tor(s * .38, y + .2, .84, .19, .045, '#3a2418', { rz: Math.PI, arc: Math.PI, seg: 9 }); }
-  for (let i = 0; i < 9; i++) { const a = i / 8 * 2.6 - 1.3; g.sph(Math.sin(a) * .62, y - .62 - Math.cos(a) * .2, .5 - Math.abs(a) * .12, .26, .3, .24, i % 2 ? K : '#6b4530', { seg: 8 }); } // barba de gente
-  g.cyl(0, y - .12, .96, .42, .42, '#f6bfb2', { rx: Math.PI / 2, seg: 16 }); g.sph(0, y - .12, 1.18, .42, .4, .1, '#f6bfb2', { seg: 14 }); for (const s of [-1, 1]) g.sph(s * .16, y - .1, 1.27, .08, .13, .05, '#7a3f45', { seg: 8 }); if (aberto) g.half(0, y - .52, .86, .26, -.2, .1, '#a63a4e', { seg: 9 });
-  g.tor(0, y + .62, -.08, .74, .13, '#fff', { rx: Math.PI / 2 - .12, seg: 18 }); g.half(0, y + .62, -.1, .74, .62, .74, '#7a55c7', { seg: 16 }); g.sph(.12, y + 1.16, -.16, .46, .34, .46, '#7a55c7', { seg: 12 }); g.bar([.1, y + 1.2, -.18], [.74, y + 1.4, -.3], .27, '#7a55c7', { seg: 9 }); g.sph(.74, y + 1.4, -.3, .27, .25, .27, '#7a55c7', { seg: 9 }); g.bar([.76, y + 1.38, -.3], [1.17, y + .95, -.3], .17, '#6a49b0', { seg: 9 }); g.sph(1.2, y + .82, -.3, .2, .2, .2, '#ffd447', { seg: 10 }); // touca de dormir
-}
-function corpo(g) {
-  g.sph(0, 1.55, 0, 1.3, 1.3, 1.12, '#46b8a6', { seg: 18 }); g.sph(0, 1.12, .04, 1.42, 1.12, 1.24, '#b9783f', { seg: 18 }); g.box(0, 1.95, .98, 1.15, .8, .24, '#b9783f', { rx: -.22 }); g.box(0, 1.9, 1.12, .5, .34, .1, '#9a6030', { rx: -.2 });
-  for (const s of [-1, 1]) { g.bar([s * .5, 2.3, .92], [s * .62, 2.75, .1], .11, '#b9783f', { seg: 6 }); g.sph(s * .48, 2.25, 1.06, .11, .11, .06, '#ffd447', { seg: 8 }); g.bar([s * 1.12, 2.2, .1], [s * 1.72, 1.5, .55], .33, '#46b8a6', { seg: 9 }); g.bar([s * 1.7, 1.52, .55], [s * 1.02, .98, 1.22], .23, '#d9a37c', { seg: 8 }); g.sph(s * .92, .95, 1.3, .27, .24, .27, '#d9a37c', { seg: 9 }); for (let i = 0; i < 4; i++) g.sph(s * .92 + (i - 1.5) * .13, .84, 1.52, .075, .09, .12, '#d9a37c', { seg: 6 });
-    g.bar([s * .62, .62, .5], [s * .86, .44, 1.95], .44, '#b9783f', { seg: 10 }); g.cyl(s * .87, .44, 2.12, .43, .3, '#6b4a3a', { rx: Math.PI / 2, seg: 12 }); for (const k of [-1, 1]) g.sph(s * .87 + k * .19, .46, 2.32, .2, .34, .2, '#3a2a30', { seg: 8 }); }
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.tor(s * lerp(1.16, 1.62, i / 2), lerp(2.12, 1.6, i / 2), lerp(.13, .48, i / 2), .335, .05, '#f4fbe8', { rx: 1.0, ry: s * .9, seg: 12 }); g.box(-.42, 1.3, 1.24, .42, .42, .08, '#ffd447', { rx: -.05, rz: .2 }); // listras e remendo
-  g.tor(0, .8, -1.32, .26, .08, '#efab9c', { seg: 12 }); g.tor(.12, 1.02, -1.4, .17, .06, '#efab9c', { seg: 10 });
-}
+const cabeca = roncaCabeca, corpo = roncaCorpo;
 const RON = { id: 'roncador', n: 'Roncador', get foto() { return G.fotoMovel('roncador', { g: g => cabeca(g, 1) }); } };
 const morcego = g => { g.sph(0, 0, 0, .34, .36, .3, '#6a55a8', { seg: 12 }); g.sph(0, -.06, .16, .2, .22, .16, '#b9a5e6', { seg: 9 }); for (const s of [-1, 1]) { g.cone(s * .2, .42, 0, .15, .42, '#6a55a8', { seg: 5, rz: -s * .25 }); g.cone(s * .2, .4, .05, .08, .28, '#ff9cc4', { seg: 5, rz: -s * .25 }); g.sph(s * .12, .08, .26, .09, .11, .05, '#fff', { seg: 9 }); g.sph(s * .11, .08, .3, .045, .06, .03, '#17121f', { seg: 6 }); g.cone(s * .06, -.14, .29, .025, .08, '#fff', { seg: 4, rx: Math.PI }); } };
 const asaM = s => g => { for (let i = 0; i < 3; i++) g.cone(s * (.22 + i * .24), -.05 - i * .03, 0, .2, .5 - i * .1, '#8a75cc', { seg: 3, rx: Math.PI, rz2: .03 }); g.bar([0, .12, 0], [s * .85, .22, 0], .035, '#4d3d85', { seg: 5 }); };

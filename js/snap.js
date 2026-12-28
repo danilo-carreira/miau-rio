@@ -3,7 +3,7 @@ import { T, U, Geo } from './ink.js';
 import { fazBicho } from './mar.js';
 import { G } from './state.js';
 import { makeCat, makePerson, buildHero, ESC, heroi } from './chars.js';
-const KEYS = ['uNight', 'uWet', 'uDot', 'uPix', 'uFlash', 'uGray']; let sc, li, cam;
+const KEYS = ['uNight', 'uWet', 'uDot', 'uPix', 'uFlash', 'uGray', 'uPisca']; let sc, li, cam;
 export function shoot(scene, camera, w, h, bg = true) { const r = G.renderer, rt = new T.WebGLRenderTarget(w, h, { samples: 4 }); const col = new T.Color(); r.getClearColor(col); const al = r.getClearAlpha(); if (!bg) r.setClearColor('#000', 0); r.setRenderTarget(rt); r.clear(); r.render(scene, camera); const b = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rt, 0, 0, w, h, b); r.setRenderTarget(null); r.setClearColor(col, al); rt.dispose(); const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), d = x.createImageData(w, h); for (let y = 0; y < h; y++) d.data.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); x.putImageData(d, 0, 0); return c; }
 function studio(obj, pos, look, w, h, fov = 28) {
   if (!sc) { sc = new T.Scene(); li = new T.DirectionalLight(0xffffff, 1); sc.add(li); cam = new T.PerspectiveCamera(28, 1, .1, 60); }

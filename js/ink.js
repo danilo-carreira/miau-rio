@@ -13,7 +13,7 @@ export function seeded(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t
 
 // Uniformes compartilhados por todo o mundo
 export const U = {
-  uTime: { value: 0 }, uSun: { value: new T.Vector3(.4, .8, .3) },
+  uTime: { value: 0 }, uPisca: { value: 1 }, uSun: { value: new T.Vector3(.4, .8, .3) },
   uLit: { value: new T.Color(1, 1, 1) }, uShade: { value: new T.Color(.6, .6, .8) },
   uNight: { value: 0 }, uFog: { value: new T.Color(.8, .9, 1) }, uFogR: { value: new T.Vector2(70, 210) },
   uGray: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
@@ -39,7 +39,13 @@ attribute vec4 aPiv; uniform float uSwing; uniform float uTail;
 #ifdef DOBRA
 uniform float uDob, uDobY;
 #endif
+#ifdef MOLA
+uniform vec3 uMola; uniform vec2 uMolaY; uniform float uMolaV;
+#endif
 void limb(inout vec3 p, inout vec3 n){
+#ifdef MOLA
+  { float w = clamp((p.y - uMolaY.x)/(uMolaY.y - uMolaY.x), 0., 1.3); w *= w*.55 + .45; vec3 o = uMola*w; float g = dot(uMola.xz, uMola.xz)*w*w*.75; p += o; p.y += uMolaY.y < uMolaY.x ? g : -g; p.x += sin(uTime*10. + p.y*12. + p.z*5.)*uMolaV*w; p.z += cos(uTime*8.7 + p.y*10.)*uMolaV*w*.6; }   // a raiz fica presa, a ponta segue a mola
+#endif
 #ifdef DOBRA
   { float w = smoothstep(uDobY + .055, uDobY - .055, p.y)*uDob, c = cos(w), s = sin(w); vec2 e = vec2(p.y - uDobY, p.z); p.y = uDobY + c*e.x - s*e.y; p.z = s*e.x + c*e.y; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }   // joelho e cotovelo de quem brinca
 #endif
@@ -48,11 +54,13 @@ void limb(inout vec3 p, inout vec3 n){
   float a = aPiv.w;
   if(a > 1.5 && a < 4.){ float q = fract(uTime*(.21 + aFx.y*.06) + aFx.y); p = mix(aPiv.xyz, p, step(.970, q)); }   // pálpebra: só aparece na piscada
   else
-  if(a > 5.){ float r = uTail*(a-10.), c = cos(r), s = sin(r); p -= aPiv.xyz;
+  if(a > 5.){ float r = uTail*(a-10.); if(aFx.x > 20.5 && aFx.x < 21.5){ float u = length(p - aPiv.xyz)/max(aPiv.y, .05); r *= .30 + u*.85; r += .10*u*sin(uTime*2.7 - u*3.2); }   // rabo de gato: a ponta vem depois
+    float c = cos(r), s = sin(r); p -= aPiv.xyz;
     p = vec3(c*p.x-s*p.y, s*p.x+c*p.y, p.z); n = vec3(c*n.x-s*n.y, s*n.x+c*n.y, n.z); p += aPiv.xyz; }
   else if(abs(a) > .01){ float r = uSwing*a, c, s;
     if(aFx.x < .5 && aFx.z > 0.){ float q = aPiv.y - aFx.z, w = smoothstep(q + aFx.z*.22, q - aFx.z*.22, p.y), d = aFx.w > 0. ? max(0., r)*1.25*aFx.w : -(.16*step(.02, abs(uSwing)) + max(0., -r)*.75)*-aFx.w;   // joelho dobra para trás, cotovelo para a frente
       d *= w; c = cos(d); s = sin(d); vec3 e = vec3(p.x, p.y - q, p.z - aPiv.z); p.y = q + c*e.y - s*e.z; p.z = aPiv.z + s*e.y + c*e.z; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }
+    if(aFx.x > 20.5 && aFx.x < 21.5){ float q = aPiv.y*.50, w = smoothstep(.150, .085, aFx.z), d = (max(0., r)*1.35 - max(0., -r)*.35)*w; c = cos(d); s = sin(d); vec3 e = vec3(p.x, p.y - q, p.z - aPiv.z); p.y = q + c*e.y - s*e.z; p.z = aPiv.z + s*e.y + c*e.z; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }   // patinha dobra quando fica para trás
     c = cos(r); s = sin(r); p -= aPiv.xyz;
     p = vec3(p.x, c*p.y-s*p.z, s*p.y+c*p.z); n = vec3(n.x, c*n.y-s*n.z, s*n.y+c*n.z); p += aPiv.xyz; }
 #endif
@@ -66,8 +74,14 @@ const VS = `
 #include <shadowmap_pars_vertex>
 ${GLSL_LIMB}
 varying vec3 vN, vW, vC; varying vec4 vFx; varying float vD;
+#ifdef SUAVE
+attribute vec4 aC2, aC3; varying vec4 vC2, vC3; varying float vSem;
+#endif
 void main(){
   vec3 p = position, n = normal; limb(p, n);
+  #ifdef SUAVE
+    vC2 = aC2; vC3 = aC3; vSem = fract(modelMatrix[3].x*.037 + modelMatrix[3].z*.053);
+  #endif
   mat4 m = modelMatrix;
   vC = color.rgb;
   #ifdef USE_INSTANCING
@@ -108,6 +122,77 @@ uniform float uAlpha;
 ${GLSL_FIN}
 float h21(vec2 p){ p = fract(p*vec2(123.34,456.21)); p += dot(p,p+45.32); return fract(p.x*p.y); }
 float vno(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+#ifdef SUAVE
+varying vec4 vC2, vC3; varying float vSem; uniform float uPisca;
+const vec3 TR = vec3(.20,.085,.070);                                                     // traço marrom do rosto
+float dentro(float d, float e){ return 1. - smoothstep(-e, e, d); }
+float elp(vec2 p, vec2 c, vec2 r){ return (length((p-c)/r)-1.)*min(r.x,r.y); }
+float trc(vec2 p, vec2 a, vec2 b, float w){ vec2 d = b-a; float t = clamp(dot(p-a,d)/dot(d,d),0.,1.); return length(p-a-d*t) - w*(1.-t*.88); }   // pincelada que afina
+float abre(){ float t = fract(uTime*.21 + vSem); return mix(1., smoothstep(.0,.014,abs(t-.5)), uPisca); }
+// m: a partir do centro do olho, x para fora do rosto; s: lado; g: gato (aro na cor do olho e pupila enorme)
+vec3 olho(vec3 c, vec2 m, float s, vec2 r, vec3 iris, float ab, bool g, bool cil, float e){
+  float cx = m.x/r.x;
+  if(ab < .3){ float y = m.y + r.y*.30 - cx*cx*r.y*.46; c = mix(c, TR, dentro(max(abs(y)*.80 - r.y*(.12 - .05*cx*cx), abs(m.x) - r.x*.98), e)); if(cil) c = mix(c, TR, dentro(min(trc(m, vec2(r.x*.86,.02*r.y), vec2(r.x*1.28,-.16*r.y), r.x*.085), trc(m, vec2(r.x*.62,-.14*r.y), vec2(r.x*.92,-.42*r.y), r.x*.08)), e)); return c; }
+  vec2 R = vec2(r.x, r.y*ab), v = m/R, X = vec2(s*m.x, m.y); float d = elp(m, vec2(0.), R), al = smoothstep(-.25, .80, v.y);
+  c = mix(c, TR, dentro(d - r.x*(g ? .10 + .07*al : mix(.028, .15, al)), e));
+  if(cil) for(int i = 0; i < 3; i++){ float a = .22 + .36*float(i); vec2 k = vec2(cos(a), sin(a)); c = mix(c, TR, dentro(trc(m, k*R*1.06, k*R*1.06 + vec2(.36 - .07*float(i), .16 + .05*float(i))*r.x, r.x*.095), e)); }
+  vec3 o; float py = v.y;
+  if(g){ o = mix(min(iris*1.10 + .10, vec3(1.)), iris*.80, smoothstep(-.55, .95, py)); vec2 pc = vec2(-r.x*.05, .0); float dp = elp(m, pc, R*vec2(.80,.82)); o = mix(o, mix(vec3(.36,.20,.13), vec3(.075,.040,.045), smoothstep(-.95, -.05, py)), dentro(dp, e)); }
+  else { o = mix(vec3(1.,.995,.985), vec3(.80,.76,.86), smoothstep(.30, 1., py)); vec2 pc = vec2(-r.x*.06, -r.y*.02); float di = elp(m, pc, R*vec2(.74,.80));
+    vec3 ir = mix(iris*1.75 + vec3(.10,.05,.02), iris*.62, smoothstep(-.80, .55, py)); ir = mix(ir, iris*.38, smoothstep(-r.x*.17, 0., di)); o = mix(o, ir, dentro(di, e)); o = mix(o, vec3(.075,.040,.045), dentro(elp(m, pc, R*vec2(.44,.48)), e)); }
+  o = mix(o, vec3(1.), dentro(elp(X, vec2(-.25,.34)*R, R*.285), e)); o = mix(o, g ? mix(vec3(.62,.86,.92), vec3(1.), .25) : vec3(1.), .92*dentro(elp(X, vec2(.30,-.34)*R, R*.125), e)); o = mix(o, vec3(1.), .38*dentro(elp(X, vec2(.30,.30)*R, R*.085), e));
+  return mix(c, o, dentro(d, e));
+}
+vec3 caraGato(vec3 c, vec3 p){
+  float e = length(fwidth(p))*.50 + 1e-4, id = floor(vC2.a*255.+.5), so = floor(vC3.a*255.+.5), s = p.x < 0. ? -1. : 1.; vec3 Q = vC2.rgb, E = vC3.rgb, T = mix(TR, c*.30, .35);
+  vec2 q = vec2(abs(atan(p.x, p.z))*.30, p.y), z = vec2(abs(p.x), atan(p.y, p.z)), m = vec2(abs(p.x), p.y); float n = vno(p.xy*34. + p.z*21.) - .5;
+  // orelha: miolo rosa com tufinho claro
+  vec2 ax = normalize(vec2(.078,.232)), oe = m - vec2(.184,.156); float u = dot(oe, ax)/.2448, w = dot(oe, vec2(ax.y,-ax.x)); bool orelha = p.y > .150 && u > .12;
+  if((id == 3. || id == 6.) && p.y > .13) c = mix(c, Q, smoothstep(.02, .30, u + n*.14)*step(.05, m.x));
+  if(id == 1. && !orelha){ float t = z.y + n*.20, d = min(min(z.x - .021*smoothstep(.52,.90,t) + .004, abs(z.x - .062 - .012*(t-1.)) - .0190*smoothstep(.66,1.05,t) + .004), abs(z.x - .124 - .016*(t-1.)) - .0180*smoothstep(.84,1.2,t) + .004);
+    d = max(d, (t - 2.7)*.2); d = min(d, min(trc(q, vec2(.50,.010), vec2(.300,-.012), .022), trc(q, vec2(.50,-.078), vec2(.318,-.066), .020))); c = mix(c, Q, .90*dentro(d + n*.005, e + .0020)); }
+  if(id == 2.){ vec3 k = (p - vec3(.165,.115,.045))/vec3(.150,.165,.21); float d = (length(k) - 1.)*.15 + n*.010; if(p.x > .06 && orelha) d = -1.; c = mix(c, Q, dentro(d, e + .003)); }
+  if(id == 3.) c = mix(c, Q, .92*smoothstep(1.12, .45, length((q - vec2(0.,-.045))/vec2(.215,.165)) + n*.12));
+  if(id == 5.){ vec2 k = p.xy - vec2(0.,.150); float a = atan(k.x, k.y); c = mix(c, Q, dentro(length(k) - .026*(1. + .42*cos(a*5.)), e)); }
+  if(orelha && p.z > .004 - .045*u){ float iw = .080*pow(max(1. - u, 0.), .72); vec3 r = mix(vec3(1.,.80,.76), vec3(.96,.56,.58), smoothstep(.15,.85,u)); r = mix(r, c, .12); c = mix(c, r, dentro(abs(w) - iw, .005 + e)*smoothstep(.17,.23,u)); float tf = .36 + .17*abs(fract(w*19. + .25) - .5)*2. - abs(w + .010)*2.9; c = mix(c, mix(vC, vec3(1.,.97,.92), .72), dentro((u - tf)*.25, .004 + e)*smoothstep(.13,.26,u + abs(w)*.6)*smoothstep(.074,.060,abs(w))); }
+  if(p.z < .02 || orelha) return c;
+  c = mix(c, vec3(1.,.42,.40), .40*smoothstep(1., .15, length((q - vec2(.205,-.066))/vec2(.062,.042))));   // bochecha corada
+  vec2 o0 = vec2(.1285,.012); bool dorme = so == 1.; float ab = dorme ? 0. : abre(); c = olho(c, q - o0, s, vec2(.0725,.0800), E, ab, true, false, e);
+  { vec2 k = q - vec2(.122,.132); float a = k.x/.034; c = mix(c, T, .82*dentro(max(abs(k.y + k.x*.18 + .012*a*a) - .0052*(1. - .6*a*a), abs(k.x) - .034), e)); }   // sobrancelha
+  // focinho: nariz, boquinha em w e sorriso
+  vec2 x = vec2(q.x, p.y); float yn = x.y + .052, nz = (length(vec2(x.x/(.0315*(1. - .30*smoothstep(.006,-.018,yn))), (yn + x.x*x.x*3.)/.0175)) - 1.)*.0175; float yb = -.0905;
+  if(!dorme){ float w = .0560, b = max(elp(x, vec2(0., yb - .008), vec2(w, .0720)), x.y - (yb - .006 - .030*sin(min(x.x/.072, 1.)*3.14159)));                       // boca aberta: some por baixo do w
+    c = mix(c, T, dentro(b - .0056, e)); vec3 bc = mix(vec3(.58,.17,.18), vec3(.34,.08,.10), smoothstep(yb - .065, yb - .012, x.y)); bc = mix(bc, vec3(1.,.58,.58), dentro(elp(x, vec2(0., yb - .078), vec2(.038,.036)), e)); bc = mix(bc, vec3(1.), dentro(trc(x, vec2(.0325, yb - .028), vec2(.0290, yb - .052), .0078), e)); c = mix(c, bc, dentro(b, e)); }
+  { vec2 k = x - vec2(.0355, yb); float a = max(abs(length(k*vec2(1.,1.18)) - .0360) - .0050, k.y - .004); a = min(a, max(x.x - .0044, max(x.y + .062, yb - x.y))); c = mix(c, T, dentro(a, e)); }
+  c = mix(c, T, dentro(nz - .0042, e)); c = mix(c, mix(vec3(.95,.45,.47), vec3(1.,.66,.64), smoothstep(-.010,.012,yn)), dentro(nz, e)); c = mix(c, vec3(1.,.90,.88), .8*dentro(elp(vec2(p.x, yn), vec2(-.010,.0070), vec2(.0080,.0034)), e));
+  for(int i = 0; i < 3; i++){ vec2 b = vec2(.098 + .017*float(i), -.098 + .017*mod(float(i),2.)); c = mix(c, T, .40*dentro(length(x - b) - .0030, e)); }
+  return c;
+}
+vec3 peloGato(vec3 c, vec3 p){
+  float id = floor(vC2.a*255.+.5), pt = floor(vC3.a*255.+.5), e = length(fwidth(p))*.5 + .003, n = vno(p.xy*22. + p.z*19.) - .5; vec3 Q = vC2.rgb;   // pt: 1 corpo, 2 pata, 3 rabo
+  if(id == 1.){ float k = pt == 1. ? p.z*8.4 + .15*sin(p.y*16.) : p.y*(pt == 2. ? 13. : 9.5) + (pt == 2. ? p.z*3. : 0.), f = abs(fract(k + n*.14) - .5), L = pt == 1. ? .30*smoothstep(.20,.40,p.y) : pt == 2. ? .22*smoothstep(.085,.13,p.y)*smoothstep(-.10,.03,(p.x < 0. ? -p.x : p.x) - .055) : .24*smoothstep(.36,.42,p.y); c = mix(c, Q, .90*smoothstep(L + .035, L - .035, f)*step(.02, L)); }
+  if(id == 2. && pt == 1.){ float k = vno(p.xz*vec2(6.4,5.2) + p.y*3.1 + 4.7) + n*.10; c = mix(c, Q, smoothstep(.545,.565,k)*smoothstep(.17,.23,p.y)); }
+  if(id == 2. && pt == 3.) c = mix(c, Q, smoothstep(.62,.66,p.y + n*.05));
+  if(id == 3.) c = mix(c, Q, pt == 1. ? .30*smoothstep(-.10,-.26,p.z) : pt == 2. ? smoothstep(.20,.09,p.y + n*.05) : 1.);
+  if(id == 6. && pt == 3.) c = mix(c, Q, smoothstep(.50,.60,p.y + n*.08));
+  if(id == 4.){ float k = pt == 3. ? p.y*7. : (p.z + .32)*9.5; vec3 h = .62 + .42*cos(6.283*(clamp(floor(k),0.,5.)/6.6 + vec3(0.,.67,.33))); if(pt != 2.) c = mix(c, h, .92*smoothstep(.15,.20,p.y)); }
+  if(id == 5.){ vec2 g = vec2(atan(p.x, p.y - .30)*4.2, p.z*9.) , f = fract(g) - .5; float a = atan(f.x, f.y), h = h21(floor(g) + 3.); if(h > .45 && pt == 1.) c = mix(c, Q, 1. - smoothstep(-.02,.03, length(f) - .19*(1. + .42*cos(a*5.)))); if(pt == 3.) c = mix(c, Q, smoothstep(.66,.72,p.y)); }
+  if(pt == 2. && p.y < .062){ float x = abs(abs(abs(p.x) - .098) - .0190); c = mix(c, mix(TR, c*.4, .3), .85*dentro(max(x - .0030, max(.012 - p.y, (p.y - .050) + x*2.)), length(fwidth(p))*.4)*smoothstep(-.02,.02, p.z > 0. ? p.z - .19 : p.z + .13)); }   // dedinhos
+  return c;
+}
+vec3 caraGente(vec3 c, vec3 p){
+  float e = length(fwidth(p))*.50 + 1e-4, F = floor(vC3.a*255.+.5), s = p.x < 0. ? -1. : 1., lum = dot(c, vec3(.33)); if(p.z < .02) return c; bool cil = mod(F,2.) > .5, ri = mod(floor(F/2.),2.) > .5, cego = mod(floor(F/4.),2.) > .5; vec3 H = vC2.rgb, T = mix(TR, c*.25, .25);
+  vec2 q = vec2(abs(atan(p.x, p.z))*.33, p.y), x = vec2(q.x*s, p.y); float an = floor(vC2.a*255.+.5)/255.;
+  { vec2 k = q - vec2(.212,-.074); c = mix(c, lum < .42 ? c*vec3(1.32,.86,.80) : vec3(1.,.47,.44), (lum < .42 ? .62 : .46)*smoothstep(1., .10, length(k/vec2(.074,.050)))); vec2 h = vec2(k.x*s, k.y); h.x -= h.y*.45; c = mix(c, mix(c*.72, vec3(.86,.26,.28), .5), .55*dentro(max(abs(abs(abs(h.x) - .011) - .011) - .0026, abs(h.y) - .014), e)); }
+  c = mix(c, c*vec3(.86,.62,.56), .60*dentro(max(abs(length(x - vec2(0.,-.040)) - .0205) - .0032, x.y + .046), e)); c = mix(c, mix(c, vec3(1.), .55), dentro(elp(x, vec2(-.006,-.026), vec2(.0095,.0065)), e));   // narizinho
+  if(!cego){ c = olho(c, q - vec2(.1330,.022), s, vec2(.0605,.0700), vC3.rgb, abre(), false, cil, e); }
+  { vec2 k = q - vec2(.134,.134 + .012*an); k.y += k.x*(.10 + .30*(an - .5)); float a = k.x/.062, y = k.y - .020*(1. - a*a); c = mix(c, H, dentro(max(abs(y) - (cil ? .0065 : .0105)*(1. - .45*a*a), abs(a) - 1.)*.8, e)*(cego ? 0. : 1.)); }   // sobrancelha
+  float m = q.x;
+  if(ri){ float tp = -.1130 + 2.0*m*m, bt = -.1970 + 12.2*m*m, d = max(x.y - tp, (bt - x.y)*.70); c = mix(c, T, dentro(d - .0062, e)); vec3 b = mix(vec3(.62,.17,.19), vec3(.38,.09,.12), smoothstep(-.19,-.12,x.y)); b = mix(b, vec3(1.,.55,.56), dentro(elp(x, vec2(0.,-.198), vec2(.047,.034)), e)); b = mix(b, vec3(1.,.995,.97), dentro(max(tp - .0205 - x.y, m - .066), e)); c = mix(c, b, dentro(d, e)); }
+  else { float y = x.y + .150 - 5.2*m*m; c = mix(c, T, dentro(max(abs(y)*.86 - .0060*(1. - .5*m/.07), m - .070), e)); }
+  return c;
+}
+#endif
 void main(){
   vec3 N = normalize(vN), c = vC; float glow = 0., flat_ = 0., liso = 0.; float ty = floor(vFx.x+.5);
   vec3 ink = vec3(.10,.08,.13);
@@ -217,17 +302,43 @@ void main(){
     if(min(f.x,f.y) < .07) c = mix(c, ink, .7*near_);
   }
   else if(ty == 12. && c.g > c.r*1.1 && c.g > c.b*1.1){ c *= .94 + .05*N.y; if(near_*uFino > 0.){ vec3 p = vW*1.55; float n = vno(p.xz + p.y*.8)*.6 + vno(p.zy*1.9 + p.x)*.4; c *= 1. + .20*(smoothstep(.47,.53,n) - .3)*near_; } }   // folhagem em tufos
+  #ifdef SUAVE                                     // gente e bichos: rosto, pelo e cabelo pintados na própria forma
+  if(ty > 19.5){ vec3 p = vFx.yzw;
+    if(ty == 20.)c = caraGato(c, p);
+    else if(ty == 21.) c = peloGato(c, p);
+    else if(ty == 22.) c = caraGente(c, p);
+    else if(ty == 23.){                            // cabelo: fios e a faixa de brilho
+      float a = atan(p.x, p.z), r = length(p), el = p.y/max(r, .01), f = vno(vec2(a*17., p.y*3.2)), g = vno(vec2(a*41. + 7., p.y*4.)); vec3 k = c; float pt = 1. - smoothstep(9., 26., vD);
+      float fo = 1. - .55*smoothstep(.45,.70,dot(vC, vec3(.33))); c *= 1. + pt*fo*(.20*smoothstep(.52,.80,f) - .17*smoothstep(.44,.18,f) - .10*smoothstep(.40,.15,g)); float h = el - .660 + .17*(vno(vec2(a*6.5, 2.)) - .5) + .12*(vno(vec2(a*23., 5.)) - .5);
+      c = mix(c, mix(min(k*1.65 + .055, vec3(1.,.95,.74)), vec3(1.,.86,.72), .10), smoothstep(.115,.060,abs(h))*smoothstep(.26,.44,vno(vec2(a*8.5, 9.)))*.72*fo); }
+    else if(ty == 24.){ float t = p.x*2.6 + p.y*3.4; c = mix(c, .80 + .24*cos(6.283*(t + vec3(.0,.36,.62))), .42); glow = .30; }   // furta-cor
+    else if(ty == 26.){ float k = abs(fract(p.y*8.6 + .30) - .5), e2 = fwidth(p.y)*8.6 + .004; c = mix(c, vC2.rgb, smoothstep(.25 + e2, .25 - e2, k)*step(.045, p.y)*step(p.y, .40)); }   // camiseta listrada na segunda cor
+    else if(ty == 27.){ float a = vno(p.xy*7. + p.z*5.), b = vno(p.zy*9. + 4.); c = mix(c, vec3(.97,.70,.88), smoothstep(.35,.75,a)*.75); c = mix(c, vec3(.66,.80,.97), smoothstep(.50,.80,b)*.70); c *= 1. - .07*smoothstep(.55,.80,vno(vec2(atan(p.x,p.z)*9., p.y*6.))); }   // moletom manchado de rosa, lilás e azul
+    else if(ty == 29.){ if(p.z > -.1){ float fl = floor(vC2.a*255.+.5), e = length(fwidth(p.xy))*.6 + 1e-4; c = olho(vC, p.xy, 1., vec2(.84,.86), vC2.rgb, abre(), fl > .5, false, e); } }   // olho pintado na bolinha
+    else if(ty == 30.){ float K = vC2.a*255., a = atan(p.x, p.z), f = vno(vec2(a*K, p.y*K*.22 + 3.)), g = vno(vec2(a*K*2.1 + 5., p.y*K*.4)), pt = 1. - smoothstep(16., 44., vD); c = mix(c, vC2.rgb, pt*.34*smoothstep(.56,.80,f)); c *= 1. + pt*(.13*smoothstep(.46,.20,f) + .07*(smoothstep(.55,.8,g) - smoothstep(.42,.2,g))); }   // pelo em mechas
+    else if(ty == 31.){ float fl = floor(vC2.a*255.+.5); vec2 g = fl < 1.5 ? vec2(atan(p.x, p.z)*3.4, (p.y - p.z*.6)*6.2) : vec2(atan(p.x, p.y + .1)*3.6, p.z*3.8); g.x += .5*mod(floor(g.y), 2.); vec2 f = fract(g); float r = length(vec2(f.x - .5, f.y*.92)), pt = 1. - smoothstep(14., 40., vD); c = mix(c, vC2.rgb, pt*(fl < 1.5 ? .55 : .30)*smoothstep(.40,.47,r)*smoothstep(.60,.52,r)); c *= 1. - .10*pt*smoothstep(.50,.62,r); }   // escamas
+    else if(ty == 32.){ if(vC.r > .60 && p.y < 1.45){ vec2 g = vec2(p.x*7.5, p.y*6.5); g.x += .5*mod(floor(g.y), 2.); vec2 f = fract(g); float r = length(vec2(f.x - .5, 1. - f.y)), pt = 1. - smoothstep(14., 34., vD); c *= 1. - .20*pt*smoothstep(.36,.44,r)*smoothstep(.62,.50,r); } else { float f = vno(vec2(atan(p.x,p.z)*8., p.y*5.)); c *= 1. + .12*smoothstep(.55,.8,f) - .10*smoothstep(.42,.2,f); } }   // penas do peito
+    else if(ty == 33.) c *= 1. - .15*smoothstep(.16,.03,abs(fract((p.z + max(p.y - .1, 0.)*1.4)*3.2) - .5))*(1. - smoothstep(14., 34., vD));   // placas da barriga
+    else if(ty == 28.){ float t = fract(atan(p.x - .035, p.z + .37)*.159 + p.y*.45 + .02*sin(p.y*30.)); vec3 k = t < .25 ? vec3(1.,.72,.86) : t < .5 ? vec3(1.,.93,.66) : t < .75 ? vec3(.68,.92,.84) : vec3(.76,.74,.98); c = k*(1. - .10*smoothstep(.42,.5,abs(fract(t*4.) - .5))); }   // rabinho de unicórnio
+    else if(ty == 25.) c *= 1. - .17*smoothstep(.30,.06,abs(fract(atan(p.x, p.z)*5.8) - .5))*(1. - smoothstep(7., 16., vD));   // punho de tricô
+  }
+  #endif
   #ifndef SUAVE
   if(flat_ < .5 && N.y < .4 && vW.y > .4) c *= 1. - .15*smoothstep(2.9, 1.2, vW.y);   // escurece de leve no pé da parede
   #endif
   if(vW.y < -.6 && flat_ > .5){ // luz que dança no fundo do mar
     vec2 q = vW.xz*.55; float t = uTime*.7, w1 = abs(sin(q.x+sin(q.y*1.3+t)+t*.6)), w2 = abs(sin(q.y*1.1+sin(q.x*1.2-t)-t*.5)); c *= 1. + .34*pow(1.-min(w1,w2),6.)*(1.-smoothstep(4.,26.,-vW.y))*near_; }
   float sh = sombraSol(), ndl = dot(N, uSun);
-  float l = min(smoothstep(-.02,.07,ndl), sh); if(uNuv > .01) l *= 1. - uNuv*smoothstep(.60, .66, vno(vW.xz*.017 + vec2(uTime*.016, uTime*.007)));   // sombra de nuvem passeando
+  #ifdef SUAVE
+    float l = min(smoothstep(-.16,.26,ndl), sh);
+  #else
+    float l = min(smoothstep(-.02,.07,ndl), sh);
+  #endif
+  if(uNuv > .01) l *= 1. - uNuv*smoothstep(.60, .66, vno(vW.xz*.017 + vec2(uTime*.016, uTime*.007)));   // sombra de nuvem passeando
   float pl = smoothstep(uLuz,1.,distance(vW, uPl)) * uNight;
   vec3 lit = uLit, shd = uShade; shd = mix(shd, max(shd, vec3(.80,.70,.62)), pl*.75); lit = mix(lit, max(lit, vec3(.96,.86,.74)), pl*.75);
   #ifdef SUAVE
-    shd = min(mix(shd, vec3(dot(shd, vec3(.33))), .42)*vec3(1.36, 1.23, 1.18), lit*.94);          // pele na sombra não fica cinza-azulada
+    shd = min(mix(shd, vec3(dot(shd, vec3(.33))), .50)*vec3(1.44, 1.24, 1.16), lit*.95);          // pele na sombra não fica cinza-azulada
   #endif
   if(flat_ > .5) c *= 1. - uWet*.24;
   vec3 a = c*lit, b = c*shd;
@@ -237,8 +348,8 @@ void main(){
   float dots = smoothstep(rad+.08, rad-.08, dd)*step(.02,rad);
   vec3 V = normalize(cameraPosition - vW); float solo = 1. - flat_, borda = 1. - max(dot(N, V), 0.);
   #ifdef SUAVE
-    float fd = .30, fk = .04;                      // gente e bichos: retícula discreta, volume em degradê
-    a *= mix(1., .90 + .13*smoothstep(.1,.95,ndl), solo);
+    float fd = .13, fk = .02;                      // gente e bichos: retícula discreta, volume em degradê
+    a *= mix(1., .93 + .10*smoothstep(.1,.95,ndl), solo);
   #else
     float fd = .58, fk = .08;
     a *= mix(1., .94 + .08*smoothstep(.1,.95,ndl), solo);
@@ -247,7 +358,11 @@ void main(){
   vec3 o = mix(b, mix(a, b, dots*fd), l);
   float dk = (1.-l)*smoothstep(.30,.16,dd); o *= 1. - fk*dk*(1.-liso);
   o += lit*smoothstep(.62,.95,borda)*solo*(.05+.13*l)*near_;                       // fio de luz na beirada
-  o += lit*uBri*smoothstep(.955,.975,dot(N, normalize(uSun + V)))*l*solo;          // brilho de desenho animado
+  vec3 cb = lit;
+  #ifdef SUAVE
+    cb = mix(min(c*1.9 + .03, lit), lit, ty == 23. ? 0. : smoothstep(.10,.34,dot(c, vec3(.33))));   // no cabelo e no que é escuro o brilho puxa a cor, não fica cinza
+  #endif
+  o += cb*uBri*smoothstep(.955,.975,dot(N, normalize(uSun + V)))*l*solo;          // brilho de desenho animado
   float claro = 0.;
   #if defined(USE_SHADOWMAP) && NUM_SPOT_LIGHT_SHADOWS > 0
   if(uFar.w > .01){                                // lanterna: cone, quadrado da distância, água comendo o vermelho e sombra
@@ -291,16 +406,16 @@ void main(){ vec3 c = fin(uInk, vD*1.15);
   gl_FragColor = vec4(c, 1.);
   #endif
 }`;
-const INK = { value: new T.Color(.09, .07, .13) };
+const INK = { value: new T.Color(.09, .07, .13) }, INKC = { value: new T.Color(.215, .105, .085) }; // cenário: quase preto; gente e bichos: marrom
 
-export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, uni = {} } = {}) {
-  const defines = {}; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
+export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, mola = false, uni = {} } = {}) {
+  const defines = {}; if (mola) defines.MOLA = 1; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
   const own = { uSwing: { value: 0 }, uTail: { value: 0 }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
   const main = new T.ShaderMaterial({ uniforms: { ...lights(), ...U, ...own }, vertexShader: VS, fragmentShader: FS, defines, vertexColors: true, lights: true, transparent: ghost });
-  const line = new T.ShaderMaterial({ uniforms: { ...U, ...own, uInk: INK, uW: { value: width } }, vertexShader: VO, fragmentShader: FO, defines, side: T.BackSide, transparent: ghost });
+  const line = new T.ShaderMaterial({ uniforms: { ...U, ...own, uInk: suave ? INKC : INK, uW: { value: width } }, vertexShader: VO, fragmentShader: FO, defines, side: T.BackSide, transparent: ghost });
   return { main, line, uni: own };
 }
-export const WORLD = inkMats();
+export const WORLD = inkMats(), GENTE = inkMats({ suave: true });
 export const THIN = inkMats({ width: .6 });
 
 // ---------- primitivas ----------
@@ -345,11 +460,13 @@ export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h)
 const E = new T.Euler(), M4 = new T.Matrix4();
 export const FOLHAS = []; // moitas e copas do mundo: [x, y, z, raio], para farfalhar quando alguém passa
 export class Geo {
-  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.base = null; this.q = 1; } // q: capricho nas curvas
+  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.base = null; this.q = 1; } // q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
   off() { this.base = null; return this; }
+  // fx[0] >= 20: pintura pela posição na própria forma, a partir de [fx1, fx2, fx3]; k2, k3: [cor, número] dessa pintura; tinta(x, y, z): cor de cada ponto
   // o: {rx,ry,rz, sl:sem contorno, fx:[t,a,b,c], win:[tipo,larg,alt,seed], c2, piv:[x,y,z,amp]}
   add(q, x, y, z, sx, sy, sz, color, o = {}) {
+    if (o.fx && o.fx[0] >= 20) this.gente = 1;   // pintura de gente e bicho pede o material deles
     const v0 = this.P.length / 3, n = q.p.length / 3; E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); const e = M4.makeRotationFromEuler(E).elements;
     const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win; if (this.mundo && fx && fx[0] === 12 && sy > .3 && sx > .35) FOLHAS.push(b ? [b.x + (x * b.c + z * b.s) * b.k, b.y + y * b.k, b.z + (-x * b.s + z * b.c) * b.k, Math.max(sx, sz) * b.k] : [x, y, z, Math.max(sx, sz)]);
     let P3 = pv; if (pv && b) P3 = [b.x + (pv[0] * b.c + pv[2] * b.s) * b.k, b.y + pv[1] * b.k, b.z + (-pv[0] * b.s + pv[2] * b.c) * b.k, pv[3]];
@@ -362,12 +479,13 @@ export class Geo {
       let SX = e[0] * ux + e[4] * uy + e[8] * uz, SY = e[1] * ux + e[5] * uy + e[9] * uz, SZ = e[2] * ux + e[6] * uy + e[10] * uz;
       if (b) { let t = X * b.c + Z * b.s; Z = (-X * b.s + Z * b.c) * b.k + b.z; X = t * b.k + b.x; Y = Y * b.k + b.y; t = NX * b.c + NZ * b.s; NZ = -NX * b.s + NZ * b.c; NX = t; t = SX * b.c + SZ * b.s; SZ = -SX * b.s + SZ * b.c; SX = t; }
       this.P.push(X, Y, Z); this.N.push(NX, NY, NZ); if (o.sl) this.S.push(0, 0, 0); else this.S.push(SX, SY, SZ);
-      if (c2) { const t = q.p[j + 1] + .5; this.C.push(lerp(c2[0], c1[0], t), lerp(c2[1], c1[1], t), lerp(c2[2], c1[2], t)); } else if (q.t) { const t = q.t[i], u = 1 - (1 - t) * .82; this.C.push(c1[0] * t, c1[1] * (t * .4 + u * .6), c1[2] * u); } else this.C.push(c1[0], c1[1], c1[2]);
+      if (o.tinta) { const k = o.tinta(px, py, pz), t = q.t ? .35 + .65 * q.t[i] : 1; this.C.push(k[0] * t, k[1] * t, k[2] * t); } else if (c2) { const t = q.p[j + 1] + .5; this.C.push(lerp(c2[0], c1[0], t), lerp(c2[1], c1[1], t), lerp(c2[2], c1[2], t)); } else if (q.t) { const t = q.t[i], u = 1 - (1 - t) * .82; this.C.push(c1[0] * t, c1[1] * (t * .4 + u * .6), c1[2] * u); } else this.C.push(c1[0], c1[1], c1[2]);
       if (win) { const side = Math.abs(q.n[j]) > .5, top = Math.abs(q.n[j + 1]) > .5; if (top) this.F.push(0, 0, 0, 0); else this.F.push(win[0], q.uv[i * 2] * Math.max(1, Math.round((side ? sz : sx) / win[1])), q.uv[i * 2 + 1] * Math.max(1, Math.round(sy / win[2])), win[3]); }
-      else if (fx) { if (fx[0] === 9 || fx[0] === 7 || fx[0] === 14) this.F.push(fx[0], q.uv[i * 2] * fx[1], q.uv[i * 2 + 1] * (fx[2] || 1), fx[3] || 0); else this.F.push(fx[0], fx[1] || 0, fx[2] || 0, fx[3] || 0); }
+      else if (fx) { if (fx[0] === 29) this.F.push(29, q.p[j], q.p[j + 1], q.p[j + 2]); else if (fx[0] >= 20) this.F.push(fx[0], px - (fx[1] || 0), py - (fx[2] || 0), pz - (fx[3] || 0)); else if (fx[0] === 9 || fx[0] === 7 || fx[0] === 14) this.F.push(fx[0], q.uv[i * 2] * fx[1], q.uv[i * 2 + 1] * (fx[2] || 1), fx[3] || 0); else this.F.push(fx[0], fx[1] || 0, fx[2] || 0, fx[3] || 0); }
       else this.F.push(0, 0, 0, 0);
       if (this.V) { if (P3) this.V.push(P3[0], P3[1], P3[2], P3[3]); else this.V.push(0, 0, 0, 0); }
     }
+    if (o.k2) { const K = this.K || (this.K = []), a = rgb(o.k2[0]), b = rgb(o.k3 ? o.k3[0] : '#000'), v = [...a.map(x => x * 255), o.k2[1], ...b.map(x => x * 255), o.k3 ? o.k3[1] : 0].map(Math.round); while (K.length < v0 * 8) K.push(0); for (let i = 0; i < n; i++) K.push(...v); }
     for (const i of q.i) { this.I.push(i + v0); if (!o.sl) this.J.push(i + v0); } return this; // J: só o que leva contorno
   }
   box(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y, z, w, h, d, c, o); }          // centro
@@ -406,10 +524,10 @@ export class Geo {
   }
   build() {
     const g = new T.BufferGeometry(); const f = (n, a, k) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
-    f('position', this.P, 3); const b = !this.mundo; g.setAttribute('normal', miudo(this.N, b)); g.setAttribute('aSn', miudo(this.S, b)); g.setAttribute('color', corMiuda(this.C)); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4);
+    f('position', this.P, 3); const b = !this.mundo; g.setAttribute('normal', miudo(this.N, b)); g.setAttribute('aSn', miudo(this.S, b)); g.setAttribute('color', corMiuda(this.C)); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4); if (this.K) { const n = this.P.length / 3, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), K = this.K; for (let i = 0; i < n * 4; i++) { const j = (i >> 2) * 8 + (i & 3); a[i] = K[j] || 0; b[i] = K[j + 4] || 0; } g.setAttribute('aC2', new T.BufferAttribute(a, 4, true)); g.setAttribute('aC3', new T.BufferAttribute(b, 4, true)); }
     const A = this.P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setIndex(new T.BufferAttribute(new A(this.I), 1)); g.computeBoundingSphere(); if (this.J.length < this.I.length * .97) g.userData.linha = new T.BufferAttribute(new A(this.J), 1); return g;
   }
-  mesh(mats = WORLD, { line = true, cast = true, receive = true } = {}) { return inkMesh(this.build(), mats, { line, cast, receive }); }
+  mesh(mats = this.gente ? GENTE : WORLD, { line = true, cast = true, receive = true } = {}) { return inkMesh(this.build(), mats, { line, cast, receive }); }
 }
 export function inkMesh(g, mats = WORLD, { line = true, cast = true, receive = true } = {}) {
   const m = new T.Mesh(g, mats.main); m.castShadow = cast; m.receiveShadow = receive;

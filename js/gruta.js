@@ -1,5 +1,6 @@
 // Gruta da Pérola: debaixo do Pão de Açúcar, com muros furados, águas-vivas, o enigma das estátuas e a gata-sereia Marina.
 import { T, clamp, damp, rnd, pick, seeded } from './ink.js';
+import { sereiaGeo } from './turma.js';
 import { boxS, GRUTA } from './world.js';
 import { G, store } from './state.js';
 import { SH, spawn, burst, pow, speak, confetti, CONF } from './fx.js';
@@ -24,11 +25,7 @@ const DONO = [['polvo', 'Polvo', ['tem três corações e oito braços para abra
 const COR = [['azul', '#49a9f0'], ['rosa', '#ff7bb0'], ['dourada', '#ffc83d'], ['verde', '#5fd35a']], LX = [-7.5, -2.5, 2.5, 7.5], DP = 67, DE = 77;
 const embaralha = a => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-function sereia(g) { // Marina, metade gata, metade peixe
-  const P = '#ffd9a8', C = '#3fc9b0', E = '#2fa896'; g.sph(0, 1.2, 0, .46, .62, .4, P, { seg: 14 }); g.sph(0, 2.2, .04, .62, .56, .54, P, { seg: 16 }); for (const s of [-1, 1]) { g.cone(s * .4, 2.78, 0, .2, .48, P, { seg: 5, rz: -s * .3 }); g.cone(s * .39, 2.74, .07, .11, .3, '#ff9cc4', { seg: 5, rz: -s * .3 }); g.sph(s * .23, 2.26, .5, .12, .16, .07, '#fff', { seg: 10 }); g.sph(s * .22, 2.25, .55, .07, .11, .04, '#2f7a6a', { seg: 8 }); g.sph(s * .2, 2.3, .58, .025, .035, .02, '#fff', { seg: 5 }); g.bar([s * .36, 1.5, .1], [s * .8, 1, .36], .1, P, { seg: 7 }); g.sph(s * .82, .96, .4, .13, .12, .13, P, { seg: 8 }); g.sph(s * .24, 1.42, .3, .2, .17, .14, '#ff7bb0', { seg: 10 }); for (const k of [-1, 1]) g.bar([s * .16, 2.1 + k * .03, .54], [s * .72, 2.12 + k * .12, .44], .014, '#fff', { seg: 3 }); }
-  g.sph(0, 2.13, .58, .05, .035, .04, '#ff5f93', { seg: 6 }); g.tor(0, 2.05, .54, .08, .018, '#7a3a50', { rz: Math.PI, arc: Math.PI, seg: 8 }); for (let i = 0; i < 9; i++) { const a = i / 8 * 3.6 - 1.8; g.sph(Math.sin(a) * .56, 2.4 - Math.abs(a) * .28, -.18 - Math.cos(a) * .2, .3, .42, .28, i % 2 ? '#ff5d9d' : '#ff7bb0', { seg: 9 }); } g.sph(.3, 2.76, .3, .12, .12, .06, '#fffdf2', { seg: 8, ...LUZ }); for (let i = 0; i < 5; i++) g.cone(.3 + Math.sin(i * 1.257) * .15, 2.76 + Math.cos(i * 1.257) * .15, .28, .06, .16, '#ffd447', { rz: -i * 1.257, seg: 4 });
-  let p = [0, .8, 0]; for (let i = 1; i < 8; i++) { const q = [Math.sin(i * .32) * .7, .8 - i * .1, .2 + i * .2]; g.bar(p, q, .42 - i * .042, i % 2 ? C : E, { seg: 11 }); p = q; } for (const s of [-1, 1]) g.sph(p[0] + s * .34, p[1] + .18, p[2] + .3, .36, .1, .5, '#7be0b0', { ry: s * .6, rx: -.4, seg: 10 });
-}
+const sereia = sereiaGeo; // Marina, metade gata, metade peixe
 const MAR_ = { id: 'marina', n: 'Marina, a gata-sereia', get foto() { return G.fotoMovel('marina', { g: sereia }); } };
 let F = null; function fisica() {
   if (F) return; const lado = (a, b, w) => { for (const s of [-1, 1]) boxS(X + s * (w + 1.5), Z + (a + b) / 2, 3, b - a + .4, CH - 9, TE + 9); }, ombro = (d, a, b) => { for (const s of [-1, 1]) boxS(X + s * (a + b) / 2, Z + d, b - a, 1.4, CH - 9, TE + 9); };

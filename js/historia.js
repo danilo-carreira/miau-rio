@@ -1,5 +1,6 @@
 // A história: O Espirro do Século. Seis capítulos; cada um traz um Bigode de Ouro e um dom novo para quem joga.
 import { T, U, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
+import { robozinho } from './turma.js';
 import { H, PAV, SPOT, push, blocked, cylS, boxS, root, recorta } from './world.js';
 import { G, store } from './state.js';
 import { makePerson, makeCat, makeAirship, buildHero, BARAO, COATS } from './chars.js';
@@ -28,11 +29,7 @@ export const MAL = { id: 'lencinhomau', n: 'Lencinho', get foto() { return G.fot
 export const EU = {}, eu = () => ({ id: 'eu', n: G.save.name || 'Você', foto: heroFace(G.save.look) });
 export const quem = id => npcs.find(n => n.id === id);
 // Espirrobô: robô-faxineiro de nariz vermelho
-export function espirrobo(g, c = '#b06bea', flor) {
-  g.cyl(0, .16, 0, .42, .26, '#3b3457', { seg: 14 }); g.sph(0, .6, 0, .48, .5, .44, '#eef0fa', { seg: 14 }); g.tor(0, .42, 0, .46, .07, c, { rx: 1.57, seg: 18 }); g.sph(0, .72, .24, .33, .23, .22, '#2b2440', { seg: 12 });
-  for (const s of [-1, 1]) { g.sph(s * .13, .77, .44, .055, .08, .02, flor ? '#8dffb0' : '#ffe25c', { seg: 7, fx: [13] }); g.bar([s * .42, .6, 0], [s * .62, .4, .16], .05, c); g.sph(s * .64, .38, .18, .09, .09, .09, c, { seg: 7 }); } g.sph(0, .62, .46, .1, .1, .1, '#ff5d5d', { seg: 8 });
-  g.bar([0, 1.05, 0], [0, 1.32, 0], .03, '#3b3457'); if (flor) { for (let i = 0; i < 5; i++) g.sph(Math.sin(i * 1.257) * .11, 1.42 + Math.cos(i * 1.257) * .11, 0, .07, .07, .04, '#ff7bb0', { seg: 6 }); g.sph(0, 1.42, .03, .06, .06, .04, '#ffd447', { seg: 6 }); } else g.sph(0, 1.38, 0, .1, .1, .1, c, { seg: 8 });
-}
+export const espirrobo = (g, c = '#b06bea', flor) => robozinho(g, c, flor);
 export const robo = (c, s = 1, flor) => { const m = part(g => espirrobo(g, c, flor)); m.scale.setScalar(s); return m; };
 // o Bigode de Ouro: um fio dourado enorme e brilhante
 export const bigode = (s = 1) => { const m = part(g => { let p = [-.7, 0, 0]; for (let i = 1; i <= 6; i++) { const t = i / 6, q = [-.7 + t * 1.4, Math.sin(t * 3.14) * .22, 0]; g.bar(p, q, .07 - t * .035, '#ffcf4a', { seg: 7, fx: [13] }); p = q; } g.sph(-.7, 0, 0, .1, .1, .1, '#fff3b0', { seg: 7, fx: [13] }); }); m.scale.setScalar(s); return m; };
