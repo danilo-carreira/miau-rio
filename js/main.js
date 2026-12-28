@@ -39,6 +39,7 @@ import { buildMoradores, updateMoradores, fixos, MORADORES } from './moradores.j
 import { buildHistoria, updateHistoria, comeca, CAP } from './historia.js';
 import './historia2.js';
 import './novas.js';
+import './volei.js';
 import './clima.js';
 import { buildParque, updateParque } from './parque.js';
 import { buildMar2, updateMar2 } from './mar2.js';

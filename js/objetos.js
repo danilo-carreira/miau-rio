@@ -1,6 +1,6 @@
 // Coisas que reagem: cadeira, bola e balde que se empurram, guarda-sol que balança, árvore que farfalha e solta fruta.
 import { T, Geo, U, WORLD, FOLHAS, clamp, damp, rnd, pick, seeded } from './ink.js';
-import { H, CITY, waterAt, mar, ground, push, OBJ, ARV, SPOT, objeto, root } from './world.js';
+import { naQuadra, H, CITY, waterAt, mar, ground, push, OBJ, ARV, SPOT, objeto, root } from './world.js';
 import { G } from './state.js';
 import { pl, setFace } from './player.js';
 import { corpo, pof } from './fisica.js';
@@ -24,7 +24,7 @@ const TIPO = {
 const L = {}, M = new T.Matrix4(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), V1 = new T.Vector3(), V2 = new T.Vector3(), CC = new T.Color(); let perto = [], listaT = 0;
 export function buildObjetos() {
   // praia do Rio e Icaraí: brinquedos espalhados longe do que já está lá
-  const livre = (x, z, r) => !OBJ.some(o => Math.hypot(o.x - x, o.z - z) < r) && !push({ x, z }, .9, H(x, z), 1.4), poe = (k, n, x0, x1, z0, z1) => { for (let i = 0, t = 0; i < n && t < 60; t++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (!livre(x, z, 1.5) || Math.abs(x + 62) < 15 && z > 100 && x < 100) continue; objeto(k, x, z, H(x, z), R() * 6, COR[R() * 6 | 0]); i++; } };
+  const livre = (x, z, r) => !OBJ.some(o => Math.hypot(o.x - x, o.z - z) < r) && !push({ x, z }, .9, H(x, z), 1.4), poe = (k, n, x0, x1, z0, z1) => { for (let i = 0, t = 0; i < n && t < 60; t++) { const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0); if (!livre(x, z, 1.5) || naQuadra(x, z, 1) || Math.abs(x + 62) < 15 && z > 100 && x < 100) continue; objeto(k, x, z, H(x, z), R() * 6, COR[R() * 6 | 0]); i++; } };
   for (const [k, n] of [['bola', 7], ['balde', 8], ['isopor', 7], ['boia', 7], ['castelo', 7], ['prancha', 7]]) { poe(k, n, -130, 98, 99, k === 'castelo' ? 119 : 116); poe(k, Math.ceil(n / 2), 736, 753, -14, 120); }
   { const { x, z } = SPOT.campo; objeto('bola', x, z, H(x, z), 0, '#ffffff', { gol: 1 }); } for (const [x, z] of [[262, -290], [266, -290], [270, -290], [322, -290], [326, -290]]) objeto('cone', x, z, CITY, 0, '#ffffff');
   for (const o of OBJ) { if (o.k === 'castelo') o.c = '#ffffff'; Object.assign(o, { X: o.x, Z: o.z, Y: o.y, RY: o.ry, vx: 0, vy: 0, vz: 0, w: 0, ax: 0, az: 0, wx: 0, wz: 0, ty: 1, cd: 0, on: 1, t: TIPO[o.k] }); if (o.t.rola) o.q = new T.Quaternion().setFromAxisAngle(V1.set(0, 1, 0), o.ry); (L[o.k] = L[o.k] || []).push(o); }

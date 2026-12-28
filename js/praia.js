@@ -1,6 +1,6 @@
 // Praia viva: pegadas, siris, cangas, rede de vôlei, ducha, pedras e restinga em todas as praias.
 import { T, Geo, U, inkMats, inkMesh, damp, rnd, pick, seeded } from './ink.js';
-import { H, areia, chunk, push, boxS, cylS, OBJ, root } from './world.js';
+import { naQuadra, QUADRAS, H, areia, chunk, push, boxS, cylS, OBJ, root } from './world.js';
 import { G } from './state.js';
 import { pl, setFace } from './player.js';
 import { peds } from './life.js';
@@ -9,7 +9,7 @@ import { addFish } from './cats.js';
 const R = seeded(909), COR = ['#ff5d5d', '#ffb327', '#2fb3c9', '#ff7bb0', '#7a6bea', '#3fbf6f'], near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z);
 // [x0, x1, z0, z1, onde fica a calçada (-1: z menor, 1: x maior), quantos de cada]
 const PRAIAS = [[-132, 96, 98, 119, 9], [-394, -304, 105, 131, 5], [-978, -606, 169, 189, 13], [736, 753, -14, 120, 6]];
-const livre = (x, z, r) => areia(x, z) && !push({ x, z }, r, H(x, z), 1.6) && !OBJ.some(o => Math.abs(o.x - x) < r + 1 && Math.abs(o.z - z) < r + 1) && !(Math.abs(x + 62) < 16 && z > 98 && z < 126) && Math.abs(x - 44) > 5 && Math.hypot(x + 346, z - 120) > 8.6;
+const livre = (x, z, r) => areia(x, z) && !naQuadra(x, z, r) && !push({ x, z }, r, H(x, z), 1.6) && !OBJ.some(o => Math.abs(o.x - x) < r + 1 && Math.abs(o.z - z) < r + 1) && !(Math.abs(x + 62) < 16 && z > 98 && z < 126) && Math.abs(x - 44) > 5 && Math.hypot(x + 346, z - 120) > 8.6;
 export function buildPraia() {
   const feito = [], poe = (P, r, f, m = 0) => { for (let t = 0; t < 40; t++) { const x = P[0] + R() * (P[1] - P[0]), z = P[2] + R() * (P[3] - P[2]), h = H(x, z); if (m && (h > .5 || h < .2) || !m && h < .34) continue; if (!livre(x, z, r) || feito.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + r)) continue; feito.push([x, z, r]); f(chunk(x, z), x, h, z, R() * 6.28); return; } };
   for (const P of PRAIAS) { const n = P[4], up = P[0] > 330;
@@ -22,7 +22,7 @@ export function buildPraia() {
     for (let i = 0; i < n; i++) { const x = up ? P[1] - R() * 1.5 : P[0] + (i + R()) / n * (P[1] - P[0]), z = up ? P[2] + (i + R()) / n * (P[3] - P[2]) : P[2] + R() * 1.2; if (!livre(x, z, 1.2) || feito.some(q => Math.hypot(q[0] - x, q[1] - z) < q[2] + 1.4)) continue; const g = chunk(x, z), y = H(x, z); feito.push([x, z, 1.4]); for (let k = 0; k < 9; k++) { const a = k * 2.4, d = Math.sqrt(k) * .5, X = x + Math.sin(a) * d * 1.3, Z = z + Math.cos(a) * d * .8, s = .42 - k * .02; g.sph(X, H(X, Z) + .02, Z, s, s * .42, s, k % 2 ? '#4fae5a' : '#3d9950', { seg: 8, fx: [12, .03] }); if (k % 3 === 1) { g.cone(X, y + .27, Z, .11, .1, '#c06be0', { rx: Math.PI, seg: 7 }); g.sph(X, y + .31, Z, .035, .035, .035, '#ffe27a', { seg: 5 }); } } }
   }
   // redes de vôlei e duchas
-  for (const [x, z] of [[-98, 110], [18, 111], [-840, 181], [-694, 180]]) { let X = x; for (let t = 0; t < 12 && !(livre(X, z, 2.4) && livre(X - 4, z, 1.6) && livre(X + 4, z, 1.6)); t++) X += t % 2 ? -(t + 1) * 2 : (t + 1) * 2; const g = chunk(X, z), y = H(X, z), W = 7.6;
+  for (const [X, z] of QUADRAS) { const g = chunk(X, z), y = H(X, z), W = 7.6;
     for (const s of [-1, 1]) { const Z = z + s * W / 2, h = H(X, Z); g.cyl(X, h + 1.25, Z, .08, 2.9, '#ffd447', { seg: 8 }); g.sph(X, h + 2.72, Z, .11, .11, .11, '#ff7a2e', { seg: 7 }); g.cyl(X, h + .5, Z, .15, 1, '#2f7fd0', { seg: 8 }); cylS(X, Z, .16, h - 1, h + 2.7); }
     g.box(X, y + 2.42, z, .05, .13, W, '#fffaf0'); g.box(X, y + 1.5, z, .04, .07, W, '#fffaf0'); for (let i = 1; i < 18; i++) g.box(X, y + 1.96, z - W / 2 + i * W / 18, .02, .86, .02, '#f2efe4', { sl: 1 }); for (let i = 1; i < 4; i++) g.box(X, y + 1.5 + i * .23, z, .02, .02, W, '#f2efe4', { sl: 1 });
     boxS(X, z, .2, W, y + 1.4, y + 2.5, { vaza: 1 }); for (const [a, b, w, d] of [[-6, 0, .09, W], [6, 0, .09, W], [0, -W / 2, 12, .09], [0, W / 2, 12, .09]]) for (let k = 0; k < 6; k++) { const q = (k + .5) / 6 - .5, X2 = X + a + (w > 1 ? q * w : 0), Z2 = z + b + (d > 1 ? q * d : 0); g.box(X2, H(X2, Z2) + .02, Z2, w > 1 ? w / 6 : w, .04, d > 1 ? d / 6 : d, '#2f7fd0', { sl: 1 }); } }
@@ -50,7 +50,7 @@ function mesaSiri() {
   const b = g.build(); for (let i = 0; i < 6; i++) { const mt = inkMats({ limb: true }), m = inkMesh(b, mt); m.visible = false; root.add(m); SIRI.push({ m, mt, st: 0, x: 0, z: 0, ry: 0, t: 0, e: 0, v: 0, lado: 1, cor: 0 }); }
 }
 function siris(dt, naAreia) {
-  sT -= dt; if (naAreia && sT < 0) { sT = rnd(1.2, 3); const s = SIRI.find(q => !q.st); if (s) for (let t = 0; t < 6; t++) { const a = rnd(0, 6.28), d = rnd(8, 15), x = pl.p.x + Math.sin(a) * d, z = pl.p.z + Math.cos(a) * d, h = H(x, z); if (h < .12 || h > 1.1 || !areia(x, z, h) || push({ x, z }, .5, h, .5)) continue; Object.assign(s, { st: 1, x, z, ry: rnd(0, 6.28), t: rnd(6, 14), e: 0, v: 0, lado: Math.random() < .5 ? 1 : -1, para: 0 }); break; } }
+  sT -= dt; if (naAreia && sT < 0) { sT = rnd(1.2, 3); const s = SIRI.find(q => !q.st); if (s) for (let t = 0; t < 6; t++) { const a = rnd(0, 6.28), d = rnd(8, 15), x = pl.p.x + Math.sin(a) * d, z = pl.p.z + Math.cos(a) * d, h = H(x, z); if (h < .12 || h > 1.1 || naQuadra(x, z, 1) || !areia(x, z, h) || push({ x, z }, .5, h, .5)) continue; Object.assign(s, { st: 1, x, z, ry: rnd(0, 6.28), t: rnd(6, 14), e: 0, v: 0, lado: Math.random() < .5 ? 1 : -1, para: 0 }); break; } }
   for (const s of SIRI) { if (!s.st) continue; const d = near(s.x, s.z); s.t -= dt; if (d > 30) { s.st = 0; s.m.visible = false; continue; }
     if (s.st === 1) { s.e = damp(s.e, 1, 5, dt); s.para -= dt; const anda = Math.sin(s.t * .9) > -.1; s.v = damp(s.v, anda ? 1.1 : 0, 5, dt); if (s.para < 0) { s.para = rnd(1, 2.6); s.lado *= -1; s.ry += rnd(-.5, .5); }
       if (d < 4.4) { s.st = 2; s.t = rnd(1.1, 1.8); const a = Math.atan2(s.x - pl.p.x, s.z - pl.p.z); s.ry = a + Math.PI / 2; s.lado = -1; pow(pick(['CLEC!', 'FUI!', 'CLEC CLEC!']), { x: s.x, y: H(s.x, s.z), z: s.z }, { dy: .8, s: 26, c: '#ffb08a' }); } else if (s.t < 0) s.st = 3; }

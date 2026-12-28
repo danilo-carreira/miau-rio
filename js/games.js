@@ -32,6 +32,7 @@ export const GAMES = [
   { k: 'perolas', h: 'marina', n: 'Caça às pérolas', d: 'Mergulhe e ache dez pérolas', i: 'mergulho', g: ['orelha', 'coral'] },
   { k: 'ovos', h: 'rex', n: 'Ovos fujões', d: 'Salve os ovos de dinossauro', i: 'ovo', g: ['casaco', 'jurassico'] },
   { k: 'jetski', h: 'guga', n: 'Jet-ski', d: 'Corra pelas argolas da baía', i: 'onda', g: ['casaco', 'neon'] },
+  { k: 'volei', h: 'vivi', n: 'Vôlei de praia', d: 'Receba, pule e corte. Quem faz 7 ganha!', i: 'bola', g: ['casaco', 'volei'] },
   { k: 'frescobol', h: 'fresca', n: 'Frescobol', d: 'Vinte batidas sem cair', i: 'bola', g: ['casaco', 'praia'] },
   { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'] },
   { k: 'lagoa', h: 'jaci', n: 'Faxina na Lagoa', d: 'Recolha o lixo montando no Jajá', i: 'onda', g: ['orelha', 'jacare'] },
