@@ -1,6 +1,6 @@
 // Lojas por dentro: toda porta de loja abre. Dá para andar, ver as prateleiras e comprar com peixinhos.
 import { T, Geo, clamp, damp, rnd, pick, lerp } from './ink.js';
-import { CASA, CITY, LOJAS, ESPECIAIS, tapete, root } from './world.js';
+import { CASA, CITY, LOJAS, ESPECIAIS, ALT, tapete, root } from './world.js';
 import { portas, passa, naRua } from './portas.js';
 import { makeCat, makePerson, COATS } from './chars.js';
 import { G, store } from './state.js';
@@ -104,7 +104,7 @@ function passaporte() { const g = el('div', 'carimbos'); for (const d of DESTINO
 
 // ---------- cinema ----------
 const CENAS = [ // câmera: de, até, olhando para, até · legenda
-  [[-2, 78, -182], [-30, 74, -192], [-10, 70, -230], [-10, 70, -230], 'Era uma vez um Gatão que abraçava a cidade inteira.'], [[90, 9, 134], [-70, 14, 140], [40, 6, 80], [-90, 5, 80], 'Todo dia ele olhava as ondas dançando na calçada.'], [[80, 4, -166], [80, 5, -192], [80, 6, -230], [80, 6, -260], 'Um dia, resolveu passar pelo túnel...'],
+  [[-2, ALT(710) + 7, -182], [-30, ALT(710) + 5, -192], [-10, ALT(710) + 8, -230], [-10, ALT(710) + 8, -230], 'Era uma vez um Gatão que abraçava a cidade inteira.'], [[90, 9, 134], [-70, 14, 140], [40, 6, 80], [-90, 5, 80], 'Todo dia ele olhava as ondas dançando na calçada.'], [[80, 4, -166], [80, 5, -192], [80, 6, -230], [80, 6, -260], 'Um dia, resolveu passar pelo túnel...'],
   [[-58, 30, -396], [-20, 24, -410], [-58, 2, -446], [-58, 2, -446], '...viu um jogo no Miaucanã...'], [[150, 14, -300], [160, 26, -360], [191, 18, -332], [191, 18, -332], '...deu uma volta na roda-gigante...'], [[842, 9, 40], [856, 6, 40], [872, 5, 40], [876, 7, 42], '...e foi ver as luzes do Campo de São Bento.'], [[-150, 34, 296], [-96, 24, 300], [-134, 16, 348], [-128, 14, 346], 'Só não contou para ninguém o que tem nesta ilha.']];
 let cine = null;
 function filme() {
