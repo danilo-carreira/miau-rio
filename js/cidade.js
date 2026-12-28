@@ -128,7 +128,7 @@ let giro = 0; const cabine = i => { const a = giro + i / RODA.n * 6.2832; return
 function sobeRoda() {
   if (pl.veh) return; let i = 0, m = 1e9; for (let k = 0; k < RODA.n; k++) { const c = cabine(k)[1]; if (c < m) { m = c; i = k; } } let t = 0; G.pose = 'piloto'; pl.yaw = -Math.PI / 2; G.cam.yaw = Math.PI / 2; G.cam.pitch = .16; G.sfx.apito(); // vista de dentro da cabine; arrastar o dedo olha em volta
   G.cam.over = (dt, c) => { const C = G.cam, q = Math.cos(C.pitch), P = pl.p; c.position.set(P.x - 1.9, P.y + 1.5, P.z); c.lookAt(c.position.x - Math.sin(C.yaw) * q, c.position.y - Math.sin(C.pitch), c.position.z - Math.cos(C.yaw) * q); }; G.did('passeio'); G.marca('carona', 'roda'); store(); const desce = () => { G.cam.over = null; setPos(RODA.x - 6.4, CITY + .1, RODA.z + 3.6, -Math.PI / 2); };
-  conduz(dt => { t += dt; const c = cabine(i); pl.p.set(c[0], c[1] - 2.1, c[2]); pl.yaw = -Math.PI / 2; if (G.input.jumpP) { const p = pl.p.clone(); stopDrive(); setPos(p.x - 1.8, p.y + 1, p.z); pl.v.set(-3, 8, 0); pl.on = false; pl.flap = 1; pl.air = .2; return 0; } if (t > 42 && c[1] < RODA.y - RODA.r + .35) { stopDrive(); G.ui.toast('Que vista! Deu para ver a cidade inteira.', 'mapa'); } return 0; }, desce);
+  conduz(dt => { t += dt; const c = cabine(i); pl.p.set(c[0], c[1] - 2.1, c[2]); pl.yaw = -Math.PI / 2; offer('Descer', 'pe', 8, () => { G.input.jumpP = true; }); if (G.input.jumpP) { const p = pl.p.clone(); stopDrive(); setPos(p.x - 1.8, p.y + 1, p.z); pl.v.set(-3, 8, 0); pl.on = false; pl.flap = 1; pl.air = .2; return 0; } if (t > 42 && c[1] < RODA.y - RODA.r + .35) { stopDrive(); G.ui.toast('Que vista! Deu para ver a cidade inteira.', 'mapa'); } return 0; }, desce);
 }
 
 // ---------- montagem ----------
