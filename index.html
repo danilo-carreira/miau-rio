@@ -5,6 +5,9 @@
 <title>Miau, Rio!</title>
 <meta name="claude:search" content="Jogo infantil 3D de mundo aberto com traço de gibi. Uma menina de orelhinhas de gato explora um Rio de Janeiro de quadrinhos, com praia, bondinho, Arcos e morros, e atravessa a ponte até Niterói para achar 63 gatinhos perdidos. Tem casa para decorar e gatinhos para cuidar, mergulho, submarino, ilha de dinossauros, castelo invisível com um reino mágico por dentro, corrida de kart com poderes, lista de conquistas. Tem dia e noite, chuva e arco-íris, missões, surfe, avião, trilha com asa-delta, minigames com medalhas, eventos-surpresa, veículos, álbum de figurinhas e controle por toque. Um sandbox alegre, sem violência.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icone-192.png">
+<meta name="theme-color" content="#000000">
 <link rel="preload" as="image" href="img/porkho.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap">
 <style>
@@ -225,7 +228,7 @@ svg{width:1.4em;height:1.4em;fill:currentColor;stroke:currentColor;stroke-width:
     <p id="progresso">63 gatinhos perdidos em duas cidades</p>
     <div id="herois"></div>
     <div id="linha"><input id="nome" maxlength="14" autocomplete="off" placeholder="Escreva um nome" aria-label="Nome de quem vai brincar"><button id="bComeca" class="bt" type="submit">Começar!</button></div>
-    <div id="extras"><button id="bVoz" class="ln" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none"/></svg><span>Ler os balões em voz alta</span></button><button id="bNovo" class="ln" type="button" hidden>Começar do zero</button></div>
+    <div id="extras"><button id="bVoz" class="ln" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none"/></svg><span>Ler os balões em voz alta</span></button><button id="bApp" class="ln" type="button" hidden><svg viewBox="0 0 24 24"><path d="M10 3h4v8h4l-6 6-6-6h4zM4 19h16v3H4z"/></svg><span>Instalar o jogo</span></button><button id="bNovo" class="ln" type="button" hidden>Começar do zero</button></div>
   </form>
 </div>
 <div id="abre">
@@ -272,6 +275,10 @@ window.__abre = (() => {
     document.head.append(s);
   };
   go(0);
+  // instalar como app: o navegador avisa quando dá, e aí o botão aparece na capa
+  const app = document.getElementById('bApp'); let pede = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); pede = e; app.hidden = false; }); addEventListener('appinstalled', () => { app.hidden = true; });
+  app.onclick = async () => { if (!pede) return; pede.prompt(); await pede.userChoice; pede = null; app.hidden = true; };
+  if (top === self && 'serviceWorker' in navigator) __abre.fim.then(() => { matchMedia('(display-mode:fullscreen),(display-mode:standalone)').matches && navigator.storage && navigator.storage.persist && navigator.storage.persist(); return navigator.serviceWorker.register('sw.js'); }).then(() => navigator.serviceWorker.ready).then(r => { const t = setInterval(() => { if (!__abre.pronto) return; clearInterval(t); r.active.postMessage([location.origin + location.pathname, ...performance.getEntriesByType('resource').map(x => x.name).filter(u => /^https?:/.test(u))]); }, 500); }).catch(() => { });
 }
 </script>
 </body>
