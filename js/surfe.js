@@ -14,7 +14,7 @@ import { Onda, ondas, pico, naOnda, pausaOndas, CRISTA } from './ondas.js';
 const PI = Math.PI, A = [0, 0], B = [0, 0], C0 = [0, 0], X_ = new T.Vector3(), Y_ = new T.Vector3(), Z_ = new T.Vector3(), tu = new T.Vector3(), tx = new T.Vector3(), M4 = new T.Matrix4(), EU = new T.Euler(0, 0, 0, 'YXZ'), c0 = new T.Vector3(), l0 = new T.Vector3();
 
 // ---------- a prancha ----------
-class Prancha {
+export class Prancha {
   constructor(o, x, j, V = 8) { Object.assign(this, { o, x, j, V, psi: 0, giro: 0, ar: 0, hy: 0, vy: 0, g: 0, sn: 0, chao: 0, bal: 0, p: new T.Vector3(), man: 0, uL: 0 }); }
   passo(dt, dir, pula) {
     const o = this.o; let ev = null; o.ponto(this.x, this.j - .3, A); o.ponto(this.x, this.j + .3, B); const dy = B[0] - A[0], dz = B[1] - A[1], l = Math.hypot(dy, dz) || 1e-3, m = l / .6; this.sn = dy / l; this.bal = Math.max(0, this.bal - dt); this.uL -= dt;
@@ -39,7 +39,7 @@ class Prancha {
   }
 }
 // ---------- o risco de espuma que fica na parede ----------
-class Rastro {
+export class Rastro {
   constructor() { this.n = 34; this.q = []; const I = []; for (let i = 0; i < this.n - 1; i++) { const v = i * 2; I.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); } const g = this.g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(this.n * 6), 3)); g.setAttribute('aT', new T.BufferAttribute(new Float32Array(this.n * 4), 2)); g.setIndex(I); this.m = new T.Mesh(g, new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: U, vertexShader: 'attribute vec2 aT; varying vec2 v; varying vec3 w; varying float d; void main(){ v=aT; w=position; vec4 m=viewMatrix*vec4(position,1.); d=-m.z; gl_Position=projectionMatrix*m; }', fragmentShader: `varying vec2 v; varying vec3 w; varying float d; uniform float uTime,uNight; uniform vec3 uLit,uShade; ${GLSL_FIN} float h(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
     void main(){ float b=abs(v.y), r=n(w.xy*2.6+w.z), lim=1.-v.x*.55-.25*r; if(b>lim) discard; float miolo=smoothstep(.55,.3,b+v.x*.5); float a=(1.-smoothstep(.55,1.,v.x))*mix(.95,.55,miolo); if(miolo>.5&&r<.45+v.x*.4) a*=.35; vec3 c=vec3(1.)*mix(uShade,uLit,.92)+vec3(.05,.4,.6)*uNight*.6; gl_FragColor=vec4(fin(c,d*.8),a); }` })); this.m.frustumCulled = false; this.m.renderOrder = 1; G.world.add(this.m); }
   passo(pr, dt) { const Q = this.q; if (!Q.length || Math.abs(Q[0].x - pr.x) > .42 || pr.ar && !Q[0].v) Q.unshift({ x: pr.x - .5, j: pr.j, t: 0, l: .2 + Math.min(.5, Math.abs(pr.giro) * .16), v: pr.ar ? 1 : 0 }); if (Q.length > this.n) Q.pop(); const P = this.g.attributes.position.array, D = this.g.attributes.aT.array; for (let i = 0; i < this.n; i++) { const q = Q[Math.min(i, Q.length - 1)] || { x: 0, j: 3, t: 1, l: 0, v: 1 }; if (i < Q.length) { q.t += dt / 2.1; q.j = Math.min(14, q.j + dt * .55); } const w = q.v ? 0 : q.l + q.t * 1.1; pr.o.ponto(q.x, q.j - w * .55, A); pr.o.ponto(q.x, q.j + w * .55, B); P.set([q.x, A[0] + .05, A[1] - .06, q.x, B[0] + .05, B[1] - .06], i * 6); const t = i < Q.length ? Math.min(1, q.t) : 1; D.set([t, -1, t, 1], i * 4); } this.g.attributes.position.needsUpdate = this.g.attributes.aT.needsUpdate = true; }

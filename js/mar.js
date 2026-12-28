@@ -42,6 +42,7 @@ export const BICHOS = [
 ];
 const M4 = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(0, 0, 0, 'YXZ'), V = new T.Vector3(), S1 = new T.Vector3(1, 1, 1);
 const cards = [], solos = []; let sub, helice, avT = -99;
+export const oSub = () => sub; G.ancoraSub = () => ancora();
 export const fazBicho = e => e.make ? e.make() : new Creature(e.g);
 
 // ---------- o que não se mexe: corais, algas, naufrágio, fossa ----------

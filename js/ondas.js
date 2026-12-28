@@ -79,7 +79,7 @@ function abrePico(p) {
   for (const z of [46, 14]) nasce(p.zs + z);
 }
 function nasce(z = P.zs + 68) { const f = 1 + .3 * U.uWet.value, g = serie++ % 3 === 2 ? 1 : 0, w = P.x1 - P.x0; vivas.push(new Onda({ n: 72, x0: P.x0, x1: P.x1, e: [P.x0, P.x0 + 15, P.x1 - 20, P.x1 - 1], esc: .62, zs: P.zs, z, zn: z, H: (rnd(2, 2.45) + g * .45) * f, h: .1, xc: P.x0 - 9, quebra: 0, vp: w / 9.4, dir: 1 })); }
-G.reabrePico = () => abrePico(P); const VAI = { on: 0 }; export const pausaOndas = k => { VAI.on = k; vivas.forEach(o => o.m.visible = !k); if (sw) sw.visible = !k && !!P; };
+G.reabrePico = () => abrePico(P); G.fechaPico = () => abrePico(null); const VAI = { on: 0 }; export const pausaOndas = k => { VAI.on = k; vivas.forEach(o => o.m.visible = !k); if (sw) sw.visible = !k && !!P; };
 export function anda(o, dt) { // vem do fundo, cresce quando sente o raso, quebra de um lado para o outro e chega na areia só com espuma
   const d = o.z - o.zs, c = lerp(3.5, 6.2, SS(8, 52, d)); o.vz = -c; o.z -= c * dt; const cres = SS(68, 40, d), fim = SS(24, 1, d); o.h = o.H * lerp(.06, 1, cres) * lerp(1, .8, SS(16, 6, d)); o.dec = lerp(1, .34, fim); o.nasce = SS(66, 58, d); if (d < 43) { if (!o.quebra) { o.quebra = 1; const l = Math.hypot(clamp(pl.p.x, o.x0, o.x1) - pl.p.x, o.z - pl.p.z); if (l < 85) G.sfx.onda(clamp(1 - l / 95, .1, 1)); } o.xc += o.vp * dt * (d < 16 ? 1.8 : 1); } o.poe();
 }
