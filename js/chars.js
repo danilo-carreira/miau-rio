@@ -2,6 +2,7 @@
 import { G } from './state.js';
 import { T, U, Geo, inkMats, GLSL_FIN, comFormas, dobrada, forma } from './ink.js';
 import FORMAS from './formas.js';
+import { mascaraGeo, vidroMasc } from './mascara.js';
 
 // criatura = 1 malha + contorno; patas e rabo giram no shader (barato no celular)
 comFormas(FORMAS);
@@ -170,7 +171,7 @@ export function buildHero(look) {
   });
   const wc = { unicornio: ['#ffd1e6', '#d7c2ff', '#c2e6ff'], tucano: ['#2b2740', '#2b2740', '#ff9d2e'], capivara: ['#ffb84d', '#ff9d2e', '#ff7a2e'], dragao: ['#ff9d2e', '#ffb84d', '#ffd447'], borboleta: ['#ff7bb0', '#ffd447', '#49c6e5'], foguete: ['#ff5d5d', '#ff9d2e', '#ffd447'], som: ['#e8433f', '#ffd447', '#49b5ee'], sapo: ['#3f9e53', '#6cc24a', '#c9ec9a'], papagaio: ['#ff5d9d', '#ffd447', '#49c6e5'], cavaco: ['#c9772e', '#ffd447', '#7bcf6a'], prancha: ['#49c6e5', '#fffaf0', '#ff7a5c'], rosa: ['#ffffff', '#fff0f7', '#ffd3e6'], azul: ['#8fc4f5', '#cfe6ff', '#ffb258'], nada: ['#ffffff', '#e4f6df', '#9fdc9a'], asas: ['#ffffff', '#f2f6ff', '#dfe8fb'], fada: ['#ffc2ee', '#d9c2ff', '#b8f0ff'] }[look.mochila]; H.asas = look.mochila === 'asas' || look.mochila === 'fada' ? .82 : .01;
   for (const s of [-1, 1]) { const w = add(s < 0 ? 'wingL' : 'wingR', H.pack, s * .1, .08, 0, g => { for (let i = 0; i < 4; i++) g.sph(s * (.2 + i * .13), .1 - i * .055, 0, .2 - i * .02, .085, .025, wc[Math.min(2, i)], { rz: s * (.55 - i * .3), seg: 8 }); }); w.scale.setScalar(H.asas); w.visible = H.asas > .06; }
-  H.masc = add('snorkel', H.head, 0, .27, 0, g => { g.box(0, .07, .37, .44, .2, .08, '#8fe0f5'); g.tor(0, .07, .39, .2, .035, '#ff5d9d', { seg: 14 }); g.bar([.34, -.12, .25], [.4, .55, .1], .035, '#ffd447', { seg: 6 }); }); H.masc.visible = false;
+  H.masc = add('snorkel', H.head, 0, 0, 0, g => mascaraGeo(g, look.h || 'menina', !ABERTO.includes(look.orelha))); H.masc.add(vidroMasc()); H.masc.visible = false;
   H.capa = add('elmo', H.head, 0, .27, -.02, g => { g.half(0, -.02, -.02, .55, .57, .55, '#7a55c7', { seg: 18 }); g.box(0, .12, .47, .54, .1, .12, '#ffd447'); for (const s of [-1, 1]) g.cone(s * .29, .58, 0, .14, .26, '#7a55c7', { rz: -s * .3, seg: 5 }); }); H.capa.visible = false;
   // boia para nadar
   H.boia = part(g => { g.tor(0, 0, 0, .34, .12, '#ffe066', { rx: Math.PI / 2, seg: 18 }); g.sph(0, .2, .42, .12, .16, .12, '#ffe066', { seg: 9 }); g.sph(0, .36, .45, .11, .1, .11, '#ffe066', { seg: 9 }); g.cone(0, .35, .59, .05, .12, '#ff8a3c', { rx: Math.PI / 2, seg: 6 }); for (const s of [-1, 1]) g.sph(s * .06, .4, .53, .02, .024, .015, '#1d1420', { seg: 5 }); }); H.boia.position.y = .5; H.boia.visible = false; body.add(H.boia);

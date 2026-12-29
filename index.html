@@ -8,12 +8,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="img/app-192.png">
 <link rel="apple-touch-icon" href="img/app-cheio.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000"><meta name="color-scheme" content="only light">
 <link rel="preload" as="image" href="img/porkho.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Comic+Neue:wght@700&display=swap">
 <style>
 /* Gibi: papel creme, nanquim, amarelo de narração, rosa e azul de destaque */
-:root{color-scheme:light;--ink:#17121f;--papel:#fffdf6;--am:#ffd447;--ro:#ff5d9d;--az:#49c6e5;--ve:#43b86a;--t:"Bangers","Comic Neue",Impact,sans-serif;--c:"Comic Neue","Comic Sans MS",sans-serif}
+:root{color-scheme:only light;--ink:#17121f;--papel:#fffdf6;--am:#ffd447;--ro:#ff5d9d;--az:#49c6e5;--ve:#43b86a;--t:"Bangers","Comic Neue",Impact,sans-serif;--c:"Comic Neue","Comic Sans MS",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;overflow:hidden;background:#49c6e5;color:var(--ink);font:700 17px/1.3 var(--c);overscroll-behavior:none;-webkit-user-select:none;user-select:none;touch-action:none}
 #jogo{position:fixed;inset:0;overflow:hidden;overflow:clip}
@@ -277,7 +277,7 @@ window.__abre = (() => {
   const bar = document.querySelector('#carga i'), msg = document.getElementById('msg');
   const srcs = ['https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js', 'https://unpkg.com/three@0.160.0/build/three.min.js'];
   const fail = t => { msg.textContent = t; __abre.falhou && __abre.falhou(); };
-  for (const f of 'main ink world moda solo sky state chars turma formas fx player fisica play content cats life gente audio moradores snap mar games castelo reino ui casa portas bichos niteroi avenida ponte cidade balanco tunel ruas gavea recreio oeste kartodromo assombrado bruxa vulcao dinos historia volei porao varinha km kart ilha aeroporto lojas platina mar2 historia2 novas clima parque gruta niemiau livro2 ondas surfe abertura livro2cap jacare trem jogos3 onibus farol reino2 mapa praia objetos caverna instala'.split(' ')) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `./js/${f}.js`; document.head.append(l); } // baixa tudo já, mas só liga o jogo depois que o logo começou
+  for (const f of 'main ink world moda solo sky state chars turma formas fx player fisica play content cats life gente audio moradores snap mar games castelo reino ui casa portas bichos niteroi avenida ponte cidade balanco tunel ruas gavea recreio oeste kartodromo assombrado bruxa vulcao dinos mascara historia volei porao varinha km kart ilha aeroporto lojas platina mar2 historia2 novas clima parque gruta niemiau livro2 ondas surfe abertura livro2cap jacare trem jogos3 onibus farol reino2 mapa praia objetos caverna instala'.split(' ')) { const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = `./js/${f}.js`; document.head.append(l); } // baixa tudo já, mas só liga o jogo depois que o logo começou
   const go = i => {
     const s = document.createElement('script'); s.src = srcs[i];
     s.onload = () => { bar.style.width = '28%'; __abre.comecou.then(() => import('./js/main.js')).then(m => m.default()).catch(e => { console.error(e); fail('Ops! O desenho borrou. Feche e abra de novo.'); }); };

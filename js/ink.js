@@ -423,7 +423,7 @@ export const THIN = inkMats({ width: .6 });
 export function miudo(a, fino) { const n = a.length / 3, M = fino ? 32767 : 127, q = fino ? new Int16Array(n * 4) : new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, a[i * 3 + k])) * M); return new T.BufferAttribute(q, 4, true); }
 export function corMiuda(a) { const n = a.length / 3, q = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(0, Math.min(1, a[i * 3 + k])) * 255); q[i * 4 + 3] = 255; } return new T.BufferAttribute(q, 4, true); }
 const cache = new Map();
-function prim(key, make) {
+export function prim(key, make) {
   let q = cache.get(key); if (q) return q;
   let g = make(); const p = g.attributes.position.array, n = g.attributes.normal.array, uv = g.attributes.uv ? g.attributes.uv.array : new Float32Array(p.length / 3 * 2);
   const idx = g.index ? Array.from(g.index.array) : Array.from({ length: p.length / 3 }, (_, i) => i);
