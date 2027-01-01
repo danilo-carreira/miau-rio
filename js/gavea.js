@@ -1,6 +1,6 @@
 // Pedra da Gávea: a trilha começa numa placa em São Conrado, dá a volta na pedra e chega ao topo, com mirante, luneta e rampa de asa-delta.
 import { seeded, rnd } from './ink.js';
-import { H, CITY, GAVEA, MOEDAS, chunk, boxS, cylS, caixaS, subida, escadaria, arvoreta, lamp, placa } from './world.js';
+import { H, CITY, GAVEA, MOEDAS, pes, chunk, boxS, cylS, caixaS, subida, escadaria, arvoreta, lamp, placa } from './world.js';
 import { banco } from './cidade.js';
 import { G, store } from './state.js';
 import { pl, startGlider } from './player.js';
@@ -22,14 +22,14 @@ export function buildGavea() {
   { const a = .1, px = X + Math.sin(a) * 13, pz = Z + Math.cos(a) * 13, h = H(px, pz); g.cyl(px, h + .7, pz, .12, 1.4, '#5b606e', { seg: 7 }); g.cyl(px, h + 1.6, pz + .1, .2, 1.3, '#2d7fc4', { rx: 1.35, seg: 12 }); g.cyl(px, h + 1.72, pz + .74, .26, .16, '#ffd447', { rx: 1.35, seg: 12 }); cylS(px, pz, .3, h - .5, h + 1.8); }
   for (let i = 0; i < 9; i++) { const a = 2.6 + i * .42 + R() * .2, r = 13 + R() * 6; if (Math.hypot(Math.sin(a) * r + 17, Math.cos(a) * r + 9) < 6) continue; arvoreta(X + Math.sin(a) * r, Z + Math.cos(a) * r, .8 + R() * .3, ['#3fae5d', '#5cbd52', '#2f9a55'][i % 3]); } for (let i = 0; i < 8; i++) MOEDAS.push([X + Math.sin(i * .785) * 9.4, y + .95, Z + Math.cos(i * .785) * 9.4]);
   { // rampa de asa-delta, virada para o alvo de São Conrado
-    const { x, z } = RAMPA, h = H(x, z), q = chunk(x, z), s = Math.sin(VOO), k = Math.cos(VOO); q.at(x, h, z, VOO); for (let i = 0; i < 7; i++) q.box(0, .16 + i * .012, -2.4 + i * .85, 3.6, .14, .8, i % 2 ? '#c98f58' : '#b67c48'); for (const e of [-1, 1]) { q.cyl(e * 1.6, -1.2, 3, .13, 2.8, '#8a5a3a', { seg: 6 }); q.cyl(e * 2.4, 1.3, -1.8, .08, 2.6, '#8a5a3a', { seg: 6 }); } q.quad(0, 2.7, -1.8, 5.4, 2.4, '#ff6b4a', { fx: [7, 1, 3] }); q.cone(2.9, 3.2, -1.8, .3, 1.5, '#ffd447', { rz: -PI / 2, seg: 8, fx: [12, .06] }); q.off(); caixaS(x, z, VOO, 0, .15, 3.6, 5.8, h - .6, h + .28); placa('ASA-DELTA', x - s * 3.4 + k * 2.6, h + 2.6, z - k * 3.4 - s * 2.6, VOO + PI, 2.8); q.cyl(x - s * 3.4 + k * 2.6, h + 1.3, z - k * 3.4 - s * 2.6, .08, 2.6, '#8a5a3a', { seg: 6 }); }
+    const { x, z } = RAMPA, h = H(x, z), q = chunk(x, z), s = Math.sin(VOO), k = Math.cos(VOO); q.at(x, h, z, VOO); for (let i = 0; i < 7; i++) q.box(0, .16 + i * .012, -2.4 + i * .85, 3.6, .14, .8, i % 2 ? '#c98f58' : '#b67c48'); for (const e of [-1, 1]) q.bar([e * 1.5, .06, -2.6], [e * 1.5, .06, 2.7], .1, '#8a5a3a', { seg: 6 }); q.bar([-1.5, 0, 2.3], [1.5, 0, 2.3], .11, '#8a5a3a', { seg: 6 }); q.quad(0, 2.7, -1.8, 5.4, 2.4, '#ff6b4a', { fx: [7, 1, 3] }); q.cone(2.9, 3.2, -1.8, .3, 1.5, '#ffd447', { rz: -PI / 2, seg: 8, fx: [12, .06] }); q.off(); pes(x, z, VOO, h + .05, [[-1.5, 2.4], [1.5, 2.4]]); pes(x, z, VOO, h + 2.7, [[-2.4, -1.8], [2.4, -1.8]], .08, 9); caixaS(x, z, VOO, 0, .15, 3.6, 5.8, h - .6, h + .28); placa('ASA-DELTA', x - s * 3.4 + k * 2.6, h + 2.6, z - k * 3.4 - s * 2.6, VOO + PI, 2.8); q.cyl(x - s * 3.4 + k * 2.6, h + 1.3, z - k * 3.4 - s * 2.6, .08, 2.6, '#8a5a3a', { seg: 6 }); }
 }
 let t = 0, ing = 0;
 export function updateGavea(dt) {
   if (!TOPO || G.mode !== 'jogo' || G.mission || G.drive) return; const p = pl.p, d = near(X, Z); if (d > 110) return; const foi = (G.save.marcas.dif || []).includes('gavea');
   if (pl.st === 'livre' && near(RAMPA.x, RAMPA.z) < 3.6 && p.y > TOPO.y - 4) offer('Voar de asa-delta', 'asa', .5, () => { pl.yaw = VOO; G.cam.yaw = VOO + PI; startGlider(); });
   if (d < 12 && p.y > TOPO.y - 2 && pl.on && G.marca('dif', 'gavea')) { store(); G.sfx.vence(); confetti(p, 80); burst(SH.estrela, p, 20, { c: '#ffd447' }); pow('CHEGUEI AO TOPO!', p, { dy: 2.8, s: 56, c: '#6fd66b' }); G.ganha(40, 'Topo da Pedra da Gávea!'); G.hint = null; setTimeout(() => G.mode === 'jogo' && G.ui.caption('Que vista! Suba na rampa e desça voando de asa-delta até o alvo na areia.'), 1800); }
-  if (foi || pl.st === 'asa' || pl.st === 'aviao' || p.y > TOPO.y - 6) return;
+  if (foi || pl.st === 'asa' || pl.st === 'aviao' || pl.st === 'heli' || p.y > TOPO.y - 6) return;
   if ((t -= dt) < 0 && d < 88 && !G.rota) { t = 4; if (G.marca('dica', 'gavea')) { G.ui.caption('Dá para subir a Pedra da Gávea! A trilha começa na placa, em São Conrado. Siga a seta.'); G.hint = { x: PE.x, z: PE.z, t: 60 }; } }
   // quem tenta subir pela parede ganha a dica do caminho certo
   ing = pl.esc || pl.cai ? ing + dt : 0; if (ing > 1.6) { ing = -14; G.ui.caption('Aqui a pedra é lisa demais! Suba pela trilha: siga a seta até a placa.'); G.hint = { x: PE.x, z: PE.z, t: 60 }; }

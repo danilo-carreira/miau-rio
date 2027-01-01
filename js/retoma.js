@@ -8,6 +8,7 @@ import { npcs, M } from './play.js';
 import { ir, voar } from './games.js';
 import { mergulha, pilota } from './mar.js';
 import { voaVara } from './varinha.js';
+import { voltaHeli } from './heli.js';
 import { portas } from './portas.js';
 import { casa, entraCasa } from './casa.js';
 import { loja } from './lojas.js';
@@ -35,7 +36,7 @@ G.anota = () => {
 function poe([x, y, z, yaw]) { const q = { x, z }; push(q, .4, y + .1); setPos(q.x, Math.max(y, ground(q.x, q.z, y + 1).y) + .05, q.z, yaw); pl.on = true; G.cam.look.copy(pl.p); }
 // quem voava ou nadava continua voando ou nadando
 const solto = (p, liga) => { setPos(...p); liga(); pl.p.set(p[0], p[1], p[2]); pl.yaw = p[3]; G.cam.yaw = p[3] + Math.PI; G.cam.look.copy(pl.p); };
-const VOLTA = { aviao: p => { solto(p, () => voar(null, 1)); pl.sp = 18; }, sub: p => solto(p, pilota), mergulho: p => solto(p, mergulha), varinha: p => solto(p, () => voaVara(1)), asa: p => solto(p, startGlider) };
+const VOLTA = { heli: p => solto(p, () => voltaHeli(p)), aviao: p => { solto(p, () => voar(null, 1)); pl.sp = 18; }, sub: p => solto(p, pilota), mergulho: p => solto(p, mergulha), varinha: p => solto(p, () => voaVara(1)), asa: p => solto(p, startGlider) };
 const ENTRA = {
   casa: o => { entraCasa(); setTimeout(() => { if (casa.on) setPos(...o.p); }, 560); }, // a folha do gibi leva meio segundo para virar
   loja: () => { const d = portas.map(d => [Math.hypot(d.x - pl.p.x, d.z - pl.p.z), d]).sort((a, b) => a[0] - b[0])[0]; if (d && d[0] < 5) d[1].entra(d[1]); },

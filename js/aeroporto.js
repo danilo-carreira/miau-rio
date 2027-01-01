@@ -37,7 +37,7 @@ export function buildAeroporto() {
   const g = new Geo(); jato(g, '#7bcf6a', '#ff7a5c'); voo = g.mesh(inkMats({ width: 1.1 })); voo.rotation.order = 'YXZ'; voo.visible = false; root.add(voo);
 }
 // chega pela baía, para na cabeceira, espera e decola; se tem alguém na pista, ele aguarda
-const pistaLivre = () => !(pl.p.x > X0 - 6 && pl.p.x < X1 + 4 && Math.abs(pl.p.z - ZP) < 11 && pl.p.y < 9) && pl.st !== 'aviao';
+const pistaLivre = () => !(pl.p.x > X0 - 6 && pl.p.x < X1 + 4 && Math.abs(pl.p.z - ZP) < 11 && pl.p.y < 9) && pl.st !== 'aviao' && pl.st !== 'heli';
 export function updateAeroporto(dt) {
   V.t -= dt; const alto = CITY; if (V.f !== 'fora' && pl.st === 'aviao') { V.f = 'fora'; V.t = 20; voo.visible = false; }
   if (V.f === 'fora') { voo.visible = false; if (V.t < 0 && pistaLivre()) { V.f = 'chega'; V.x = 768; V.yaw = -Math.PI / 2; V.v = 40; } return; }

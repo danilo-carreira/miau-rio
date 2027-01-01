@@ -200,6 +200,11 @@ void main(){
   vec3 N = normalize(vN), c = vC; float glow = 0., flat_ = 0., liso = 0.; float ty = floor(vFx.x+.5);
   vec3 ink = vec3(.10,.08,.13);
   float near_ = 1. - smoothstep(35., 95., vD);
+  if(ty == 5. && N.y < .74 && vFx.y < .5 && vD < 64.){                  // paredão: frisos e degrauzinhos da pedra, para a subida ter onde apoiar os olhos
+    float k = (1. - smoothstep(26., 64., vD))*smoothstep(.74, .58, N.y); vec2 q = vec2((abs(N.x) > abs(N.z) ? vW.z : vW.x)*.52, vW.y*.95); q.x += 7.*h21(vec2(floor(q.y), 5.)); vec2 i2 = floor(q), f2 = fract(q) - .5; float r = h21(i2 + 31.);
+    c *= 1. + .07*k*(smoothstep(.49, .53, vno(vec2(q.x*.8, vW.y*.42) + 3.)) - .5);
+    if(r > .38){ float s = fract(r*13.7), e = f2.y - (s - .5)*.5 - .06*sin(f2.x*7. + r*50.), m = smoothstep(.20 + .24*s, .12 + .20*s, abs(f2.x))*k, w = fwidth(vW.y)*.7 + .001; c = mix(c, c*.60, smoothstep(.030 + w, .018, abs(e))*m); c *= 1. + .13*m*smoothstep(.20, .03, e)*step(.03, e); }
+  }
   if((ty == 2. || ty == 5. || ty == 6. || ty == 10.) && N.y < .4){ c *= ty == 10. ? .86 : 1.; ty = 0.; }   // desenho de chão não sobe pela lateral
   if(ty == 1. || ty == 8.){                       // fachada: janelas com reflexo, cortina, floreira e, às vezes, um gato
     vec2 id = floor(vFx.yz), f = fract(vFx.yz), lo = ty == 1. ? vec2(.24,.26) : vec2(.12,.30), hi = 1. - lo*vec2(1.,.75);

@@ -11,18 +11,18 @@ import { el, mk, open } from './ui.js';
 const PI = Math.PI, near = (x, z) => Math.hypot(x - pl.p.x, z - pl.p.z);
 // nome, x, z e o lado da rua (o ponto olha para ela), região
 export const PONTOS = [
-  ['Praça dos Miados', 57, 56, 0, 'Zona Sul'], ['Lagoa', -62, -16, PI, 'Zona Sul'], ['São Conrado', -334, 93.4, PI, 'Zona Sul'],
+  ['Praça dos Miados', 57, 56, 0, 'Zona Sul'], ['Lagoa', -59.3, -16, PI, 'Zona Sul'], ['São Conrado', -334, 93.4, PI, 'Zona Sul'],
   ['Centro', 97, -316.1, 0, 'Centro'], ['Central do Trem', 52, -392, PI, 'Centro'], ['Porto dos Murais', 150, -438, PI, 'Centro'], ['Estádio Miaucanã', -4, -342, -PI / 2, 'Centro'], ['Aeroporto', 262, -285.9, PI, 'Centro'],
   ['Quinta da Boa Vista', -166, -485, PI, 'Zona Norte'], ['Méier', -406, -438, PI, 'Zona Norte'], ['Cachambi', -460, -562, PI, 'Zona Norte'], ['Piedade', -600, -484, PI, 'Zona Norte'], ['Madureira', -768, -437.8, PI, 'Zona Norte'], ['Parque Madureira', -775, -578, 0, 'Zona Norte'],
   ['Feira da Sanfona', -196, -749.9, 0, 'Avenida'], ['Piscinão do Miau', -505, -749.3, 0, 'Avenida'], ['Circo do Miau', -668, -750.5, 0, 'Avenida'],
   ['Barra Shopping', -706, -41.6, 0, 'Barra'], ['Lagoa dos Jacarés', -704, 81, 0, 'Barra'], ['Praia da Barra', -676, 136.4, 0, 'Barra'], ['Bosque da Barra', -1158, -35.6, 0, 'Recreio'], ['Praia da Reserva', -1262, 139.4, 0, 'Recreio'], ['Recreio', -1442, -20.4, PI, 'Recreio'], ['Pedra do Pontal', -1518, 139.4, 0, 'Recreio'],
-  ['Praia de Icaraí', 795, 76, 0, 'Niterói'], ['Campo de São Bento', 835, 40, -PI / 2, 'Niterói'], ['Centro de Niterói', 892, -8.1, 0, 'Niterói'],
+  ['Praia de Icaraí', 795, 76, 0, 'Niterói'], ['Campo de São Bento', 833.55, 54, -PI / 2, 'Niterói'], ['Centro de Niterói', 892, -8.1, 0, 'Niterói'],
 ].map(([n, x, z, ry, reg], i) => ({ n, x, z, ry, reg, i, s: Math.sin(ry), c: Math.cos(ry) }));
 const RUMO = p => p.ry - PI / 2, FORA = 3.1; // o ônibus encosta com a porta do lado da calçada
 let bus, V = null, esperaT = 0;
 
 function abrigo(p) {
-  const { x, z, ry, s, c } = p, y = PAV, g = chunk(x, z); if (ground(x, z, 2.4).y < PAV - .03) { const a = x - s * .5, b = z - c * .5; g.bot(a, .7, b, 9.6, PAV - .7, 3.4, '#ddd8d2', { ry, fx: [10] }); caixaS(x, z, ry, 0, -.5, 9.6, 3.4, 0, PAV); }
+  const { x, z, ry, s, c } = p, y = PAV, g = chunk(x, z); if (Math.min(ground(x, z, 2.4).y, ground(x + s * .6, z + c * .6, 2.4).y) < PAV - .03) { const a = x - s * .5, b = z - c * .5; g.bot(a, .7, b, 9.6, PAV - .7, 3.4, '#ddd8d2', { ry, fx: [10] }); caixaS(x, z, ry, 0, -.5, 9.6, 3.4, 0, PAV); }
   g.at(x, y, z, ry); g.box(0, 2.72, -.35, 5.4, .16, 2, '#2d7fc4'); g.box(0, 2.84, -.35, 5.1, .1, 1.7, '#49a5e8'); for (const e of [-1, 1]) { g.cone(e * 1.9, 3.2, -.35, .36, .7, '#2d7fc4', { seg: 4, ry: PI / 4 }); g.cone(e * 1.9, 3.12, -.2, .2, .46, '#ffb3d2', { seg: 4, ry: PI / 4 }); g.cyl(e * 2.45, 1.35, -1.2, .07, 2.7, '#fffaf0', { seg: 7 }); g.cyl(e * 2.45, 1.35, .45, .07, 2.7, '#fffaf0', { seg: 7 }); }
   g.box(0, 1.5, -1.22, 4.8, 1.9, .07, '#bfe9f5', { fx: [4] }); g.box(1.35, 1.55, -1.17, 1.5, 1.3, .05, '#fffaf0'); for (let i = 0; i < 5; i++) { g.sph(.85 + i * .25, 1.35 + Math.sin(i * 1.7) * .3, -1.12, .07, .07, .03, ['#ff5d9d', '#ffd447', '#49c6e5', '#7bcf6a', '#8f7bea'][i], { seg: 7, fx: [13] }); if (i) g.bar([.6 + i * .25, 1.35 + Math.sin(i * 1.7 - 1.7) * .3, -1.13], [.85 + i * .25, 1.35 + Math.sin(i * 1.7) * .3, -1.13], .02, '#3b4457', { seg: 3 }); }
   g.box(-.9, .5, -.75, 2.7, .12, .55, '#d98b4a'); g.box(-.9, .86, -1.02, 2.7, .4, .08, '#d98b4a'); for (const e of [-1, 1]) g.box(-.9 + e * 1.1, .24, -.75, .1, .48, .45, '#3b4457'); g.cyl(3.4, 1.6, .5, .07, 3.2, '#fffaf0', { seg: 7 }); g.cyl(3.4, 3.3, .5, .55, .12, '#ffd447', { rx: PI / 2, seg: 20 }); g.box(3.4, 3.34, .58, .62, .4, .06, '#2d7fc4'); for (const e of [-1, 1]) { g.sph(3.4 + e * .17, 3.1, .6, .08, .08, .04, '#17121f', { seg: 7 }); g.cone(3.4 + e * .2, 3.62, .58, .09, .18, '#2d7fc4', { seg: 4 }); } g.off();

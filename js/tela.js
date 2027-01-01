@@ -15,7 +15,7 @@ const N = [
 ];
 export const tela = { q: 0, fps: 0, placa: '', trava: 0 };
 const CH = 'miau-tela'; let ax = 0, az = 0, bx = 0, by = 0, bz = 0, ren, aplica, salvo = {}, quadro = 0, t = 0, nf = 0, espera = 3, ruins = 0, bom = 0, piso = 0, antes = null, fixo = 0, so30 = 0, solta = 0, tranco = 0;
-const guarda = () => { try { localStorage.setItem(CH, JSON.stringify({ q: tela.q })); } catch (e) { } };
+const guarda = () => { try { localStorage.setItem(CH, JSON.stringify(fixo === 2 ? { q: tela.q, fixo: 1 } : { q: tela.q })); } catch (e) { } }; // fixo 2: quem joga escolheu no menu
 
 // palpite para a primeira vez: placas de vídeo de celulares simples já começam leves
 export function palpite() {
@@ -25,8 +25,12 @@ export function palpite() {
 }
 export function iniciaTela(r, f) {
   ren = r; aplica = f; try { const g = r.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); tela.placa = String(g.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : g.RENDERER)); } catch (e) { }
-  try { salvo = JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) { } fixo = salvo.fixo || 0; const sabe = Number.isInteger(salvo.q), q = sabe ? clamp(salvo.q, 0, N.length - 1) : palpite(); piso = sabe ? Math.max(0, q - 1) : 0; muda(q, 1); // a cada vez que abre, pode tentar subir um degrau só
+  try { salvo = JSON.parse(localStorage.getItem(CH)) || {}; } catch (e) { } fixo = salvo.fixo ? 2 : 0; const sabe = Number.isInteger(salvo.q), q = sabe ? clamp(salvo.q, 0, N.length - 1) : palpite(); piso = sabe ? Math.max(0, q - 1) : 0; muda(q, 1); // a cada vez que abre, pode tentar subir um degrau só
 }
+// escolha no menu: -1 volta para a automática, que recomeça do palpite e mede de novo
+export const NIVEIS = [['Automática', 'O jogo escolhe pelo celular'], ['Máxima', 'A mais bonita'], ['Alta', 'Bonita e mais ligeira'], ['Média', 'Equilibrada'], ['Leve', 'Para quando trava um pouco'], ['Bem leve', 'Para quando trava muito']];
+export const escolhida = () => fixo === 2 ? tela.q : -1;
+export function escolhe(q) { fixo = q < 0 ? 0 : 2; antes = null; piso = so30 = solta = tela.trava = 0; muda(q < 0 ? palpite() : q); }
 export const nitidez = () => Math.min(devicePixelRatio || 1, N[tela.q].pr);
 export function muda(q, calado) {
   tela.q = G.nivelQ = q; const o = N[q]; Object.assign(VISTA, o); U.uFino.value = q > 1 ? 0 : 1;
@@ -40,7 +44,7 @@ export const pula = ms => tela.trava && ms < 30;
 
 export function mede(dt) {
   if (document.hidden || G.mode !== 'jogo' && G.mode !== 'filme') { t = nf = tranco = 0; return; } if (dt < .24) tranco = 0; else if (++tranco < 4) { t = nf = 0; return; } // um tranco sozinho não conta; quatro seguidos, sim if (espera > 0) { espera -= dt; return; }
-  t += dt; nf++; if (t < 1.2 || nf < 12 && t < 2.4) return; const ms = t / nf * 1000; t = nf = 0; tela.fps = Math.round(1000 / ms); if (fixo) return; const q = tela.q, lim = q > 2 || so30 ? 37 : 24;
+  t += dt; nf++; if (t < 1.2 || nf < 12 && t < 2.4) return; const ms = t / nf * 1000; t = nf = 0; tela.fps = Math.round(1000 / ms); if (fixo === 2 && ms > 48 && tela.q < N.length - 1 && ++ruins === 4) G.ui.toast('Está travando? Em Pausa, toque em Imagem e escolha Automática.', 'olho'); if (fixo) return; const q = tela.q, lim = q > 2 || so30 ? 37 : 24;
   if (tela.trava ? ms > 38 : ms > lim) {
     bom = 0; if (++ruins < 2) return;
     if (q === N.length - 1) { tela.trava = 0; solta = 1; ruins = 0; return; }
@@ -51,4 +55,4 @@ export function mede(dt) {
   if (ms < 18.5 && q > piso) { bom += 1.2; if (bom > 14) { antes = null; muda(q - 1); } } else bom = 0; // sobrou fôlego: sobe um degrau, e nunca volta ao que já travou
 }
 // uma linha no menu de pausa, para um adulto conferir o que o jogo escolheu
-export const comoEsta = () => { const m = tela.placa.match(/(Mali-[\w ]*\w|Adreno[^,]*\d|PowerVR[^,]*\w|Xclipse[^,]*\w|Apple[^,)]*\w)/); return `Imagem ${['máxima', 'alta', 'média', 'leve', 'bem leve'][tela.q]}${tela.fps ? ` · ${tela.fps} quadros por segundo` : ''}${m ? ' · ' + m[1].replace(/\(TM\) ?/, '') : ''}`; };
+export const comoEsta = () => { const m = tela.placa.match(/(Mali-[\w ]*\w|Adreno[^,]*\d|PowerVR[^,]*\w|Xclipse[^,]*\w|Apple[^,)]*\w)/); return `Imagem ${NIVEIS[tela.q + 1][0].toLowerCase()}${fixo === 2 ? '' : ', no automático'}${tela.fps ? ` · ${tela.fps} quadros por segundo` : ''}${m ? ' · ' + m[1].replace(/\(TM\) ?/, '') : ''}`; };

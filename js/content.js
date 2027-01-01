@@ -94,6 +94,7 @@ NPCS.push(
   { id: 'zuca', j: 1, n: 'Zuca Bandeirada', at: [-702.6, -113.4], ry: -1.57, q: ['kart'], o: { s: SKINS[4], h: '#1b1822', hs: 'rabo', c: '#e8433f', p: '#fffdf6', slv: 1, x: 'bone', xc: '#ffd447', stripe: 1 } },
   { id: 'bia', j: 1, n: 'Bia Rolimã', at: [-221.6, 172.4], ry: .2, q: ['rolima'], o: { s: SKINS[4], h: '#1b1822', hs: 'black', c: '#ff5d9d', p: '#2d5fc4', short: 1, x: 'bone', xc: '#49c6e5' } },
   { id: 'soneca', j: 1, n: 'Palhaço Soneca', at: [-679, -763], ry: .4, q: ['canhao'], o: { s: SKINS[2], h: '#ff5d9d', hs: 'black', c: '#ffd447', p: '#7a55c7', nariz: 1, stripe: 1, slv: 1, x: 0 } },
+  { id: 'dalva', j: 1, n: 'Capitã Dalva', at: [-181.6, 12.4], ry: 2.2, q: ['resgate'], o: { s: SKINS[4], h: '#1b1822', hs: 'coque', c: '#ff8a3c', p: '#2d3a5f', slv: 1, x: 'oculos', stripe: 1 } },
   { id: 'vivi', j: 1, n: 'Vivi Manchete', at: [14.8, 106.4], ry: -1.2, q: ['volei'], o: { s: SKINS[3], h: '#1b1822', hs: 'rabo', c: '#ff5d9d', p: '#2d7fc4', short: 1, x: 'testeira', xc: '#ffd447' } },
   { id: 'caju', j: 1, n: 'Caju', at: [54, 114], ry: 2.9, q: ['surfe'], o: { s: SKINS[2], h: '#e0a24a', hs: 'longo', c: '#ff7bb0', p: '#2d7fc4', short: 1, prancha: '#49c6e5' } },
   { id: 'leo', j: 1, n: 'Comandante Léo', at: [280.5, -229.8], ry: 3.14, q: ['argolas', 'presentes'], o: { s: SKINS[1], h: '#4a2f22', hs: 'curto', c: '#2d5fc4', p: '#33303f', slv: 1, x: 'oculos', bigode: 1 } },

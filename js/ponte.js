@@ -25,7 +25,7 @@ export function buildPonte() {
     if (vao) { for (const s of [-1, 1]) g.box(x + 2.5, m - 1.7, PONTE + s * 3.1, 5.2, 1.9, 1.8, '#6f98c8', { rz }); if (i % 2) g.box(x + 2.5, m - 1.5, PONTE, .5, 1.2, 5, '#5f86b8', { rz }); }
     else if (i % 5 === 0 && a > 3.6) { for (const s of [-1, 1]) { g.bot(x, -9.5, PONTE + s * 3.4, 1.7, a + 8.2, 1.5, '#b9bec9'); g.bot(x, -1.2, PONTE + s * 3.4, 2.6, 1.9, 2.4, '#a7adbb'); cylS(x, PONTE + s * 3.4, 1.4, -10, a - 1.2, {}); } g.box(x, a - 1.2, PONTE, 2, .8, 9.6, '#c5cad5'); }
     if (i % 5 === 2) lamp(x, PONTE + (i % 2 ? 5.2 : -5.2), a); if (i % 3 === 0 && x > 215) moeda(x, PONTE + Math.sin(i) * 3, a);
-    if (x % 100 === 3) { g.cyl(x, a + 1.2, PONTE - 5.9, .06, 1.6, '#8d96a8', { seg: 5 }); g.box(x, a + 1.9, PONTE - 5.9, .7, .8, .08, '#1d7a4c'); g.box(x, a + 1.9, PONTE - 5.84, .5, .16, .04, '#fffaf0'); }
+    if (x % 100 === 3) { g.cyl(x, a + 1.1, PONTE - 5.8, .06, 1.9, '#8d96a8', { seg: 5 }); g.box(x, a + 1.9, PONTE - 5.9, .7, .8, .08, '#1d7a4c'); g.box(x, a + 1.9, PONTE - 5.84, .5, .16, .04, '#fffaf0'); }
   }
   for (const x of [390, 470]) for (const s of [-1, 1]) { const g = chunk(x, PONTE); g.bot(x, -10, PONTE + s * 3.8, 4.4, ponteY(x) + 9.2, 3.2, '#a7adbb'); g.bot(x, -1.5, PONTE + s * 3.8, 7, 2.6, 5.4, '#8f96a6'); for (let k = 0; k < 3; k++) g.bot(x, 1.4 + k * 1.6, PONTE + s * 3.8, 4.5, .8, 3.3, k % 2 ? '#fffaf0' : '#e8433f'); boxS(x, PONTE + s * 3.8, 4.4, 3.2, -10, ponteY(x) - 1); g.sph(x, ponteY(x) - 3.4, PONTE + s * 5.6, .3, .3, .3, s > 0 ? '#ff5d5d' : '#6fd66b', { fx: [4], seg: 9 }); }
   for (let x = 203; x < 736; x += 20) solid({ x: x + 10, z: PONTE, hw: 10.3, hd: 5.7, y0: 0, y1: 0, f: ponteY });

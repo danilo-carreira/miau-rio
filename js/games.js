@@ -32,6 +32,7 @@ export const GAMES = [
   { k: 'perolas', h: 'marina', n: 'Caça às pérolas', d: 'Mergulhe e ache dez pérolas', i: 'mergulho', g: ['orelha', 'coral'] },
   { k: 'ovos', h: 'rex', n: 'Ovos fujões', d: 'Salve os ovos de dinossauro', i: 'ovo', g: ['casaco', 'jurassico'] },
   { k: 'jetski', h: 'guga', n: 'Jet-ski', d: 'Corra pelas argolas da baía', i: 'onda', g: ['casaco', 'neon'] },
+  { k: 'resgate', h: 'dalva', n: 'Helicóptero: resgate', d: 'Salve os gatinhos lá do alto', i: 'helice', g: ['casaco', 'resgate'] },
   { k: 'volei', h: 'vivi', n: 'Vôlei de praia', d: 'Receba, pule e corte. Quem faz 7 ganha!', i: 'bola', g: ['casaco', 'volei'] },
   { k: 'frescobol', h: 'fresca', n: 'Frescobol', d: 'Vinte batidas sem cair', i: 'bola', g: ['casaco', 'praia'] },
   { k: 'natal', h: 'noel', n: 'Estrelas de Natal', d: 'Ajude o Papai Noel', i: 'estrela', g: ['orelha', 'noel'] },
@@ -110,7 +111,7 @@ function estaciona(p = VAGA) { G.aviao = p; G.world.add(aviao); aviao.scale.setS
 const adeusVoo = b => b ? b.adeus && G.ui.toast(b.adeus, 'asa') : G.ui.toast('O aviãozinho voltou sozinho para o aeroporto.', 'aviao');
 // dá para pousar aqui? precisa de um pedaço reto e seco pela frente
 function pistaLivre() { const p = pl.p, s = Math.sin(pl.yaw), c = Math.cos(pl.yaw), y = topo(p.x, p.z); if (p.y - y > 16) return false; for (let d = 0; d <= 26; d += 5) { const x = p.x + s * d, z = p.z + c * d, q = { x, z }; if (Math.abs(topo(x, z) - y) > .75 || waterAt(x, z) > H(x, z) + .1 || push(q, 1.9, y, 3)) return false; } return true; }
-G.chamaAviao = () => estaciona(); export const oAviao = () => aviao; let fum = '#ffffff'; const topo = (x, z) => { let lim = 400, y = 0; for (let i = 0; i < 6; i++) { const q = ground(x, z, lim); y = q.y; if (!q.s || q.s.y0 < pl.p.y + 1.5) break; lim = q.s.y0 - .7; } return Math.max(y, waterAt(x, z)); }; // o que está bem acima de quem voa (castelo, nuvem, arco-íris) não conta: passa-se por baixo
+G.chamaAviao = () => estaciona(); export const oAviao = () => aviao; let fum = '#ffffff'; export const topo = (x, z) => { let lim = 400, y = 0; for (let i = 0; i < 6; i++) { const q = ground(x, z, lim); y = q.y; if (!q.s || q.s.y0 < pl.p.y + 1.5) break; lim = q.s.y0 - .7; } return Math.max(y, waterAt(x, z)); }; // o que está bem acima de quem voa (castelo, nuvem, arco-íris) não conta: passa-se por baixo
 let voo = null; // voo de agora: { b, passeio } · passeio: foi a criança que decolou, não uma brincadeira
 export function voar(b, livre) { // b: outra montaria com asas ({ m, x, y, z, yaw, dy, volta, adeus, passeio }) · livre: avião, sai de onde está parado
   livre = livre || b && b.passeio; voo = { b, passeio: livre }; G.bicho = !!b; const vel = b && b.vel || 21, giro = b && b.giro || 1.2, vivo = !!(b && b.vel); let leme = 0; // vivo: bicho obediente, vira mais fechado e responde na hora
