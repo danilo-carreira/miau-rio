@@ -44,7 +44,7 @@ export const pula = ms => tela.trava && ms < 30;
 
 export function mede(dt) {
   if (document.hidden || G.mode !== 'jogo' && G.mode !== 'filme') { t = nf = tranco = 0; return; } if (dt < .24) tranco = 0; else if (++tranco < 4) { t = nf = 0; return; } // um tranco sozinho não conta; quatro seguidos, sim if (espera > 0) { espera -= dt; return; }
-  t += dt; nf++; if (t < 1.2 || nf < 12 && t < 2.4) return; const ms = t / nf * 1000; t = nf = 0; tela.fps = Math.round(1000 / ms); if (fixo === 2 && ms > 48 && tela.q < N.length - 1 && ++ruins === 4) G.ui.toast('Está travando? Em Pausa, toque em Imagem e escolha Automática.', 'olho'); if (fixo) return; const q = tela.q, lim = q > 2 || so30 ? 37 : 24;
+  t += dt; nf++; if (t < 1.2 || nf < 12 && t < 2.4) return; const ms = t / nf * 1000; t = nf = 0; tela.fps = Math.round(1000 / ms); if (fixo === 2 && ms > 48 && tela.q < N.length - 1 && ++ruins === 4) G.ui.toast('Está travando? Abra o menu, toque em Imagem e escolha Automática.', 'olho'); if (fixo) return; const q = tela.q, lim = q > 2 || so30 ? 37 : 24;
   if (tela.trava ? ms > 38 : ms > lim) {
     bom = 0; if (++ruins < 2) return;
     if (q === N.length - 1) { tela.trava = 0; solta = 1; ruins = 0; return; }

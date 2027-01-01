@@ -104,8 +104,8 @@ const fala = (t, l = 1.4, c = '') => { const f = $('#kfala'); if (!f) return; f.
 const topo = r => 21.6 + r.k.v * .7;
 function jogador(dt) {
   const r = R.eu, I = G.input, p = pl.p; I.jumpP = false; if (R.fase === 'podio') return 0; const bruto = r.fim ? 0 : clamp(I.x * 1.08, -1, 1), freia = !r.fim && I.y < -.7 && Math.abs(I.x) < .75;
-  if (R.fase === 'intro' || R.fase === 'conta') { r.v = 0; if (I.jump) larga(); poe(r); return 0; } if (r.fim) { auto(r, dt); return r.v; }
-  if (r.voo > 0) { voa(r, dt); poe(r); return r.v; }
+  if (R.fase === 'intro' || R.fase === 'conta') { r.v = 0; if (I.jump) larga(); sfx.motor(0, 0, I.jump ? 1 : 0); poe(r); return 0; } if (r.fim) { auto(r, dt); return r.v; }
+  sfx.rivais(R.L.filter(q => !q.eu)); if (r.voo > 0) { voa(r, dt); poe(r); return r.v; }
   // onde estou na pista
   localiza(r, p.x, p.z); const fora = Math.abs(r.lat) > hw + .5 && r.on, grama = fora && !(r.ativo === 'raia' || r.ativo === 'capi') && r.bo <= 0;
   const girando = r.gira > 0 || r.danca > 0; if (r.gira > 0) r.gira -= dt; if (r.danca > 0) r.danca -= dt; r.inv -= dt; r.bo -= dt; const turbo = r.bo > 0;

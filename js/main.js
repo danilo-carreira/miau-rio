@@ -26,6 +26,8 @@ import { vulcao, updateVulcao, fechaVulcao, saiVulcao, testeV, sorteia, escorre 
 import { updateDinos, PORTA_V, lanca, testeDinos } from './dinos.js';
 import { updateVarinha } from './varinha.js';
 import { buildKm, updateKm } from './km.js';
+import { chuva, updateSons } from './sons.js';
+import './musica.js';
 import { buildHelipontos, buildHelis, updateHeli } from './heli.js';
 import { updateKart } from './kart.js';
 import { buildPonte, updatePonte, updateRadio } from './ponte.js';
@@ -143,7 +145,7 @@ function frame(dt) {
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro' && M !== 'filme') updateCam(dt);
   sky.fundo = cam.position.y < -.15 && M !== 'intro' && !G.noReino ? -cam.position.y : 0; mostraFila(); recT -= dt; if (recT < 0 || recF !== sky.fundo > 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z, recF = sky.fundo > 0, cam.position.y); for (const o of root.children) if (o.mats && o.mesh && o.visible) { const d = Math.hypot(o.position.x - recX, o.position.z - recZ), l = o.mesh.userData.line; const g_ = VISTA.gente; malha(o.mesh, d > 30 * g_ ? 2 : d > 14 * g_ ? 1 : 0); if (l) l.visible = d < Math.min(52, 46 * g_); if (o.somb === undefined) o.somb = o.mesh.castShadow; o.mesh.castShadow = o.somb && d < Math.min(36, 40 * g_); } }
   if (M !== 'intro') { updateSky(M === 'menu' ? 0 : dt, pl.p, cam); updateFarol(M === 'menu' ? 0 : dt); scene.background = sky.fundo || sky.casa ? fundoBg.copy(U.uFog.value) : null; updateFx(M === 'menu' ? 0 : dt); }
-  if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.noReino ? 0 : G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
+  if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; { const r = sky.cur.rain * (G.noReino ? 0 : G.emCasa() ? .5 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1); chuva(dt, r, G.emCasa() || sky.fundo); } updateSons(dt); ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.noReino ? 0 : G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
   if (M !== 'intro') comSombra(() => ren.render(scene, cam));
 }
 window.__G = G; window.__dbg = { tela, muda, vulcao, testeV, testeDinos, sorteia, escorre, lanca, PORTA_V, comeca2, L2, entraReino, caminho, entraGruta, entraCova, cova, comeca, CAP, GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
