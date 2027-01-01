@@ -16,7 +16,7 @@ export const U = {
   uTime: { value: 0 }, uPisca: { value: 1 }, uSun: { value: new T.Vector3(.4, .8, .3) },
   uLit: { value: new T.Color(1, 1, 1) }, uShade: { value: new T.Color(.6, .6, .8) },
   uNight: { value: 0 }, uFog: { value: new T.Color(.8, .9, 1) }, uFogR: { value: new T.Vector2(70, 210) },
-  uGray: { value: 0 }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
+  uGray: { value: 0 }, uTeto: { value: null }, uTetoP: { value: new T.Vector4(0, 0, 26, -9999) }, uWet: { value: 0 }, uWind: { value: 1 }, uPl: { value: new T.Vector3() },
   uNuv: { value: 0 }, uFino: { value: 1 }, uDot: { value: 7 }, uPix: { value: .0016 }, uFlash: { value: 0 }, uMar: { value: .2 }, uPico: { value: new T.Vector4(0, 0, 0, 0) }, uLuz: { value: 11 }, uTq: { value: [new T.Vector4(), new T.Vector4(), new T.Vector4()] }, uTk: { value: [0, 0, 0] }, uFar: { value: new T.Vector4(0, 0, 0, 0) }, uFarD: { value: new T.Vector3(0, 0, 1) }, // uFar: onde está a lanterna e a força dela · uTq/uTk: onde alguém encostou na folhagem e com que força
 };
 // cada material leva a sua cópia: o estúdio das figurinhas não tem sombra e não pode mexer no mundo
@@ -99,6 +99,9 @@ void main(){
   gl_Position = projectionMatrix * mv;
 }`;
 
+// altura do que cobre cada ponto enquanto chove (o mapa é feito em teto.js)
+export const GLSL_TETO = `uniform highp sampler2D uTeto; uniform vec4 uTetoP; // xy: centro, z: meia largura, w: de que altura foi olhado
+  float teto(vec2 q){ if(uTetoP.w < -900.) return -9999.; vec2 u = (q - uTetoP.xy)/(2.*uTetoP.z); u = vec2(u.x, -u.y) + .5; if(min(u.x,u.y) < 0. || max(u.x,u.y) > 1.) return -9999.; return uTetoP.w - 190.*dot(texture2D(uTeto, u), vec4(1./16777216., 1./65536., 1./256., 1.)*(255./256.)); }`;
 const FS = `
 #include <common>
 #include <packing>
@@ -117,6 +120,7 @@ float sombraSol(){
     return 1.;
   #endif
 }
+${GLSL_TETO}
 uniform vec3 uSun, uLit, uShade, uPl; uniform float uNight, uWet, uDot, uTime, uLuz, uBri, uNuv;
 varying vec3 vN, vW, vC; varying vec4 vFx; varying float vD;
 #ifdef GHOST
@@ -291,7 +295,7 @@ void main(){
     float gt = n2 > .01 ? smoothstep(.62, .68, vno(p*.09+3.))*n2 : 0.; if(gt > 0.){ float k = vno(p*.42) + .16*vno(p*2.6) + .05*vno(p*9.); c *= 1. - .26*smoothstep(.011, .004, abs(k-.62))*gt; }
     vec2 g = p/19., id = floor(g), o = (fract(g) - .2 - .6*vec2(h21(id+1.), h21(id+2.)))*19.; float l = length(o);
     if(l < .62 && h21(id+5.) > .55){ c = mix(c, vec3(.42,.43,.50), near_); c *= 1. - .30*step(.26, abs(fract(o.x*4.)-.5))*step(.26, abs(fract(o.y*4.)-.5))*step(l,.46)*n2; if(l > .54 || abs(l-.47) < .02) c = mix(c, ink, .75*near_); }
-    if(uWet > .15){ float m = vno(p*.21+7.), po = smoothstep(.60, .62, m)*smoothstep(.15,.5,uWet); if(po > 0.){ vec2 q = p*.9, i2 = floor(q); float t = fract(uTime*.9 + h21(i2)), a = abs(length(fract(q)-.5) - t*.42); c = mix(c, mix(uFog, vec3(1.), .12)*.86, po*.62); c += .22*po*smoothstep(.035,.012,a)*(1.-t)*near_; c = mix(c, vec3(1.), .30*step(abs(m-.625), .006)*near_); } }
+    if(uWet > .15){ float m = vno(p*.21+7.), po = smoothstep(.60, .62, m)*smoothstep(.15,.5,uWet); if(po > 0.){ vec2 q = p*.9, i2 = floor(q); float t = fract(uTime*.9 + h21(i2)), a = abs(length(fract(q)-.5) - t*.42); c = mix(c, mix(uFog, vec3(1.), .12)*.86, po*.62); if(vW.y + .9 > teto(vW.xz)) c += .22*po*smoothstep(.035,.012,a)*(1.-t)*near_; c = mix(c, vec3(1.), .30*step(abs(m-.625), .006)*near_); } }
   }
   else if(ty == 7.){ float s = fract(vFx.y), e = fwidth(vFx.y)*.7+.001; c = mix(c, vec3(.98,.96,.92), smoothstep(.5-e,.5+e,s)*(1.-smoothstep(1.-e,1.,s))); }                        // listras
   else if(ty == 9.){                              // paetês

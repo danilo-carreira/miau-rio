@@ -8,7 +8,7 @@ export const G = {
   cam: { yaw: 0, pitch: .3, dist: 6.4, touch: 0, shake: 0, look: new T.Vector3(), over: null },
   input: { x: 0, y: 0, jump: false, jumpP: false, down: false, act: false, miau: false },
   pow: { turbo: 0, pulo: 0, ima: 0, lua: 0, cabeca: 0 }, mission: null, ev: null, evT: 38, offers: [], ents: [], trail: [], follow: [], played: 0,
-  ui: {}, sfx: {}, did() { }, drive: null, low: 0, reduce: false,
+  ui: {}, sfx: {}, did() { }, drive: null, altos: [], low: 0, reduce: false,
 };
 // marca: coleção de coisas únicas (true na primeira vez) · conta: contadores
 G.marca = (g, id) => { const m = G.save.marcas, a = m[g] || (m[g] = []); if (a.includes(id)) return false; a.push(id); return true; };
