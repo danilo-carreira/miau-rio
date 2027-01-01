@@ -73,8 +73,10 @@ const ZF = new T.Vector3(0, -500, 0), zeFala = (t, l = 3.4) => speak(t, () => S 
 
 export function entraCova() {
   evStop(); G.hint = null; if (pl.veh) dismount(0); cova.on = G.naCova = 1; sky.casa = 2; document.querySelector('#legenda').classList.remove('on'); document.body.classList.add('emcasa', 'emloja', 'emcova'); CP[0] = 0; CP[1] = 1.5; monta(); setPos(X, Y + .05, -.6, Math.PI); pl.on = true; G.cam.over = null; G.cam.yaw = 0; G.cam.pitch = .3; G.cam.dist = 5; G.cam.look.set(pl.p.x, pl.p.y + 1, pl.p.z); snd.mood = 'medo';
-  if (G.marca('dif', 'caverna')) setTimeout(() => { if (cova.on) { setFace('uau', 1.6); speak('Que ronco é esse?', () => pl.p, { dy: 2.1, who: 'eu' }); } }, 900); setTimeout(() => { if (cova.on) zeFala(R().ok ? 'Olha quem voltou! Ele está acordado.' : R().et ? 'Voltou! Quer que eu leve você de onde parou?' : 'Psiu! Eu sou o Zé. Vai entrar mesmo? Coragem!', 4); }, 2600); return [0, -1];
+  if (G.marca('dif', 'caverna')) setTimeout(() => { if (cova.on) { setFace('uau', 1.6); speak('Que ronco é esse?', () => pl.p, { dy: 2.1, who: 'eu' }); } }, 900); setTimeout(() => { if (cova.on) zeFala(R().ok ? 'Olha quem voltou! Ele está acordado.' : R().et ? D() > 34 ? 'Voltou! Vamos continuar daqui.' : 'Voltou! Quer que eu leve você de onde parou?' : 'Psiu! Eu sou o Zé. Vai entrar mesmo? Coragem!', 4); }, 2600); return [0, -1];
 }
+// leva direto para a parte em que a criança parou
+export function levaCova() { const et = R().et; if (!cova.on || !et) return; const q = et > 3 ? 112 : et > 2 ? 105 : et > 1 ? 87 : 36; CP[0] = 0; CP[1] = q; setPos(X, Y + .1, -q, Math.PI); G.cam.yaw = 0; G.cam.look.copy(pl.p); S.ze.m.position.set(pl.p.x + 1, pl.p.y + 2, pl.p.z); }
 export function fechaCova() { if (!cova.on) return; cova.on = G.naCova = 0; G.cam.zona = null; sky.casa = 0; document.body.classList.remove('emcasa', 'emloja', 'emcova'); S.sala.traverse(o => { if (o.geometry) o.geometry.dispose(); }); S.sala.removeFromParent(); S = null; G.covaTxt = G.covaPr = null; snd.mood = 'dia'; G.cam.over = null; }
 const fora = () => { fechaCova(); saiu = 2.5; return naRua({ x: BOCA.x, y: BOCA.y + .3, z: BOCA.z + 2.6, ry: 0 }); };
 export function saiCova(andando) { if (!cova.on || G.passando) return; andando ? passa([0, 1], fora) : G.ui.pageTurn(() => { fora(); }); }
@@ -179,7 +181,7 @@ function dentro(dt) {
   if (R().ok) G.covaTxt = d > 112 ? null : 'Visite o Roncador lá no fundo'; cristais(dt); abismo(dt); espelhos(dt); toca(dt);
   // o Zé Morcego vai junto e dá dicas
   const z = S.ze, a = G.cam.yaw + 1.35; if (d < 4.5) zeP.set(X + 1.7, Y + 3, -3.4); else if (d > 121) zeP.set(X + 5.4, Y + 3.4, -TOCA + 2.6); else zeP.set(p.x + Math.sin(a) * 2, p.y + 2.1, p.z + Math.cos(a) * 2); const m = z.m.position; m.x = damp(m.x, zeP.x, 3, dt); m.y = damp(m.y, zeP.y + Math.sin(G.t * 3) * .2, 4, dt); m.z = damp(m.z, zeP.z, 3, dt); z.m.rotation.y = Math.atan2(p.x - m.x, p.z - m.z); const f = Math.sin(G.t * 17) * .8; z.a1.rotation.z = -f; z.a2.rotation.z = f;
-  const et = R().et; if (d < 9 && et > 0) offer(et > 3 ? 'Voar até o Roncador' : 'Voar de onde parei', 'pata', 1, () => { const q = et > 3 ? [0, 112] : et > 2 ? [0, 105] : et > 1 ? [0, 87] : [0, 36]; CP[0] = 0; CP[1] = q[1]; G.ui.pageTurn(() => { setPos(X + q[0], Y + .1, -q[1], Math.PI); G.cam.yaw = 0; m.set(p.x + 1, p.y + 2, p.z); }); });
+  const et = R().et; if (d < 9 && et > 0) offer(et > 3 ? 'Voar até o Roncador' : 'Voar de onde parei', 'pata', 1, () => G.ui.pageTurn(levaCova));
   if (Math.random() < dt * 3) spawn(SH.estrela, p.x + rnd(-9, 9), p.y + rnd(0, 5), p.z + rnd(-14, 3), { vy: .4, g: 0, s: .1, l: 2, c: pick(['#7be0ff', '#c9a0ff', '#ffe25c']) });
 }
 Object.assign(cova, { M, V, L, CERTO, F: () => F, D }); Object.defineProperty(cova, 'S', { get: () => S }); // para os testes

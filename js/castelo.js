@@ -41,7 +41,7 @@ export function buildCastelo() {
 }
 const chaoPorta = () => G.save.hist === 5; // entre o tombo do castelo e o fim da história, só a porta sobrou, em pé no gramado
 const voltaCima = () => { emCima = 1; setPos(CAMPO.x, DECK + .05, CAMPO.z + 2.4, 0); pl.on = true; G.cam.yaw = Math.PI; G.cam.pitch = .3; }, voltaChao = () => { const x = CHAO.x, z = CHAO.z + 3.4; setPos(x, H(x, z) + .1, z, 0); pl.on = true; G.cam.yaw = Math.PI; };
-export const entraCastelo = () => entraReino(chaoPorta() ? voltaChao : voltaCima);
+export const entraCastelo = f => entraReino(chaoPorta() ? voltaChao : voltaCima, f);
 
 function sobe(paraCima) {
   if (viagem) return; viagem = 1; let t = 0; const a = paraCima ? [CHAO.x, H(CHAO.x, CHAO.z) + .7, CHAO.z] : [CAIS.x + 1.4, DECK - .3, CAIS.z], b = paraCima ? [CAIS.x + 1.4, DECK - .3, CAIS.z] : [CHAO.x, H(CHAO.x, CHAO.z) + .7, CHAO.z]; let chegou = 0; G.sfx.boing(); speak(paraCima ? 'Segure na fofura! Lá vamos nós!' : 'Descendo... sem pressa!', () => elev.position, { dy: 2.6, who: elev, l: 2.4 });
