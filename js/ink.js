@@ -107,14 +107,17 @@ const FS = `
 #if NUM_SPOT_LIGHT_SHADOWS > 0
 uniform vec4 uFar; uniform vec3 uFarD;
 #endif
+uniform float uFino;
 float sombraSol(){
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-    DirectionalLightShadow d = directionalLightShadows[0]; return receiveShadow ? getShadow(directionalShadowMap[0], d.shadowMapSize, d.shadowBias, d.shadowRadius, vDirectionalShadowCoord[0]) : 1.;
+    if(!receiveShadow) return 1.; DirectionalLightShadow d = directionalLightShadows[0]; vec4 q = vDirectionalShadowCoord[0]; vec3 s = q.xyz/q.w; s.z += d.shadowBias; if(s.x < 0. || s.x > 1. || s.y < 0. || s.y > 1. || s.z > 1.) return 1.;
+    vec2 t = d.shadowRadius/d.shadowMapSize; float v = texture2DCompare(directionalShadowMap[0], s.xy + vec2(-t.x,-t.y), s.z) + texture2DCompare(directionalShadowMap[0], s.xy + vec2(t.x,-t.y), s.z) + texture2DCompare(directionalShadowMap[0], s.xy + vec2(-t.x,t.y), s.z) + texture2DCompare(directionalShadowMap[0], s.xy + t, s.z);
+    if(v < .5 || v > 3.5 || uFino < .5) return v*.25; return getShadow(directionalShadowMap[0], d.shadowMapSize, d.shadowBias, d.shadowRadius, q);   // as quatro pontas concordam: nem precisa olhar o meio
   #else
     return 1.;
   #endif
 }
-uniform vec3 uSun, uLit, uShade, uPl; uniform float uNight, uWet, uDot, uTime, uLuz, uBri, uNuv, uFino;
+uniform vec3 uSun, uLit, uShade, uPl; uniform float uNight, uWet, uDot, uTime, uLuz, uBri, uNuv;
 varying vec3 vN, vW, vC; varying vec4 vFx; varying float vD;
 #ifdef GHOST
 uniform float uAlpha;
@@ -416,11 +419,16 @@ export function inkMats({ limb = false, ghost = false, width = 1, suave = false,
   return { main, line, uni: own };
 }
 export const WORLD = inkMats(), GENTE = inkMats({ suave: true });
+// malha repetida (instância) com o mesmo material de uma malha comum faz o motor refazer contas a cada troca. Aqui ela ganha uma cópia que divide os mesmos números
+{ const I = T.InstancedMesh, V = new WeakMap(), copia = (m, cor) => { if (!m || !m.isShaderMaterial || !m.uniforms.uPix) return m; let q = V.get(m); if (!q) V.set(m, q = []); if (!q[cor]) { const c = m.clone(); c.uniforms = m.uniforms; q[cor] = c; } return q[cor]; };
+  T.InstancedMesh = class extends I { get material() { return copia(this.mat_, this.instanceColor ? 1 : 0); } set material(m) { this.mat_ = m; } }; }
 export const THIN = inkMats({ width: .6 });
 
 // ---------- primitivas ----------
 // vértice econômico: normal em inteiro pequeno e cor em um byte por canal ocupam um terço da memória da placa de vídeo. fino: gente e objetos, com mais precisão
 export function miudo(a, fino) { const n = a.length / 3, M = fino ? 32767 : 127, q = fino ? new Int16Array(n * 4) : new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, a[i * 3 + k])) * M); return new T.BufferAttribute(q, 4, true); }
+// números da pintura em meia precisão: metade da memória
+export function meia(a) { const q = new Uint16Array(a.length), h = T.DataUtils.toHalfFloat; let u = NaN, w = 0; for (let i = 0; i < a.length; i++) { const v = a[i]; if (v !== 0) { if (v !== u) w = h(u = v); q[i] = w; } } return new T.Float16BufferAttribute(q, 4); }
 export function corMiuda(a) { const n = a.length / 3, q = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(Math.max(0, Math.min(1, a[i * 3 + k])) * 255); q[i * 4 + 3] = 255; } return new T.BufferAttribute(q, 4, true); }
 const cache = new Map();
 export function prim(key, make) {
@@ -454,13 +462,34 @@ export function forma(nome) {
 export function dobrada(nome, yk, a) {
   const key = nome + '|' + yk + '|' + a.toFixed(2); let q = fcache.get(key); if (q) return q; const f = forma(nome), p = f.p.slice(), n = f.n.slice(); for (let j = 0; j < p.length; j += 3) { const w = SS(yk + .06, yk - .06, p[j + 1]), c = Math.cos(a * w), s = Math.sin(a * w), y = p[j + 1] - yk, z = p[j + 2]; p[j + 1] = yk + c * y - s * z; p[j + 2] = s * y + c * z; const m = n[j + 1], o = n[j + 2]; n[j + 1] = c * m - s * o; n[j + 2] = s * m + c * o; } q = { ...f, p, n, s: n }; fcache.set(key, q); return q;
 }
+// malha leve: de longe, a mesma forma desenhada com menos triângulos, usando os mesmos pontos. n: quantas casas cada lado da caixa tem
+function leve(q, n) {
+  const k = 'L' + n; if (q[k]) return q[k]; const N = q.p.length / 3, [hx, hy, hz] = meio(q), M = new Map(), de = new Int32Array(N), cel = (v, c, h) => h < 1e-5 ? 0 : Math.min(n - 1, Math.floor((v - c + h) / (2 * h) * n)), c = q.c;
+  for (let i = 0; i < N; i++) { const x = q.p[i * 3], y = q.p[i * 3 + 1], z = q.p[i * 3 + 2], u = q.n[i * 3 + 1], id = ((cel(x, c[0], hx) * 32 + cel(y, c[1], hy)) * 32 + cel(z, c[2], hz)) * 3 + (u > .98 ? 1 : u < -.98 ? 2 : 0), d = ((x - c[0]) / (hx || 1)) ** 2 + ((y - c[1]) / (hy || 1)) ** 2 + ((z - c[2]) / (hz || 1)) ** 2; let m = M.get(id); if (!m) M.set(id, m = { i, d, l: [] }); m.l.push(i); if (d > m.d) { m.d = d; m.i = i; } }
+  for (const m of M.values()) for (const i of m.l) de[i] = m.i; const o = [], ja = new Set(); for (let i = 0; i < q.i.length; i += 3) { const a = de[q.i[i]], b = de[q.i[i + 1]], e = de[q.i[i + 2]]; if (a === b || b === e || a === e) continue; const s = Math.min(a, b, e), t = Math.max(a, b, e), h = (s * N + (a + b + e - s - t)) * N + t; if (ja.has(h)) continue; ja.add(h); o.push(a, b, e); }
+  return q[k] = o;
+}
+// metade do tamanho da forma em cada eixo, e o centro
+function meio(q) { if (q.h) return q.h; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.p.length; i++) { const k = i % 3, v = q.p[i]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } q.c = a.map((v, k) => (v + b[k]) / 2); return q.h = a.map((v, k) => (b[k] - v) / 2); }
+// de que tamanho para baixo uma peça some nas malhas 1, 2 e 3: no mundo e em gente e bicho. Peça comprida (poste, tronco) fica; o.fica: nunca some
+const SOME = { mundo: [.11, .26, .46], solto: [.014, .04] };
+function malhas(P, I, J, mundo) { // P: peças [i0, i1, j0, j1, ponto 0, forma, maior, médio]
+  return (mundo ? SOME.mundo : SOME.solto).map(C => { const pega = (L, a, b, linha) => { const o = []; let p = 0; for (const t of P) { const x = t[a], y = t[b]; for (; p < x; p++) o.push(L[p]); p = y; if (x === y && linha || t[7] < C && t[6] < C * 3.4) continue; const q = t[5], n = q.i.length < 40 ? 0 : t[7] < C * 3 ? 3 : t[7] < C * 6 ? 4 : t[7] < C * 11 ? 6 : 9, l = n ? leve(q, n) : q.i, v = t[4]; for (let i = 0; i < l.length; i++) o.push(l[i] + v); } for (; p < L.length; p++) o.push(L[p]); return o; }; const i = pega(I, 0, 1); return [i, J ? pega(J, 2, 3, 1) : i]; });
+}
+// troca a malha de um objeto (0: inteira, 1 e 2: cada vez mais leves) no corpo e no contorno
+// o que a qualidade da imagem muda. d: a que distância o cenário passa para cada malha mais leve; risco: malha usada no contorno; tinta: até onde vai o contorno do cenário; gente: o mesmo para gente e bicho; somb: malha usada na sombra; risco: malha usada no contorno
+export const VISTA = { d: [112, 240, 400], tinta: 1e9, gente: 1.5, somb: 0, risco: 0 };
+function antesSombra() { const L = this.geometry.userData.niveis, n = Math.max(Math.min(VISTA.somb, L.length - 1), this.userData.niv || 0); this.geometry.index = L[n][0]; }
+function depoisSombra() { this.geometry.index = this.geometry.userData.niveis[this.userData.niv || 0][0]; }
+export function nivel(m, n) { const ch = n * 9 + VISTA.risco; if (m.userData.nch === ch) return; const L = m.geometry.userData.niveis; if (!L) return; m.userData.nch = ch; n = m.userData.niv = Math.min(n, L.length - 1); m.geometry.index = L[n][0]; const l = m.userData.line; if (l) l.geometry.index = L[Math.min(L.length - 1, Math.max(n, VISTA.risco))][1]; }
+
 const rgbCache = new Map();
 export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h); if (!c) { const k = new T.Color(h); rgbCache.set(h, c = [k.r, k.g, k.b]); } return c; }
 
 const E = new T.Euler(), M4 = new T.Matrix4();
 export const FOLHAS = []; // moitas e copas do mundo: [x, y, z, raio], para farfalhar quando alguém passa
 export class Geo {
-  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.base = null; this.q = 1; } // q: capricho nas curvas
+  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; } // q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
   off() { this.base = null; return this; }
   // fx[0] >= 20: pintura pela posição na própria forma, a partir de [fx1, fx2, fx3]; k2, k3: [cor, número] dessa pintura; tinta(x, y, z): cor de cada ponto
@@ -486,7 +515,8 @@ export class Geo {
       if (this.V) { if (P3) this.V.push(P3[0], P3[1], P3[2], P3[3]); else this.V.push(0, 0, 0, 0); }
     }
     if (o.k2) { const K = this.K || (this.K = []), a = rgb(o.k2[0]), b = rgb(o.k3 ? o.k3[0] : '#000'), v = [...a.map(x => x * 255), o.k2[1], ...b.map(x => x * 255), o.k3 ? o.k3[1] : 0].map(Math.round); while (K.length < v0 * 8) K.push(0); for (let i = 0; i < n; i++) K.push(...v); }
-    for (const i of q.i) { this.I.push(i + v0); if (!o.sl) this.J.push(i + v0); } return this; // J: só o que leva contorno
+    const i0 = this.I.length, j0 = this.J.length, h = meio(q), kb = b ? b.k : 1, d = [h[0] * Math.abs(sx) * kb, h[1] * Math.abs(sy) * kb, h[2] * Math.abs(sz) * kb].sort((a, b) => b - a);
+    for (const i of q.i) { this.I.push(i + v0); if (!o.sl) this.J.push(i + v0); } this.R.push([i0, this.I.length, j0, this.J.length, v0, q, o.fica ? 99 : d[0], d[1]]); return this; // J: só o que leva contorno
   }
   box(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y, z, w, h, d, c, o); }          // centro
   bot(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y + h / 2, z, w, h, d, c, o); }  // apoiado
@@ -524,13 +554,14 @@ export class Geo {
   }
   build() {
     const g = new T.BufferGeometry(); const f = (n, a, k) => g.setAttribute(n, new T.BufferAttribute(new Float32Array(a), k));
-    f('position', this.P, 3); const b = !this.mundo; g.setAttribute('normal', miudo(this.N, b)); g.setAttribute('aSn', miudo(this.S, b)); g.setAttribute('color', corMiuda(this.C)); f('aFx', this.F, 4); if (this.V) f('aPiv', this.V, 4); if (this.K) { const n = this.P.length / 3, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), K = this.K; for (let i = 0; i < n * 4; i++) { const j = (i >> 2) * 8 + (i & 3); a[i] = K[j] || 0; b[i] = K[j + 4] || 0; } g.setAttribute('aC2', new T.BufferAttribute(a, 4, true)); g.setAttribute('aC3', new T.BufferAttribute(b, 4, true)); }
-    const A = this.P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setIndex(new T.BufferAttribute(new A(this.I), 1)); g.computeBoundingSphere(); if (this.J.length < this.I.length * .97) g.userData.linha = new T.BufferAttribute(new A(this.J), 1); return g;
+    f('position', this.P, 3); const b = !this.mundo; g.setAttribute('normal', miudo(this.N, b)); g.setAttribute('aSn', miudo(this.S, b)); g.setAttribute('color', corMiuda(this.C)); g.setAttribute('aFx', meia(this.F)); if (this.V) f('aPiv', this.V, 4); if (this.K) { const n = this.P.length / 3, a = new Uint8Array(n * 4), b = new Uint8Array(n * 4), K = this.K; for (let i = 0; i < n * 4; i++) { const j = (i >> 2) * 8 + (i & 3); a[i] = K[j] || 0; b[i] = K[j + 4] || 0; } g.setAttribute('aC2', new T.BufferAttribute(a, 4, true)); g.setAttribute('aC3', new T.BufferAttribute(b, 4, true)); }
+    const A = this.P.length / 3 > 65535 ? Uint32Array : Uint16Array; g.setIndex(new T.BufferAttribute(new A(this.I), 1)); g.computeBoundingSphere(); const sep = this.J.length < this.I.length * .97; if (sep) g.userData.linha = new T.BufferAttribute(new A(this.J), 1);
+    if (this.I.length > 1800) { const at = a => new T.BufferAttribute(new A(a), 1), L = malhas(this.R, this.I, sep ? this.J : null, this.mundo); if (L[L.length - 1][0].length < this.I.length * .8) g.userData.niveis = [[g.index, g.userData.linha || g.index], ...L.map(([i, j]) => { const a = at(i); return [a, sep ? at(j) : a]; })]; } return g;
   }
   mesh(mats = this.gente ? GENTE : WORLD, { line = true, cast = true, receive = true } = {}) { return inkMesh(this.build(), mats, { line, cast, receive }); }
 }
 export function inkMesh(g, mats = WORLD, { line = true, cast = true, receive = true } = {}) {
-  const m = new T.Mesh(g, mats.main); m.castShadow = cast; m.receiveShadow = receive;
+  const m = new T.Mesh(g, mats.main); m.castShadow = cast; m.receiveShadow = receive; if (g.userData.niveis) { m.onBeforeShadow = antesSombra; m.onAfterShadow = depoisSombra; }
   if (line) {
     let l = g; const J = g.userData.linha; if (J) { l = new T.BufferGeometry(); for (const k in g.attributes) l.setAttribute(k, g.attributes[k]); l.setIndex(J); l.boundingSphere = g.boundingSphere; g.addEventListener('dispose', () => l.dispose()); } // o contorno pula o que é liso
     const o = new T.Mesh(l, mats.line); o.matrixAutoUpdate = false; m.add(o); m.userData.line = o; }

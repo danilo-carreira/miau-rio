@@ -1,6 +1,6 @@
 // Liga tudo: carrega, mostra a capa, conta a historinha e roda o jogo.
-import { T, U, Geo, clamp, rnd, SS } from './ink.js';
-import { buildWorld, PAV, CITY, root, recorta } from './world.js';
+import { T, U, Geo, clamp, rnd, SS, VISTA, nivel as malha } from './ink.js';
+import { buildWorld, PAV, CITY, root, recorta, mostraFila } from './world.js';
 import { buildSky, updateSky, sky, setWx, isNight, light } from './sky.js';
 import { G, load, store, cloud, wipe } from './state.js';
 import { buildHero, makeCat, makePerson, makeAirship, BARAO, COATS, ESC, heroi } from './chars.js';
@@ -65,11 +65,16 @@ import { updateMapa, caminho } from './mapa.js';
 import { buildBalancos, updateBalancos } from './balanco.js';
 import { buildPraia, updatePraia } from './praia.js';
 import { buildObjetos, indexaFolhas, updateObjetos } from './objetos.js';
+import { iniciaTela, nitidez, comSombra, pula, mede, tela, muda } from './tela.js';
 import { retoma, updateRetoma } from './retoma.js';
 import { cova, updateCaverna, fechaCova, saiCova, entraCova } from './caverna.js';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
 const bar = p => { const b = $('#carga i'); if (b) b.style.width = p + '%'; }, tickFrame = () => new Promise(r => setTimeout(r, 0));
-const pl = G.pl; let ren, scene, cam, q = 0, acc = 0, nf = 0, pr = 1; const cast = [];
+// conta de posição só para quem aparece e mexeu desde a última vez (ou trocou de pai)
+{ const P = T.Object3D.prototype, f = P.updateMatrixWorld, g = P.updateMatrix;
+  P.updateMatrix = function () { const p = this.position, q = this.quaternion, s = this.scale, c = this.nc_; if (!c) this.nc_ = [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z, this.parent]; else if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q.x && c[4] === q.y && c[5] === q.z && c[6] === q.w && c[7] === s.x && c[8] === s.y && c[9] === s.z && c[10] === this.parent) return; else { c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q.x; c[4] = q.y; c[5] = q.z; c[6] = q.w; c[7] = s.x; c[8] = s.y; c[9] = s.z; c[10] = this.parent; } g.call(this); };
+   P.updateMatrixWorld = function (forca) { if (this.visible || forca) f.call(this, forca); }; }
+const pl = G.pl; let ren, scene, cam; const cast = [];
 
 async function boot(hot) {
   G.touchy = matchMedia('(pointer:coarse)').matches; load(); G.reduce = matchMedia('(prefers-reduced-motion:reduce)').matches; bar(38); await tickFrame();
@@ -84,7 +89,7 @@ async function boot(hot) {
   G.home = () => { fechaCasa(); fechaLoja(); fechaCova(); fechaBruxa(); fechaVulcao(); fechaGruta(); stopDrive(); fechaReino(); if (pl.veh) dismount(0); if (pl.ride) alight(true); pl.st = 'livre'; setPos(15, PAV + .1, 11, Math.PI); G.cam.pitch = .27; pl.on = true; };
   sky.calmo = G.reduce; sky.onThunder = forte => { if (sky.fundo) return; setTimeout(() => sfx.trovao(forte ? 1 : .35), forte ? rnd(200, 900) : rnd(1200, 2600)); if (forte && G.mode === 'jogo' && !G.emCasa()) { const f = cam.getWorldDirection(new T.Vector3()); pow('CABRUM!', new T.Vector3(cam.position.x + f.x * 30, cam.position.y + 11, cam.position.z + f.z * 30), { dy: 0, s: 54, c: '#ffe600' }); setFace('uau', .8); } };
   sky.falta = () => CATS.filter(c => c.se && c.se.wx && !c.se.wx.includes('sol') && !G.save.cats.includes(c.id) && !(c.min && G.save.cats.length < c.min)).flatMap(c => c.se.wx); sky.onChange = k => { if ((k === 'chuva' || k === 'temporal') && !G.ev && Math.random() < .75) G.evT = Math.min(G.evT, rnd(14, 24));  if (G.mode === 'jogo' && G.save.tut > 2 && !G.ev) { const t = { chuva: 'Ploc, ploc... lá vem chuva!', temporal: 'Eita, temporal! Quem gosta de trovão?', arco: 'Olha o arco-íris! O que tem no fim dele?', neblina: 'Que neblina! Parece algodão-doce.', vento: 'Que ventania! Segura as orelhas!' }[k]; if (t) G.ui.caption(t); } };
-  const A = window.__abre, filme = !(A.volta || hot && hot.play || G.save.onde); /* quem já tem jogo guardado vai do logo direto para a capa */ resize(); addEventListener('resize', resize); bindInput(); capaScene(); if (filme) preparaFilme(); ren.compile(scene, cam); bar(100); await tickFrame(); G.ui.refresh(); $('#capa').classList.add('pronta'); form(); requestAnimationFrame(loop); initVoice(); cloud(() => { aplica(); G.ui.refresh(); if (G.mode === 'capa') { G.dress(); form(); } else if (G.mode === 'filme') trocou = 1; });
+  const A = window.__abre, filme = !(A.volta || hot && hot.play || G.save.onde); /* quem já tem jogo guardado vai do logo direto para a capa */ iniciaTela(ren, resize); addEventListener('resize', resize); bindInput(); capaScene(); if (filme) preparaFilme(); ren.compile(scene, cam); bar(100); await tickFrame(); G.ui.refresh(); $('#capa').classList.add('pronta'); form(); requestAnimationFrame(loop); initVoice(); cloud(() => { aplica(); G.ui.refresh(); if (G.mode === 'capa') { G.dress(); form(); } else if (G.mode === 'filme') trocou = 1; });
   if (hot && hot.play) { start(true); if (hot.p) { setPos(...hot.p); sky.hour = hot.h; sky.wx = hot.w; } }
   try { window.claude && window.claude.hot && window.claude.hot.snapshot(() => ({ play: G.mode === 'jogo' || G.mode === 'menu', p: [pl.p.x, pl.p.y + .5, pl.p.z, pl.yaw], h: sky.hour, w: sky.wx })); } catch (e) { }
   if (!(hot && hot.play) && A.volta > 1 && G.save.onde && G.save.tut && G.save.casa.estilo) { start(true); await new Promise(r => setTimeout(r, 750)); } // a página caiu no meio da brincadeira: volta direto, sem capa
@@ -94,9 +99,7 @@ let trocou = 0, fundoBg, recT = 0, recX = 0, recZ = 0, recF = false;
 function aplica() { arrumaBaus(); placaCasa(); G.arrumaHistoria(); G.arrumaTrufas(); } // o que depende do progresso salvo
 G.emCasa = () => !!(casa.on || loja.on || cova.on || casaB.on || vulcao.on || G.noReino); G.portaFora = () => vulcao.on ? [PORTA_V.x, PORTA_V.z] : casaB.on ? [PORTA_B.x, PORTA_B.z] : cova.on ? [940, -78] : null; G.entraCasa = () => entraCasa(); G.saiCasa = () => G.noReino ? saiReino() : vulcao.on ? saiVulcao() : cova.on ? saiCova() : casaB.on ? saiBruxa() : loja.on ? saiLoja() : saiCasa();
 G.buzina = () => { const k = pl.veh.k; if (k === 'trice') { sfx.miau(.45, .3); pow('MUUUF!', pl.p, { dy: 2.6 }); } else if (k === 'rex') { sfx.miau(.3, .5); sfx.trovao(.4); pow('RAAAWR!', pl.p, { dy: 3.6, s: 66 }); G.cam.shake = .5; } else if (k === 'miauzao') { sfx.miau(.42, .4); sfx.ronron(); pow('MIAAAAAU!', pl.p, { dy: 3, s: 60 }); G.cam.shake = .4; } else if (k === 'jacare') { sfx.sapo(.7); pow('NHAC!', pl.p, { dy: 2.2, c: '#b7e06a' }); } else if (k === 'nariz') { sfx.atchim(); pow('ATCHIM!', pl.p, { dy: 2.2, c: '#c9b2f2' }); } else { sfx.bibi(); pow(k === 'bike' || k === 'patinete' ? 'TRIM TRIM!' : 'BIBI!', pl.p, { dy: 2, c: '#ffd447' }); } burst(SH.nota, pl.p, 4, { c: '#ffd447', g: -1, y: 1.6 }); };
-function resize() { const w = innerWidth, h = innerHeight; pr = [Math.min(devicePixelRatio || 1, 2), Math.min(devicePixelRatio || 1, 1.5), Math.min(devicePixelRatio || 1, 1.1), .8][q]; ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); U.uDot.value = clamp(4.1 * pr, 3.2, 8); U.uPix.value = 2 * Math.tan(cam.fov * Math.PI / 360) / h * 1.5; fxMesh.material.uniforms.uH.value = h * pr * .9; }
-// 30 quadros por segundo (modo economia) só tira um degrau de qualidade
-function quality(dt) { G.nivelQ = q; U.uFino.value = q > 1 ? 0 : 1; acc += dt; nf++; if (nf < 70) return; const ms = acc / nf * 1000; acc = nf = 0; if (document.hidden || G.t < 3) return; if (ms > (q ? 38 : 27) && q < 3) { q++; if (q < 3) { light.shadow.map && light.shadow.map.dispose(); light.shadow.map = null; light.shadow.mapSize.setScalar(q > 1 ? 512 : 1024); } if (q === 3) { light.castShadow = false; scene.traverse(o => { if (o.material) o.material.needsUpdate = true; }); } resize(); } }
+function resize() { const w = innerWidth, h = innerHeight; const pr = nitidez(); ren.setPixelRatio(pr); ren.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); U.uDot.value = clamp(4.1 * pr, 3.2, 8); U.uPix.value = 2 * Math.tan(cam.fov * Math.PI / 360) / h * 1.5; fxMesh.material.uniforms.uH.value = h * pr * .9; }
 
 // ---------- capa ----------
 function capaScene() { sky.hour = 15.4; sky.frozen = true; const x = 66, z = 88.5; setPos(x, CITY + .05, z, -Math.PI / 2 + .12); pl.on = true; const add = (c, dx, dz, r, s) => { const m = makeCat(c, s); m.position.set(x + dx * .86, CITY + .05, z + dz * .86); m.rotation.y = r; scene.add(m); cast.push(m); }; add(CATS[0].c.sono ? { ...CATS[0].c, sono: 0 } : CATS[0].c, -.75, -.95, -1.2, 1.05); add(CATS[11].c, -.55, .95, -1.9, 1); add(CATS[14].c, .5, 1.6, -1.9, .9); add(CATS[1].c, .4, -1.7, -1.3, .9);
@@ -125,7 +128,7 @@ function tutorial(dt) { const s = G.save; if (s.tut > 2) return; if (s.tut === 0
 // ---------- laço principal ----------
 let last = 0, st = 0, hushT = 0;
 function loop(now) {
-  requestAnimationFrame(loop); const raw = Math.min(.25, (now - last) / 1000 || .016); last = now; if (document.hidden) return; frame(G.mode === 'filme' ? raw : Math.min(raw, .05)); quality(raw);
+  requestAnimationFrame(loop); if (pula(now - last)) return; const raw = Math.min(.25, (now - last) / 1000 || .016); last = now; if (document.hidden) return; frame(G.mode === 'filme' ? raw : Math.min(raw, .066)); mede(raw);
 }
 function frame(dt) {
   G.t += dt; G.dt = dt; U.uTime.value = G.t % 3600; const M = G.mode;
@@ -134,10 +137,10 @@ function frame(dt) {
   } else if (M === 'capa') { cast.forEach((m, i) => { m.tail.value = Math.sin(G.t * 2 + i) * .5; m.rotation.z = Math.sin(G.t * 1.6 + i) * .05; }); }
   if (M === 'capa' || M === 'jogo') updateHero(dt); else if (M === 'menu') updateHero(dt * .6); else if (M === 'filme') updateFilme(dt);
   if (M === 'menu' && G.mostra) G.mostra(dt, cam); else if (M === 'menu' && G.showcase) { const a = pl.yaw + Math.sin(G.t * .7) * .7, pt = innerHeight > innerWidth; const off = pt ? -.85 : 0; cam.position.set(pl.p.x + Math.sin(a) * 3, pl.p.y + 1.1, pl.p.z + Math.cos(a) * 3); cam.lookAt(pl.p.x, pl.p.y + .7 + off, pl.p.z); if (!pt) { cam.translateX(.92); } } else if (M !== 'intro' && M !== 'filme') updateCam(dt);
-  sky.fundo = cam.position.y < -.15 && M !== 'intro' && !G.noReino ? -cam.position.y : 0; recT -= dt; if (recT < 0 || recF !== sky.fundo > 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z, recF = sky.fundo > 0, cam.position.y); for (const o of root.children) if (o.mats && o.mesh && o.visible) { const d = Math.hypot(o.position.x - recX, o.position.z - recZ), l = o.mesh.userData.line; if (l) l.visible = d < 52; if (o.somb === undefined) o.somb = o.mesh.castShadow; o.mesh.castShadow = o.somb && d < 36; } }
+  sky.fundo = cam.position.y < -.15 && M !== 'intro' && !G.noReino ? -cam.position.y : 0; mostraFila(); recT -= dt; if (recT < 0 || recF !== sky.fundo > 0 || Math.abs(recX - cam.position.x) + Math.abs(recZ - cam.position.z) > 50) { recT = .5; recorta(recX = cam.position.x, recZ = cam.position.z, recF = sky.fundo > 0, cam.position.y); for (const o of root.children) if (o.mats && o.mesh && o.visible) { const d = Math.hypot(o.position.x - recX, o.position.z - recZ), l = o.mesh.userData.line; const g_ = VISTA.gente; malha(o.mesh, d > 30 * g_ ? 2 : d > 14 * g_ ? 1 : 0); if (l) l.visible = d < Math.min(52, 46 * g_); if (o.somb === undefined) o.somb = o.mesh.castShadow; o.mesh.castShadow = o.somb && d < Math.min(36, 40 * g_); } }
   if (M !== 'intro') { updateSky(M === 'menu' ? 0 : dt, pl.p, cam); updateFarol(M === 'menu' ? 0 : dt); scene.background = sky.fundo || sky.casa ? fundoBg.copy(U.uFog.value) : null; updateFx(M === 'menu' ? 0 : dt); }
   if (M === 'jogo') { updateHud(dt); if (snd.mood === 'dia' || snd.mood === 'noite') snd.mood = isNight() ? 'noite' : 'dia'; ambient(dt, Math.max(0, 112 - pl.p.z), sky.cur.rain * (G.noReino ? 0 : G.emCasa() ? .22 : sky.fundo ? .6 * (1 - SS(.3, 4.5, Math.max(sky.fundo, -pl.p.y))) : 1), sky.fundo || G.emCasa() ? -1 : sky.night); }
-  if (M !== 'intro') ren.render(scene, cam);
+  if (M !== 'intro') comSombra(() => ren.render(scene, cam));
 }
-window.__G = G; window.__dbg = { vulcao, testeV, testeDinos, sorteia, escorre, lanca, PORTA_V, comeca2, L2, entraReino, caminho, entraGruta, entraCova, cova, comeca, CAP, GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
+window.__G = G; window.__dbg = { tela, muda, vulcao, testeV, testeDinos, sorteia, escorre, lanca, PORTA_V, comeca2, L2, entraReino, caminho, entraGruta, entraCova, cova, comeca, CAP, GAMES, nivel,  frame, sky, setWx, rollEvent, talk, fixos, MORADORES, portas, npcs, live, peds, cars, vehs, zoo, setPos, EV, U, ren: () => ren };
 export default () => { const h = window.claude && window.claude.hot; if (h && h.ready) h.ready(d => boot(d)); else return boot(h ? h.data : null); };

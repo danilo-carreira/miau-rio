@@ -25,8 +25,8 @@ export let light;
 
 export function buildSky(scene) {
   sun = light = new T.DirectionalLight(0xffffff, 1); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); const c = light.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 5; c.far = 170; light.shadow.bias = -.0015; light.shadow.normalBias = .06; scene.add(light, light.target);
-  dome = new T.Mesh(new T.SphereGeometry(900, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, uniforms: { ...U, uTop: { value: C('#39f') }, uMid: { value: C('#8cf') }, uHor: { value: C('#cef') }, uSunP: { value: new T.Vector3() }, uMoonP: { value: new T.Vector3() }, uBow: { value: 0 }, uCl: { value: 0 }, uCh: { value: 0 }, uFase: { value: 0 }, uCadA: { value: new T.Vector3() }, uCadB: { value: new T.Vector3() }, uCadT: { value: -1 }, uRaio: { value: new T.Vector4(0, 1, 0, 0) }, uRidge: { value: C('#7aa') } },
-    vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position.z=gl_Position.w*.9999; }',
+  dome = new T.Mesh(new T.SphereGeometry(900, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { ...U, uTop: { value: C('#39f') }, uMid: { value: C('#8cf') }, uHor: { value: C('#cef') }, uSunP: { value: new T.Vector3() }, uMoonP: { value: new T.Vector3() }, uBow: { value: 0 }, uCl: { value: 0 }, uCh: { value: 0 }, uFase: { value: 0 }, uCadA: { value: new T.Vector3() }, uCadB: { value: new T.Vector3() }, uCadT: { value: -1 }, uRaio: { value: new T.Vector4(0, 1, 0, 0) }, uRidge: { value: C('#7aa') } },
+    vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position.z=gl_Position.w*.99999; }',
     fragmentShader: `varying vec3 v; uniform vec3 uTop,uMid,uHor,uSunP,uMoonP,uRidge,uCadA,uCadB; uniform vec4 uRaio; uniform float uBow,uCl,uCh,uFase,uCadT,uNight,uTime,uDot; ${GLSL_FIN}
     float h2(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
     float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y); }
@@ -62,7 +62,7 @@ export function buildSky(scene) {
           else { float h=.021-d.y; if(d.y<.0028&&abs(q)<.0085) k=vec3(.97,.95,.90); else if(d.y>.0040&&h>0.&&((q>.0006&&q<h*.42)||(q<-.0006&&q>-h*.24))) k=fi==2.?vec3(1.):vec3(1.,.56,.42); }
           if(k.x>=0.) c=mix(mix(k,uRidge,uNight*.8),uHor,.30); } } if(d.y<0.) c=mix(c,uHor,.6);
       gl_FragColor=vec4(fin(c,0.),1.); }` }));
-  dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome); fazNuvens(scene); fazRaio(scene);
+  dome.frustumCulled = false; dome.renderOrder = 50; /* depois do cenário: só pinta onde o céu aparece de verdade */ scene.add(dome); fazNuvens(scene); fazRaio(scene);
   // chuva
   { const n = 900, P = [], S = []; for (let i = 0; i < n; i++) { const a = Math.random(), b = Math.random(), c = Math.random(), k = i / n; for (let j = 0; j < 4; j++) { P.push(a, b, c); S.push(j & 1, j >> 1, k); } } const I = []; for (let i = 0; i < n; i++) I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aS', new T.Float32BufferAttribute(S, 3)); g.setIndex(I);
     rain = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...U, uAmt: { value: 0 } }, vertexShader: 'attribute vec3 aS; uniform float uTime,uAmt,uWind; varying float a; void main(){ vec3 b=vec3(34.,22.,34.); vec3 p=position*b; float sp=26.+position.y*8.; p.y-=uTime*sp; p.x+=uTime*uWind*2.; vec3 c=cameraPosition; p=mod(p-c+b*.5,b)-b*.5+c; vec4 m=viewMatrix*vec4(p,1.); vec4 q=viewMatrix*vec4(p+vec3(uWind*.05,-.95,0.),1.); vec2 d=normalize((q.xy-m.xy)+1e-5); m=mix(m,q,aS.y); m.xy+=vec2(-d.y,d.x)*(aS.x-.5)*.045; a=step(aS.z,uAmt); gl_Position=projectionMatrix*m; if(a<.5||m.z>-2.4) gl_Position=vec4(2.,2.,2.,1.); }', fragmentShader: 'varying float a; uniform float uNight; void main(){ gl_FragColor=vec4(mix(vec3(.93,.98,1.),vec3(.65,.75,1.),uNight),.62*a); }' })); rain.frustumCulled = false; rain.renderOrder = 6; scene.add(rain); }
@@ -169,7 +169,7 @@ export function updateSky(dt, pl, cam) {
   if ((sky.wx === 'temporal' || sky.wx === 'chuva' && w.rain > .4) && q.rain > .3 && fora_ && !sky.frozen) { thunder -= dt; if (thunder < 0) { const forte = sky.wx === 'temporal'; thunder = forte ? rnd(5, 11) : rnd(13, 26); solta(cam, forte); if (!sky.calmo) U.uFlash.value = forte ? .5 : .2; if (sky.onThunder) sky.onThunder(forte); } }
   if (R_.t < .75) { R_.t += dt; const k = R_.t; raio.visible = fora_; raio.material.uniforms.uK.value.set(k / .09, k < .30 ? 1 : k < .36 ? .45 : k < .5 ? .95 : Math.max(0, 1 - (k - .5) / .25)); u.uRaio.value.w = brilho * (1 - SS(.25, .75, k)); } else { raio.visible = false; u.uRaio.value.w = 0; }
   // sombra acompanha a heroína, travada em passos para não tremer
-  const st = 76 / sun.shadow.mapSize.x * 4, px = Math.round(pl.x / st) * st, pz = Math.round(pl.z / st) * st; sun.target.position.set(px, pl.y, pz); sun.position.copy(U.uSun.value).multiplyScalar(80).add(sun.target.position);
+  const st = 2 * sun.shadow.camera.right / sun.shadow.mapSize.x * 4, px = Math.round(pl.x / st) * st, pz = Math.round(pl.z / st) * st; sun.target.position.set(px, pl.y, pz); sun.position.copy(U.uSun.value).multiplyScalar(80).add(sun.target.position);
   sun.shadow.autoUpdate = !(sky.fundo > 22) || !!sky.gruta; // lá no escuro o sol não faz sombra
   dome.position.copy(cam.position);
 }

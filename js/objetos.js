@@ -1,5 +1,5 @@
 // Coisas que reagem: cadeira, bola e balde que se empurram, guarda-sol que balança, árvore que farfalha e solta fruta.
-import { T, Geo, U, WORLD, FOLHAS, clamp, damp, rnd, pick, seeded } from './ink.js';
+import { T, VISTA, Geo, U, WORLD, FOLHAS, clamp, damp, rnd, pick, seeded } from './ink.js';
 import { naQuadra, H, CITY, waterAt, mar, ground, push, OBJ, ARV, SPOT, objeto, root } from './world.js';
 import { G } from './state.js';
 import { pl, setFace } from './player.js';
@@ -32,7 +32,7 @@ export function buildObjetos() {
 }
 // só vai para a placa de vídeo o que está perto da câmera
 function desenha() {
-  const c = G.camera.position; for (const k in L) { const A = L[k], m = A.m; let n = 0; for (const o of A) { if (Math.abs(o.x - c.x) > 130 || Math.abs(o.z - c.z) > 130 || Math.hypot(o.x - c.x, o.z - c.z) > 130) continue; const s = o.s || 1; Q.setFromAxisAngle(V1.set(0, 1, 0), o.ry); if (o.q) Q.copy(o.q); else if (o.ax || o.az) { const a = Math.hypot(o.ax, o.az); Q2.setFromAxisAngle(V1.set(o.az / a, 0, -o.ax / a), a); Q.premultiply(Q2); } M.compose(V1.set(o.x, o.y + (o.t.rola ? .42 : 0), o.z), Q, V2.set(s, s * o.ty, s)); m.setMatrixAt(n, M); CC.set(o.c); m.instanceColor.setXYZ(n, CC.r, CC.g, CC.b); n++; } m.count = A.l.count = n; m.visible = A.l.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
+  const c = G.camera.position, R_ = 130 * Math.min(1, .35 + VISTA.gente * .6); for (const k in L) { const A = L[k], m = A.m; let n = 0; for (const o of A) { if (Math.abs(o.x - c.x) > R_ || Math.abs(o.z - c.z) > R_ || Math.hypot(o.x - c.x, o.z - c.z) > R_) continue; const s = o.s || 1; Q.setFromAxisAngle(V1.set(0, 1, 0), o.ry); if (o.q) Q.copy(o.q); else if (o.ax || o.az) { const a = Math.hypot(o.ax, o.az); Q2.setFromAxisAngle(V1.set(o.az / a, 0, -o.ax / a), a); Q.premultiply(Q2); } M.compose(V1.set(o.x, o.y + (o.t.rola ? .42 : 0), o.z), Q, V2.set(s, s * o.ty, s)); m.setMatrixAt(n, M); CC.set(o.c); m.instanceColor.setXYZ(n, CC.r, CC.g, CC.b); n++; } m.count = A.l.count = n; m.visible = A.l.visible = n > 0; if (n) { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; } }
 }
 let tocT = 0; const toca = f => { if (G.t - tocT < .22) return; tocT = G.t; G.sfx.toc(clamp(f / 7, .25, 1)); };
 function impulso(o, nx, nz, f) { // alguma coisa bateu: sai deslizando, rodando ou balançando
