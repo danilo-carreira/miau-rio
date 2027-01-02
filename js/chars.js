@@ -2,10 +2,12 @@
 import { G } from './state.js';
 import { T, U, Geo, inkMats, inkMesh, comRodas, aro, raioDa, GLSL_FIN, comFormas, dobrada, forma } from './ink.js';
 import FORMAS from './formas.js';
+import PLANTAS from './plantas.js';
+import CARROS_L, { RODAS as RODAS_L } from './carros.js';
 import { mascaraGeo, vidroMasc } from './mascara.js';
 
 // criatura = 1 malha + contorno; patas e rabo giram no shader (barato no celular)
-comFormas(FORMAS);
+comFormas(Object.assign(FORMAS, PLANTAS, CARROS_L));
 // quem ninguém está vendo não tem corpo: ele é feito na primeira vez que aparece na tela (acorda) e desfeito quando fica muito longe (dorme)
 const nada = () => { }, VAZIO = new T.BufferGeometry(); VAZIO.setAttribute('position', new T.Float32BufferAttribute(new Float32Array(9), 3)); VAZIO.boundingSphere = new T.Sphere(new T.Vector3(0, .8, 0), 4.5); export const sono = { n: 0, todos: 0 }; let gasto = 0, quadro = -1;
 function chegou(c, cam) { const t = U.uTime.value, e = c.mesh.matrixWorld.elements, p = cam.position; if (t !== quadro) { quadro = t; gasto = 0; } if (gasto > 4 && !sono.todos && Math.abs(e[12] - p.x) + Math.abs(e[14] - p.z) > 16) return; const a = performance.now(); c.acorda(); gasto += performance.now() - a; } // de longe, só uns poucos por quadro
@@ -316,7 +318,15 @@ export const makeGlider = () => { const m = inkMats({ width: 1.1 }), g = new Geo
 // a cabine vai para +z
 export function corpoCaminhao(g, c) { g.box(0, 2.05, -1.2, 2.4, 2.7, 5.6, '#fffaf0', { fx: [7, 1, 3] }); g.box(0, .7, -.4, 2, .3, 8, '#3b4457'); g.box(0, 1.5, 2.9, 2.3, 1.9, 2, c); g.box(0, 2.5, 2.7, 2.1, .7, 1.4, '#bfe9f5'); g.box(0, 2.9, 2.6, 2.2, .14, 1.5, c); g.box(0, .75, 3.95, 2.3, .34, .16, '#c9ccd6'); g.box(0, .75, -4.1, 2.4, .34, .14, '#ffd447'); for (const s of [-1, 1]) { g.sph(s * .8, 1.3, 3.92, .2, .2, .08, '#fff6c9', { fx: [4], seg: 8 }); for (const k of [2.7, -1.8, -3]) wheel(g, s * 1.05, .5, k, .5, .3, '#fffaf0'); } }
 export const carMesh = (kind, c) => comRodas(kind + c, g => carGeo(g, kind, c), { width: 1.2 });
-function carGeo(g, kind, c) { if (kind === 'onibus') { g.box(0, 1.5, 0, 2.2, 2.3, 6.6, c); g.box(0, 1.95, .1, 2.24, .8, 6, '#bfe9f5', { win: [1, 1.1, .8, 2] }); g.box(0, .8, 0, 2.24, .3, 6.62, '#fff'); g.box(0, 1.9, 3.3, 1.9, 1, .06, '#bfe9f5'); g.box(0, 2.72, 0, 1.8, .16, 5.6, '#fff'); for (const s of [-1, 1]) { g.sph(s * .8, .7, 3.32, .16, .16, .06, '#fff6c9', { fx: [4], seg: 8 }); for (const z of [2, -2]) wheel(g, s * 1.02, .42, z, .42, .24); } }
+const CARS = ['sedan', 'hatch', 'suv', 'esporte', 'van', 'picape', 'jipe'], COR_L = { preto: '#2c2a36', cinza: '#7b7f96', claro: '#f3f1f8', vidro: '#a9dcf2', farol: '#fff3b0', lant: '#ff4a42' };
+const rodaL = (g, x, y, z, w) => { const p = aro(x, y, z); g.rodas.push([x, z, y, w]); const e = x < 0 ? '-' : ''; g.f(e + 'cr_pneu', x, y, z, [y * .92, y, y], '#2c2a36', p); g.f(e + 'cr_calota', x, y, z, [y * .92, y, y], '#dfe2ee', { ...p, sl: 1 }); };
+function carroL(g, n, c) { // modelo da Kenney pintado na cor pedida
+  for (const m of ['pint', 'preto', 'cinza', 'claro', 'vidro', 'farol', 'lant']) if (FORMAS['cr_' + n + '_' + m]) g.f('cr_' + n + '_' + m, 0, 0, 0, 1, m === 'pint' ? c : COR_L[m], m === 'vidro' ? { fx: [3, 3, 1], sl: 1 } : m === 'farol' ? { fx: [4], sl: 1 } : m === 'pint' || m === 'preto' ? {} : { sl: 1 });
+  if (n === 'taxi') for (const s of [-1, 1]) g.box(s * .88, .86, -.1, .02, .13, 2.7, '#2d5fc4', { sl: 1 });
+  for (const [x, z] of RODAS_L[n]) rodaL(g, x * 1.22, .36, z, .26);
+}
+function busL(g, c) { for (const [m, k, o] of [['pint', c], ['saia', '#fbf7ee'], ['faixa', '#fbf7ee', { sl: 1 }], ['preto', '#2c2a36'], ['claro', '#eef1f7'], ['vidro', '#8fcfe8', { sl: 1 }], ['led', '#ffb43a', { fx: [4], sl: 1 }], ['farol', '#fff3b0', { fx: [4] }], ['lant', '#ff4a42', { sl: 1 }]]) g.f('cr_bus_' + m, 0, 0, 0, 1, k, o || {}); for (const s of [-1, 1]) for (const z of [2, -2]) rodaL(g, s * 1.0, .44, z, .3); }
+function carGeo(g, kind, c) { if (kind === 'onibus') return busL(g, c); if (kind === 'taxi') return carroL(g, 'taxi', c); if (kind === 'carro') return carroL(g, CARS[[...c].reduce((a, q) => a * 7 + q.charCodeAt(0), 3) % CARS.length], c); if (kind === 'onibus') { g.box(0, 1.5, 0, 2.2, 2.3, 6.6, c); g.box(0, 1.95, .1, 2.24, .8, 6, '#bfe9f5', { win: [1, 1.1, .8, 2] }); g.box(0, .8, 0, 2.24, .3, 6.62, '#fff'); g.box(0, 1.9, 3.3, 1.9, 1, .06, '#bfe9f5'); g.box(0, 2.72, 0, 1.8, .16, 5.6, '#fff'); for (const s of [-1, 1]) { g.sph(s * .8, .7, 3.32, .16, .16, .06, '#fff6c9', { fx: [4], seg: 8 }); for (const z of [2, -2]) wheel(g, s * 1.02, .42, z, .42, .24); } }
   else if (kind === 'fusca') { g.sph(0, .72, -.1, .82, .62, 1.55, c, { seg: 14 }); g.sph(0, 1.12, -.2, .66, .52, .9, '#bfe9f5', { seg: 12 }); g.sph(0, 1.42, -.2, .55, .26, .75, c, { seg: 10 }); g.box(0, .42, 0, 1.5, .16, 2.9, '#e8edf5'); for (const s of [-1, 1]) { g.sph(s * .5, .72, 1.25, .17, .17, .1, '#fff6c9', { fx: [4], seg: 8 }); for (const z of [.95, -1]) { wheel(g, s * .75, .34, z, .34, .2); g.sph(s * .74, .46, z, .18, .3, .46, c, { seg: 8 }); } } }
   else if (kind === 'caminhao') { corpoCaminhao(g, c); }
   else { g.box(0, .68, 0, 1.7, .58, 3.5, c); g.sph(0, .9, 0, .84, .3, 1.72, c, { seg: 12 }); g.box(0, 1.26, -.15, 1.44, .6, 1.8, '#bfe9f5'); g.box(0, 1.6, -.15, 1.5, .12, 1.7, c); if (kind === 'taxi') { g.box(0, .72, 0, 1.73, .16, 3.4, '#2d5fc4'); g.box(0, 1.76, -.15, .6, .22, .3, '#fff', { fx: [4] }); } for (const s of [-1, 1]) { g.box(s * .58, .74, 1.76, .3, .2, .06, '#fff6c9', { fx: [4] }); g.box(s * .58, .74, -1.76, .3, .18, .06, '#e8433f'); g.sph(s * .3, .96, 1.6, .05, .05, .03, '#17121f', { seg: 5 }); for (const z of [1.1, -1.1]) wheel(g, s * .78, .36, z, .36, .22); } } }

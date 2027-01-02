@@ -67,3 +67,8 @@ Pneu cantando na freada: Screeching tires 1, 2 e 4, de Dorian CLAIR (bigsoundban
 tirados da Car Engine Sound Library (github.com/theworker02/car-engine-sound-library).
 
 Música, magia, apito, tambor, coruja e os sons de desenho animado são criados pelo próprio jogo.
+
+MODELOS LIVRES
+Árvores, palmeiras, moitas, capim, flores e pedras: pacote "Ultimate Stylized Nature", de Quaternius (quaternius.com), licença CC0.
+Carros da rua: "Car Kit", de Kenney (www.kenney.nl), licença CC0.
+Água: inspirada em "cozywater", de LeanEntropy (github.com/LeanEntropy/cozywater), licença MIT; desenho próprio.
