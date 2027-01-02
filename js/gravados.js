@@ -6,7 +6,7 @@ import { Faixa, abreSons, lado } from './faixa.js';
 import { G } from './state.js';
 import { regionAt } from './world.js';
 import { sky } from './sky.js';
-const pl = G.pl, TRAZ = { perto: () => import('./perto_som.js'), natureza: () => import('./natureza_som.js'), susto: () => import('./susto_som.js'), festa: () => import('./festa_som.js'), motor: () => import('./motor_som.js') }, C = {}; let ac = null, sai = null, rua = null;
+const pl = G.pl, TRAZ = { perto: () => import('./perto_som.js'), natureza: () => import('./natureza_som.js'), susto: () => import('./susto_som.js'), festa: () => import('./festa_som.js'), motor: () => import('./motor_som.js'), freio: () => import('./freio_som.js') }, C = {}; let ac = null, sai = null, rua = null;
 // devolve as gravações da caixa, ou nada enquanto ela não chega
 export function caixa(n) {
   const r = raiz(); if (!r || r.ac.state !== 'running') return null; if (ac !== r.ac) { ac = r.ac; sai = r.fx; rua = r.vei; for (const k in C) delete C[k]; } const c = C[n] || (C[n] = { s: null, pede: 0, falhas: 0 });

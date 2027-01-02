@@ -1,13 +1,13 @@
 // Sons que mudam com o que acontece: motores que sobem de giro e trocam de marcha, chão, vento, água e o trânsito que passa.
 // Nada aqui toca sozinho: cada voz se cala em um instante quando ninguém a chama.
-import { clamp, damp, lerp, rnd } from './ink.js';
+import { SS, clamp, damp, lerp, rnd, pick } from './ink.js';
 import { raiz, sfx } from './audio.js';
 import { G } from './state.js';
 import { VEH } from './chars.js';
 import { caixa } from './gravados.js';
 import { Leito } from './faixa.js';
 import { cars } from './life.js';
-import { CARROS, pedal } from './carro.js';
+import { CARROS, PNEU, pedal } from './carro.js';
 const pl = G.pl, PI = Math.PI, SR = 22050; let ac = null, saida = null, ruido = null;
 function pronto() { const r = raiz(); if (!r) return false; if (ac !== r.ac) { ac = r.ac; ruido = r.ruido; saida = ac.createGain(); saida.gain.value = .5; saida.connect(r.vei); vozes.clear(); } return ac.state === 'running'; }
 // passeio ao acaso: um número que vagueia em volta de zero, sem nunca se repetir. É o que tira a cara de som gravado
@@ -58,6 +58,23 @@ const LISO = { asfalto: [760, .5, .030, .10], piso: [560, .6, .036, .22], terra:
 function chao(piso, v, dt, k = 1) { // o barulho das rodas muda com a velocidade e com o que tem embaixo
   const [f, q, g, ir] = LISO[piso] || LISO.asfalto, x = clamp(v / 24, 0, 1.3); if (v < .6) return; sopro('chao').toca(f * (.7 + .7 * x), q, g * k * Math.pow(x, 1.25) * Math.max(.1, 1 + ir * vs.passo(dt) + ir * .7 * vr.v), .035); if ((piso === 'terra' || piso === 'pedra') && Math.random() < dt * v * 1.5) estalo(rnd(900, 3200), rnd(.012, .035), rnd(.006, .030) * k, { q: 2.5, p: rnd(-.4, .4) });
 }
+// pneu de verdade arrastando: duas cópias da mesma gravação, uma de cada lado, um pouco desafinadas entre si
+class Pneu { constructor(R) { this.f = ac.createBiquadFilter(); this.f.type = 'lowpass'; this.f.Q.value = .4; this.g = ac.createGain(); this.g.gain.value = 0; this.f.connect(this.g); this.g.connect(saida); const V = R.volta.canta; this.s = [-.35, .35].map(p => { const b = ac.createBufferSource(); b.buffer = R.canta; b.loop = true; b.loopStart = .06; b.loopEnd = .06 + V; liga2(b, p, this.f); b.start(0, .06 + Math.random() * V * .98); return b; }); }
+  toca(tom, brilho, vol) { const t = ac.currentTime, g = this.g.gain; this.s.forEach((b, i) => b.playbackRate.setTargetAtTime(tom * (i ? 1.035 : .975), t, .05)); this.f.frequency.setTargetAtTime(brilho, t, .05); g.cancelScheduledValues(t); g.setTargetAtTime(vol, t, .03); g.setTargetAtTime(0, t + .2, .06); } }
+function liga2(b, p, out) { if (ac.createStereoPanner) { const s = ac.createStereoPanner(); s.pan.value = p; b.connect(s); s.connect(out); } else b.connect(out); }
+const avulso = (b, vol, tom, corta = 9000) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = tom; f.type = 'lowpass'; f.frequency.value = corta; g.gain.value = vol; s.connect(f); f.connect(g); g.connect(saida); s.start(); };
+// freio e pneu: a pastilha roça baixinho em qualquer freada; o pneu só canta se arrastar, e quanto mais depressa, mais alto e mais agudo. No chão solto ele raspa, no molhado chia
+const F0 = { trv: 0, v: 0, pico: 0, pio: 0 };
+function freada(dt) {
+  const P = PNEU, R = caixa('freio'); if (G.t - P.t > .2) return; const v = P.v, x = clamp(v / 28, 0, 1.2), sec = 1 - P.mol; vv.passo(dt); const a = P.trava * (.16 + .84 * Math.pow(x, 1.15)) * SS(.4, 3, v), b = P.lado * (.22 + .5 * x), c = P.pat * .26, q = Math.max(a, b, c);
+  if (q > .02) { const t = clamp(1 + .34 * vr.passo(dt) + .20 * vs.passo(dt), .4, 1.5), tom = (a >= b && a >= c ? .80 + .30 * x : b >= c ? .92 + .20 * P.lado + .08 * x : 1.06) + .035 * vv.v + .02 * vr.v;
+    if (P.duro) { const k = q * t * (1 - .74 * P.mol); if (R) voz('pneu', () => new Pneu(R)).toca(tom, 1500 + 5600 * clamp(q, 0, 1) * (.35 + .65 * sec), 1.08 * k); else sopro('canta').toca(1050 * tom, 5, .09 * k); sopro('borracha').toca(300 + 9 * v, .7, .070 * q * t); if (P.mol > .1) sopro('chiado', 'highpass').toca(2300 + 900 * x, .4, .050 * P.mol * q * t); }
+    else { sopro('cascalho').toca(420 + 700 * x + 160 * vr.v, .5, .30 * q * clamp(1 + .6 * vr.v + .5 * vs.v, .2, 2)); if (Math.random() < dt * 55 * q) estalo(rnd(700, 2600), rnd(.012, .04), rnd(.01, .05) * q, { q: 2, p: rnd(-.5, .5) }); } }
+  if (P.fr > .05 && v > .5) sopro('pastilha').toca(1700 + 1300 * x + 120 * vr.v, 2, .046 * P.fr * SS(.4, 5, v) * (1 - .6 * P.trava) * (1 + .4 * vr.v)); F0.pico = P.fr > .3 ? Math.max(F0.pico, v) : 0;
+  if (R && P.duro && P.trava > .5 && F0.trv <= .5 && v > 10) avulso(R.pio3, .16 * x * sec, rnd(.92, 1.08)); // a mordida
+  if (R && P.duro && P.fr > .5 && P.trava < .3 && v < 2.6 && F0.v >= 2.6 && F0.pico > 5 && G.t > F0.pio && Math.random() < .55) { F0.pio = G.t + 3; avulso(pick([R.pio1, R.pio2]), .045, rnd(1.15, 1.4), 4200); } // o nhec do freio antes de parar
+  if (P.parou) { const k = clamp(P.parou / 40, .2, 1); estalo(95, .16, .10 * k, { tipo: 'lowpass' }); estalo(300, .07, .03 * k, { t: .05 }); P.parou = 0; } F0.trv = P.trava; F0.v = v; // o tranco da suspensão
+}
 const vento = (v, dt, k = 1) => { const x = clamp((v - 9) / 20, 0, 1.4); if (x <= 0) return; const R = caixa('natureza'), m = k * x * x * clamp(.72 + .55 * vv.passo(dt) + .25 * vg.v, .15, 1.5); if (R) voz('ar', () => new Leito(ac, R.vento1, saida, [.95, 1.25])).toca(500 + 1500 * x + 300 * vv.v, .09 * m, .12) /* o vento fica por baixo do motor */; else sopro('vento').toca(330 + 420 * x + 120 * vv.v, .5, .050 * m, .12); };
 const agua = (v, dt, k = 1) => { const x = clamp(v / 19, 0, 1.3); if (v <= .5) return; const m = clamp(.66 + .75 * vr.passo(dt) + .45 * vs.v, .06, 1.9) * Math.pow(x, 1.1) * k; if (!sfx.corre(900 + 5200 * x * x + 900 * vr.v, .13 * m)) sopro('agua').toca(430 + 900 * x + 260 * vr.v, .42, .070 * m, .04); };
 const cada = (passo, v, dt) => { E.d += v * dt; if (E.d < passo) return false; E.d = Math.min(E.d - passo, passo); return true; };
@@ -73,7 +90,7 @@ function veiculo(dt) {
     if (o.pipoca && antes > .18 && E.carga < .14 && E.alto > .5 && E.giro > .42 && G.t > E.pop) { E.pop = G.t + 1.2; for (let i = 0, n = 1 + Math.floor(rnd(0, 3)); i < n; i++) estalo(rnd(240, 420), .05, rnd(.05, .12), { q: .8, t: .05 + i * rnd(.07, .15) }); } // tirou o pé: o escape estala
   }
   if (V.water) { if (!noAr) { agua(v, dt, (k === 'cisne' ? .7 : .8) * clamp(1 - E.bal * 5, .25, 1.9)); /* subindo na onda o casco quase solta; descendo, ele corta a água */ if (v > 6 && Math.random() < dt * v * (.10 + Math.max(0, -E.bal) * 1.6)) estalo(rnd(260, 520), rnd(.07, .16), rnd(.02, .075) * clamp(v / 15, .3, 1.2), { tipo: 'lowpass', q: .8, p: rnd(-.3, .3) }); /* marolinha batendo no casco */ } if (k === 'cisne' && v > .6 && cada(1.5, v, dt)) estalo(620, .34, .034, { q: .5, f1: 300, p: pl.pedal = -(pl.pedal || .25) }); }
-  else if (o) { if (pl.canta > .2 && LISO[pl.piso] && !noAr) sopro('canta').toca(880 + 130 * vr.passo(dt) + 60 * vs.v + 8 * v, 4.5, .020 * (pl.canta - .2) * clamp(1 + .5 * vv.v, .4, 1.5), .05); /* pneu cantando baixinho */ if (!noAr) chao(pl.piso, v, dt, k === 'moto' || k === 'kart' ? .8 : 1); }
+  else if (o) { if (CARROS[k]) freada(dt); if (!noAr) chao(pl.piso, v, dt, k === 'moto' || k === 'kart' ? .8 : 1); }
   else if (!noAr) bichoOuPedal(k, v, gas, dt);
   vento(v, dt, V.pose === 'pe' || k === 'moto' || k === 'bike' ? 1.1 : .8);
 }
@@ -106,7 +123,7 @@ function transito(dt) {
 }
 
 // ---------- kart de corrida, filme e helicóptero ----------
-let kt = 0, kv = 0; sfx.motor = (v, turbo, gas) => { if (!pronto()) return; if (v <= 0 && gas === undefined) return; const t = G.t, dt = clamp(t - kt, .004, .1); kt = t; const a = (v - kv) / dt; kv = v; if (E.id !== 'pista') Object.assign(E, { id: 'pista', giro: 0, carga: 0 }); vg.passo(dt); E.giro = damp(E.giro, clamp(v * .78 + (gas || 0) * .55 + (turbo ? .2 : 0), 0, 1.1), 8, dt); E.carga = damp(E.carga, clamp(.40 + a * .5 + (turbo ? .5 : 0) + (gas || 0) * .5, .08, 1), 7, dt); motor('eu').toca('kart', clamp(E.giro + vg.v * .012 + vs.passo(dt) * .008, 0, 1.12), E.carga, .34 + .22 * E.giro + .34 * E.carga); if (v > .05) { chao('asfalto', v * 30, dt, .7); vento(v * 30, dt, .6); } };
+let kt = 0, kv = 0; sfx.motor = (v, turbo, gas) => { if (!pronto()) return; if (v <= 0 && gas === undefined) return; const t = G.t, dt = clamp(t - kt, .004, .1); kt = t; const a = (v - kv) / dt; kv = v; if (E.id !== 'pista') Object.assign(E, { id: 'pista', giro: 0, carga: 0 }); vg.passo(dt); E.giro = damp(E.giro, clamp(v * .78 + (gas || 0) * .55 + (turbo ? .2 : 0), 0, 1.1), 8, dt); E.carga = damp(E.carga, clamp(.40 + a * .5 + (turbo ? .5 : 0) + (gas || 0) * .5, .08, 1), 7, dt); motor('eu').toca('kart', clamp(E.giro + vg.v * .012 + vs.passo(dt) * .008, 0, 1.12), E.carga, .34 + .22 * E.giro + .34 * E.carga); if (v > .05) { chao('asfalto', v * 30, dt, .7); freada(dt); vento(v * 30, dt, .6); } };
 // cada pá corta o ar com uma força diferente; puxando para cima a batida fica mais seca e mais forte
 let pas = null; sfx.helice = (g, k = 1, carga = .4) => { if (!pronto()) return; const t = ac.currentTime; const R = caixa('motor'); if (!pas || pas.ac !== ac || pas.R !== R) { if (pas && pas.ac === ac) { try { pas.src.stop(); } catch (e) { } pas.o.disconnect(); } const n = 22, N = Math.round(SR * n / 11), b = ac.createBuffer(1, N, SR), d = b.getChannelData(0); for (let i = 0; i < n; i++) { const t0 = Math.round((i + rnd(-.04, .04)) / 11 * SR), a = rnd(.62, 1.2) * (i % 2 ? .86 : 1); let s = 0, u = 0; for (let j = 0; j < SR * .085; j++) { const w = Math.random() * 2 - 1, e = Math.min(1, j / 90) * Math.exp(-j / (SR * .020)); s += (w - s) * .10; u += (w - u) * .45; d[((t0 + j) % N + N) % N] += (s * 2.4 + Math.sin(j / SR * 2 * PI * 74) * .5 + (u - s) * .34) * e * a; } } let e = 0; for (const x of d) e += x * x; e = .22 / Math.sqrt(e / N); for (let i = 0; i < N; i++) d[i] *= e; const src = ac.createBufferSource(), f = ac.createBiquadFilter(), o = ac.createGain(); src.buffer = R ? R.helice : b; src.loop = true; if (R) { src.loopStart = .06; src.loopEnd = .06 + R.volta.helice; } f.type = 'lowpass'; o.gain.value = 0; src.connect(f); f.connect(o); o.connect(saida); src.start(0, R ? .1 : 0); pas = { ac, src, f, o, R }; }
   const r = .25 + .78 * g + .05 * carga + vv.v * .012; pas.src.playbackRate.setTargetAtTime(r, t, .06); pas.f.frequency.setTargetAtTime((R ? 700 : 260) + 900 * carga + 300 * g, t, .07); const q = pas.o.gain; q.cancelScheduledValues(t); q.setTargetAtTime(.31 * Math.min(1, g * 1.15) * k * (.50 + .55 * carga) * (1 + .12 * vg.v), t, .06); q.setTargetAtTime(0, t + .28, .1); motor('turbina').toca('aviao', clamp(.10 + .42 * g + .10 * carga, 0, 1), .15 + .3 * carga, .16 * k * g); };

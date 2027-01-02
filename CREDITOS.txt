@@ -63,4 +63,7 @@ Miados, buzinas, espirros, motores, trem, hélice, trovões, fogos, portas, risa
 As gravações do freesound.org foram encontradas pelo ESC-50, conjunto organizado por Karol J. Piczak
 (github.com/karolpiczak/ESC-50, CC BY-NC 3.0; a parte ESC-10, CC BY 3.0). Foram usadas só as que o autor deixou em CC0.
 
+Pneu cantando na freada: Screeching tires 1, 2 e 4, de Dorian CLAIR (bigsoundbank.com, CC0),
+tirados da Car Engine Sound Library (github.com/theworker02/car-engine-sound-library).
+
 Música, magia, apito, tambor, coruja e os sons de desenho animado são criados pelo próprio jogo.

@@ -1,5 +1,5 @@
 // Corrida de Kart: escolha do kart (cada um com o seu poder), largada, seis na pista, caixas-surpresa, volante que ajuda na curva, posição, voltas e pódio.
-import { T, Geo, comRodas, aro, raioDa, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
+import { T, SS, Geo, comRodas, aro, raioDa, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
 import { CITY, KART, H, ground } from './world.js';
 import { ponto, PADS, FILAS, PODIO, BOX, VAGA, LADO } from './kartodromo.js';
 import { G, store } from './state.js';
@@ -7,6 +7,7 @@ import { M, part, kill, near, npcs, endMission, quitMission } from './play.js';
 import { pl, setPos, setFace, dismount, poseHero } from './player.js';
 import { spawn, burst, pow, confetti, SH, CONF } from './fx.js';
 import { conduz, stopDrive } from './games.js';
+import { pneus } from './carro.js';
 import { addFish } from './cats.js';
 import { snd, sfx } from './audio.js';
 import { offer } from './life.js';
@@ -121,7 +122,7 @@ function jogador(dt) {
   r.dir += angDiff(r.dir, r.yaw) * Math.min(1, dt * (grama ? 8 : 17));
   p.x += Math.sin(r.dir) * r.v * dt; p.z += Math.cos(r.dir) * r.v * dt; localiza(r, p.x, p.z);
   const lim = naPonte(r.tot) ? hw - .5 : hw + 4.1; if (Math.abs(r.lat) > lim && r.y < 40) { const e = Math.sign(r.lat), q = ponto(r.tot, e * lim); p.x = q[0]; p.z = q[2]; r.lat = e * lim; const d = angDiff(q[3], r.dir) * e; if (d < -.05) { if (r.v > 8 && r.tum < 0) { r.tum = .5; pow('TUM!', p, { dy: 1.4, s: 44 }); sfx.toc(1.2); G.cam.shake = .5; setFace('uau', .8); } r.yaw += angDiff(r.yaw, q[3] + e * .1) * .7; r.dir = q[3] + e * .12; r.v *= .84; } } r.tum -= dt;
-  cai(r, dt, p.x, p.z); poe(r); extras(r, dt); rastro(r, dt, grama);
+  cai(r, dt, p.x, p.z); poe(r); extras(r, dt); rastro(r, dt, grama); pneus(dt, { x: p.x, y: r.y, z: p.z, yaw: r.yaw, rodas: r.m.userData.rodas || [], esc: r.esM || (r.esM = r.m.getWorldScale(new T.Vector3()).x), v: r.v, fr: freia && r.v > 1 ? 1 : 0, trava: r.on && freia ? SS(7, 13, r.v) : 0, lado: r.on ? Math.max(clamp((Math.abs(x) - .55) / .45, 0, 1) * SS(15, 27, r.v) * .7, r.gira > 0 ? .8 : 0) : 0, pat: 0, piso: grama ? 'grama' : 'asfalto' });
   // contramão
   const err = Math.abs(angDiff(r.yaw, pista)); if (err > 1.9 && r.v > 3) { R.contra += dt; if (R.contra > .8) fala('Contramão! Vire!', .3, 'ruim'); if (R.contra > 3) { r.yaw = r.dir = pista; r.v *= .3; R.contra = 0; } } else R.contra = Math.max(0, R.contra - dt * 2); if (err > 1.2 && Math.abs(r.v) < 2 && R.fase === 'corre') { R.puxa += dt; if (R.puxa > 1.4) { r.yaw = r.dir = pista; R.puxa = 0; } } else R.puxa = 0;
   sfx.motor(clamp(r.v / 30, 0, 1.3), turbo ? 1 : 0); return Math.max(0, r.v);
