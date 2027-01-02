@@ -23,7 +23,7 @@ export function dirige(dt, V, C, solo, boost) {
   if (pl.on) {
     if (f && s > .3) { s = Math.max(0, s - (13 + 17 * firme) * dt); quer = 0; }
     else if (f) { quer += dt; if (quer > .14 && !pare) s = Math.max(-C.re * Math.min(1, solo + .1), s - 10 * dt); else if (s < 0) s = Math.min(0, s + 24 * dt); }
-    else if (g && s < 0) s = Math.min(0, s + 30 * dt);
+    else if (g && s < -.05) s = Math.min(0, s + 30 * dt); // a sobra da curva deixa um negativo de nada: sem essa folga o carro parado nunca saía
     else if (g && s < topo) s += C.ac * boost * pl.pe * firme * (1 - s / topo) * dt + .8 * dt;
     else { const k = (g ? 0 : 2.4) + .24 * Math.abs(s - (g ? topo : 0)) * (solo < .7 ? 3.2 : g ? 3 : 1); s = s > 0 ? Math.max(0, s - k * dt) : Math.min(0, s + k * 2 * dt); } // solto, o motor segura; no mato, o chão segura
     if (!f) quer = 0;
@@ -31,7 +31,7 @@ export function dirige(dt, V, C, solo, boost) {
   // volante: devagar vira fechado, depressa o pneu é que manda
   const v = Math.abs(s), w0 = v / C.eixo * Math.tan(C.vira), w = pl.on ? w0 / Math.sqrt(1 + (w0 * v / (C.ad * (.45 + .55 * firme))) ** 2) : pl.giroAr || 0; if (pl.on) pl.giroAr = w * .35;
   pl.giro = damp(pl.giro || 0, pl.trava > .25 && g && !f ? -pl.vol * 1.1 : -pl.vol * w * Math.sign(s || 1), 13, dt); /* de cara na parede, com o volante virado, o carro vai saindo de lado */ const d = pl.giro * dt; pl.yaw += d;
-  { const c = Math.cos(d), n = Math.sin(d), s1 = s * c - l * n; l = (l * c + s * n) * (pl.on ? Math.exp(-(f && v > 8 ? .72 : 1) * (2.2 + 7 * firme) * dt) : 1); s = s1; } // a traseira escorrega um tiquinho e o pneu puxa de volta
+  { const c = Math.cos(d), n = Math.sin(d), s1 = s * c - l * n; if (Math.abs(s) < .05 && Math.abs(l) < .05) l = 0; l = (l * c + s * n) * (pl.on ? Math.exp(-(f && v > 8 ? .72 : 1) * (2.2 + 7 * firme) * dt) : 1); s = s1; } // a traseira escorrega um tiquinho e o pneu puxa de volta
   const q = Math.sin(pl.yaw), c = Math.cos(pl.yaw); pl.v.x = q * s - c * l; pl.v.z = c * s + q * l; pl.sp = s; pl.lat = l;
   // a carroceria: abaixa a frente na freada, levanta na arrancada e pende para fora na curva. Mola com peso
   const ac = pl.on ? clamp((s - antes) / Math.max(dt, .004), -32, 24) : 0, h = Math.min(dt, .033), tR = C.moto ? 0 : clamp(pl.giro * s, -26, 26) * .0022; pl.arfV += ((ac * .0013 - pl.arf) * 120 - pl.arfV * 11) * h; pl.arf += pl.arfV * h; pl.rolV += ((tR - pl.rol) * 95 - pl.rolV * 10) * h; pl.rol += pl.rolV * h;
