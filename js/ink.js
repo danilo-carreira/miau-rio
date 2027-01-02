@@ -496,7 +496,7 @@ const rgbCache = new Map();
 export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h); if (!c) { const k = new T.Color(h); rgbCache.set(h, c = [k.r, k.g, k.b]); } return c; }
 
 const E = new T.Euler(), M4 = new T.Matrix4();
-export const FOLHAS = []; // moitas e copas do mundo: [x, y, z, raio], para farfalhar quando alguém passa
+export const FOLHAS = []; // moitas, cercas vivas e copas do mundo, com o tamanho de verdade, para farfalhar quando alguém entra nelas: [x, y, z, meia largura, meia altura, meia profundidade, giro, é caixa]
 export class Geo {
   constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; } // q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
@@ -506,7 +506,7 @@ export class Geo {
   add(q, x, y, z, sx, sy, sz, color, o = {}) {
     if (o.fx && o.fx[0] >= 20) this.gente = 1;   // pintura de gente e bicho pede o material deles
     const v0 = this.P.length / 3, n = q.p.length / 3; E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); const e = M4.makeRotationFromEuler(E).elements;
-    const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win; if (this.mundo && fx && fx[0] === 12 && sy > .3 && sx > .35) FOLHAS.push(b ? [b.x + (x * b.c + z * b.s) * b.k, b.y + y * b.k, b.z + (-x * b.s + z * b.c) * b.k, Math.max(sx, sz) * b.k] : [x, y, z, Math.max(sx, sz)]);
+    const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win; if (this.mundo && fx && fx[0] === 12) { const h = meio(q), k = b ? b.k : 1, a = h[0] * sx * k, l = h[1] * sy * k, c = h[2] * sz * k, g = (o.ry || 0) + (b ? Math.atan2(b.s, b.c) : 0); if (Math.min(a, c) > .22 && l > .2) FOLHAS.push(b ? [b.x + (x * b.c + z * b.s) * k, b.y + y * k, b.z + (-x * b.s + z * b.c) * k, a, l, c, g, q === P.box() ? 1 : 0] : [x, y, z, a, l, c, g, q === P.box() ? 1 : 0]); } // bandeira e faixa são finas e ficam de fora
     let P3 = pv; if (pv && b) P3 = [b.x + (pv[0] * b.c + pv[2] * b.s) * b.k, b.y + pv[1] * b.k, b.z + (-pv[0] * b.s + pv[2] * b.c) * b.k, pv[3]];
     for (let i = 0; i < n; i++) {
       const j = i * 3; let px = q.p[j] * sx, py = q.p[j + 1] * sy, pz = q.p[j + 2] * sz;
