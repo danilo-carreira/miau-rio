@@ -1,7 +1,8 @@
 // O Rio do gibi: relevo, praia, cidade, morros, bondes e colisões.
 import { MODA, LETREIROS } from './moda.js';
 import { T, U, Geo, miudo, meia, corMiuda, inkMesh, VISTA, nivel, WORLD, clamp, lerp, SS, seeded, GLSL_FIN } from './ink.js';
-import { le } from './solo.js';
+import { fecha, encomenda, medidas, assa, desmancha, larga, conta } from './forno.js';
+import { G } from './state.js';
 
 export const CITY = 1.2, PAV = 1.36;
 // o mapa vai de Rio (oeste) a Niterói (leste) e, ao sul, até a fossa
@@ -398,7 +399,7 @@ export function buildWorld(mais = []) {
   // relevo por pedaços
   const n = 20, s = CH / n;
   for (let ci = -24; ci < 16; ci++) for (let cj = -13; cj < 11; cj++) {
-    if (ci < -4 && cj > 5 || cj < -10 && ci > 3 || ci < -15 && (cj < -7 || cj > 4)) continue; const mar = cj > 5 || cj < -8 && ci > 0 || ci < -4 && cj > 3; if (mar) { terrainChunk(ci * CH, cj * CH, 12, CH / 12); continue; } const f = talude(ci * CH, cj * CH, n, s); terrainChunk(ci * CH, cj * CH, n * f, s / f, f > 1); }
+    if (ci < -4 && cj > 5 || cj < -10 && ci > 3 || ci < -15 && (cj < -7 || cj > 4)) continue; const mar = cj > 5 || cj < -8 && ci > 0 || ci < -4 && cj > 3; if (mar) { terrainChunk(ci * CH, cj * CH, 12, CH / 12); continue; } terrainChunk(ci * CH, cj * CH, n, s, 1); }
 
   // ruas e quarteirões
   RETOS.push([17.6, -2, 224.8, 134, .02, '#6b6e80'], [-8, 72, 244, 16, .02, '#62657a']); FUNIS.push([[[-130, 64], [-147.5, 64], [-160.4, 82.1]], [[-130, 80], [-142.6, 80], [-152.4, 88.4]], '#62657a']);
@@ -434,19 +435,27 @@ export function buildWorld(mais = []) {
 // perto de cada centro, as doze primeiras portas são doze lojas diferentes (a padaria é sempre a mais perto)
 function nomeiaLojas() { const o = [0, 1, 6, 11, 8, 2, 4, 3, 10, 5, 9, 7]; for (const [x, z, f] of [[15, -1, l => l.x < 582 && l.x > -206 && l.z > -270], [808, 40, l => l.x > 582], [103, -331, l => l.x < 582 && l.x > -206 && l.z < -270], [-430, -446, l => l.x < -206 && l.z < -300], [-712, -60, l => l.x < -206 && l.z > -300]]) LOJAS.filter(f).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).forEach((l, i) => { l.s.t = o[i % 12]; }); for (const [id, n] of LETREIROS) { const q = MODA[id], l = LOJAS.reduce((a, b) => Math.hypot(b.x - q.x, b.z - q.z) < Math.hypot(a.x - q.x, a.z - q.z) ? b : a); l.moda = id; l.s.t = 1000 + SIGNS2.indexOf(n); q.x = l.x; q.z = l.z; } }
 const pedacos = [];
-// vira malha o que já está pronto e solta a memória do rascunho; quem voltar ao mesmo pedaço ganha outra malha
-export function despeja() { for (const [k, g] of chunks) { le(g, H); const m = g.mesh(); parado(m); root.add(m); pedacos.push(m); alivia(m.geometry); chunks.delete(k); } }
+// guarda a receita do que já está pronto e solta o rascunho; quem voltar ao mesmo pedaço ganha outro
+export function despeja() { for (const [k, g] of chunks) { const m = fecha(g, H); parado(m); root.add(m); pedacos.push(m); chunks.delete(k); } }
 // o cenário não anda: a conta de posição dele não precisa ser refeita a cada quadro
 function parado(m) { m.matrixWorldAutoUpdate = false; m.matrixAutoUpdate = false; }
-// depois de subir para a placa de vídeo, a cópia na memória comum pode ir embora
-function larga() { this.array = null; }
 function alivia(g) { if (!g.boundingSphere) g.computeBoundingSphere(); g.computeBoundingBox(); for (const a of Object.values(g.attributes)) a.onUpload(larga); if (g.index) g.index.onUpload(larga); if (g.userData.linha) g.userData.linha.onUpload(larga); for (const L of g.userData.niveis || []) for (const a of L) a.onUpload(larga); }
-const fila = []; let rx = 1e9, rz = 1e9;
-// pedaço novo entra na placa de vídeo aos poucos, dois por quadro, para não dar tranco
-export function mostraFila() { for (let i = 0; i < 2 && fila.length; i++) { const m = fila.shift(); m.userData.foi = 1; m.visible = true; } }
-export function recorta(x, z, fundo_, y = 0) { const perto_ = Math.abs(x - rx) + Math.abs(z - rz) < 90; rx = x; rz = z; fila.length = 0;
+const fila = [], LIMITE = [2.6e6, 1.9e6, 1.4e6, 1e6, .8e6]; let rx = 1e9, rz = 1e9, pressa = 0, antes_ = [], relevos = null;
+const arruma = m => { const u = m.userData, D = u.D; nivel(m, D > VISTA.d[2] ? 3 : D > VISTA.d[1] ? 2 : D > VISTA.d[0] ? 1 : 0); if (u.line) u.line.visible = D < VISTA.tinta; };
+// pedaço novo é montado e entra na placa de vídeo aos poucos, uns milésimos por quadro, do mais perto para o mais longe, para não dar tranco
+export function mostraFila() {
+  const ate = performance.now() + (pressa > 0 ? 11 : 4); pressa--; for (let i = 0; i < 2 && fila.length; i++) { const m = fila[0]; if (m.userData.rec && !m.userData.assado && !assa(m, ate)) return; fila.shift(); arruma(m); m.userData.foi = 1; m.visible = true; }
+  for (const L of [antes_, relevos || []]) while (!fila.length && L.length && performance.now() < ate) { const m = L[0]; if (!m.userData.assado && !assa(m, ate)) return; L.shift(); } // sem nada na fila, o relevo do resto do mapa vai ficando pronto, do mais perto para o mais longe
+}
+// já vai montando o lugar para onde a câmera vai pular daqui a pouco
+export function adianta(x, z, r = 230) { antes_ = pedacos.filter(m => m.userData.rec && !m.userData.assado && longeDe(m, x, z) < r).sort((a, b) => longeDe(a, x, z) - longeDe(b, x, z)); }
+export const filaDbg = () => ({ n: fila.length, d: fila.length ? fila[0].userData.D : 999 });
+const longeDe = (m, x, z) => { const b = m.geometry.boundingSphere; return Math.hypot(b.center.x - x, b.center.z - z) - b.radius; };
+// passou do limite de memória? o que está mais longe volta a ser receita
+function enxuga(x, z) { const L = LIMITE[G.nivelQ || 0]; if (conta.pontos < L) return; for (const m of pedacos.filter(m => m.userData.assado && !m.userData.rec.terra && !m.visible && !antes_.includes(m)).sort((a, b) => longeDe(b, x, z) - longeDe(a, x, z))) { if (conta.pontos < L * .85) break; desmancha(m); } }
+export function recorta(x, z, fundo_, y = 0, ja = 0) { const perto_ = Math.abs(x - rx) + Math.abs(z - rz) < 90; if (!perto_) pressa = 70; rx = x; rz = z; fila.length = 0; // ja: até que distância tem que estar pronto agora
   for (const q of mares) { const d = Math.hypot(Math.max(0, Math.hypot(q.x - x, q.z - z) - 68), y), g = d > 160 && q.g ? q.g : q.f; q.m.geometry.index = g; } const la_ = SS(26, 92, y) * 100; // debaixo d'água a vista é curta; de cima, o fundo do mar não aparece
-  for (const m of pedacos) { const b = m.geometry.boundingSphere; const d = Math.hypot(b.center.x - x, b.center.z - z) - b.radius, alto = m.geometry.boundingBox.max.y; m.visible = x < -3300 ? b.center.x < -3300 && d < 340 : fundo_ ? d < 120 : alto > -.7 && d < (b.center.x < -206 && x > -206 ? alto > 56 ? 460 : 230 + la_ : alto > 42 ? 460 : 300 + la_); if (!m.visible) continue; const c = m.geometry.boundingBox, D = Math.hypot(Math.max(c.min.x - x, 0, x - c.max.x), Math.max(0, y - alto), Math.max(c.min.z - z, 0, z - c.max.z)), l = m.userData.line; nivel(m, D > VISTA.d[2] ? 3 : D > VISTA.d[1] ? 2 : D > VISTA.d[0] ? 1 : 0); if (l) l.visible = D < VISTA.tinta; if (!m.userData.foi) { if (perto_ && D > 90) { m.visible = false; fila.push(m); } else m.userData.foi = 1; } } }
+  for (const m of pedacos) { const b = m.geometry.boundingSphere; const d = Math.hypot(b.center.x - x, b.center.z - z) - b.radius, alto = m.geometry.boundingBox.max.y; m.visible = x < -3300 ? b.center.x < -3300 && d < 340 : fundo_ ? d < 120 : alto > -.7 && d < (b.center.x < -206 && x > -206 ? alto > 56 ? 460 : 230 + la_ : alto > 42 ? 460 : 300 + la_); if (!m.visible) continue; const c = m.geometry.boundingBox, D = Math.hypot(Math.max(c.min.x - x, 0, x - c.max.x), Math.max(0, y - alto), Math.max(c.min.z - z, 0, z - c.max.z)), u = m.userData; u.D = D; if (!u.foi) { if (D > (ja || (u.rec && u.rec.terra ? 130 : 95)) && (perto_ || u.rec && !u.assado)) { m.visible = false; fila.push(m); continue; } if (u.rec && !u.assado) assa(m, 1e99); u.foi = 1; } arruma(m); } const vez = m => m.userData.D - (m.userData.rec && m.userData.rec.terra ? 150 : 0); fila.sort((a, b) => vez(a) - vez(b)); if (!relevos) relevos = pedacos.filter(m => m.userData.rec && m.userData.rec.terra); if (relevos.length) relevos = relevos.filter(m => !m.userData.assado).sort((a, b) => longeDe(a, x, z) - longeDe(b, x, z)); enxuga(x, z); }
 // barranco colado na estrada pede malha mais fina: senão o desenho corta por cima do chão e o pé afunda
 function talude(x0, z0, n, s) { let c = x0 > -360 && x0 < -130 && z0 > 60 && z0 < 220 ? 9 : 0; /* o barranco da Niemiau é sempre fino */ for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = x0 + (i + .5) * s, z = z0 + (j + .5) * s; if (via(x, z) < .02 && !tunK(x, z) && !(Math.abs(x - CORC.x) < 74 && Math.abs(z - CORC.z) < 74 && Math.abs(perto(TREM, x, z)[0]) < 8)) continue; const m = (H(x - s / 2, z - s / 2) + H(x + s / 2, z - s / 2) + H(x - s / 2, z + s / 2) + H(x + s / 2, z + s / 2)) / 4; if (Math.abs(m - H(x, z)) > .7) c++; } return c > 5 ? 2 : 1; }
 // quanto de mata tem aqui: o verde escuro vira verde claro aos poucos, sem risca no chão
@@ -464,7 +473,12 @@ export function chaoVisto(x, z) {
   const c = relevo.get(Math.floor(x / CH) + '_' + Math.floor(z / CH)); if (!c) return H(x, z); const a = clamp((x - c.x) / c.s, 0, c.n - .001), b = clamp((z - c.z) / c.s, 0, c.n - .001), i = Math.floor(a), j = Math.floor(b), u = a - i, v = b - j, k = j * (c.n + 1) + i, h10 = c.h[k + 1], h01 = c.h[k + c.n + 1];
   if (u + v <= 1) { const h = c.h[k]; return h + u * (h10 - h) + v * (h01 - h); } const h = c.h[k + c.n + 2]; return h + (1 - u) * (h01 - h) + (1 - v) * (h10 - h);
 }
-function terrainChunk(x0, z0, n, s, fina) {
+// o relevo também espera alguém chegar perto. Aqui só se sente a altura em alguns pontos, para saber de que longe ele aparece
+function terrainChunk(x0, z0, n, s, talvez) {
+  let y0 = 1e9, y1 = -1e9; for (let i = 0; i <= 5; i++) for (let j = 0; j <= 5; j++) { const h = H(x0 + i * n * s / 5, z0 + j * n * s / 5); y0 = Math.min(y0, h); y1 = Math.max(y1, h); } const r = medidas({ n: 0, terra: 1 }, [x0, y0 - 2, z0, x0 + n * s, y1 + (y1 - y0 > 8 ? 6 : .6), z0 + n * s]);
+  const m = encomenda(r, () => { if (!talvez) return relevoDe(x0, z0, n, s); const f = talude(x0, z0, n, s); return relevoDe(x0, z0, n * f, s / f, f > 1); }); parado(m); root.add(m); pedacos.push(m);
+}
+function relevoDe(x0, z0, n, s, fina) {
   const P = [], N = [], C = [], F = [], I = []; const c = new T.Color(), a = new T.Color();
   for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const x = x0 + i * s, z = z0 + j * s, q = antes(z), h = fina && (j % n === 0 && i % 2) ? (H(x - s, z) + H(x + s, z)) / 2 : fina && (i % n === 0 && j % 2) ? (H(x, z - s) + H(x, z + s)) / 2 : H(x, z), sob = x > -330 && x < -140 && z > -20 && z < 216 && alta(x, z)[0] > .999 ? .1 : 0 /* o chão fica um palmo abaixo do asfalto das ladeiras */, hx = H(x + 1, z) - h, hz = H(x, z + 1) - h, l = Math.hypot(hx, 1, hz), slope = Math.hypot(hx, hz);
@@ -486,7 +500,7 @@ function terrainChunk(x0, z0, n, s, fina) {
   }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = j * (n + 1) + i; I.push(v, v + n + 1, v + 1, v + 1, v + n + 1, v + n + 2); } { const h = new Float32Array((n + 1) * (n + 1)); for (let i = 0; i < h.length; i++) h[i] = P[i * 3 + 1]; relevo.set(Math.round(x0 / CH) + '_' + Math.round(z0 / CH), { x: x0, z: z0, n, s, h }); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', miudo(N, 1)); g.setAttribute('color', corMiuda(C)); g.setAttribute('aFx', meia(F)); g.setIndex(I);
-  alivia(g); const m = inkMesh(g, WORLD, { line: false, cast: false }); parado(m); root.add(m); pedacos.push(m);
+  return g;
 }
 
 // manto: pele lisa por cima de uma construção, com o mesmo desenho para os olhos e para os pés. f(x, z): altura

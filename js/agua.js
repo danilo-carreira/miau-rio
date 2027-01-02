@@ -34,7 +34,7 @@ let dist = 999, lad = 0, olha = 0; function procura() {
 }
 let prox = 2, kd = 0, passo = 0, pd = 1, bra = 0;
 export function agua(dt, casa) { // casa: dentro de casa ou noutro mundo, sem mar
-  const p = pl.p, fundo = pl.fundo || p.y < -2; if ((olha -= dt) < 0) { olha = .7; if (casa) dist = 999; else procura(); } const k0 = casa || fundo ? 0 : clamp(1 - Math.max(0, p.y - 3) / 60, .1, 1) * clamp(1 - dist / 104, 0, 1); kd = damp(kd, k0, 1.4, dt);
+  const p = pl.p, fundo = pl.fundo || p.y < -2; if ((olha -= dt) < 0) { olha = .7; if (casa) dist = 999; else procura(); } const k0 = casa || fundo ? 0 : clamp(1 - Math.max(0, p.y - 3) / 60, .1, 1) * clamp(1 - dist / 104, 0, 1); kd = damp(kd, k0, 1.4, dt); if (!(kd >= 0)) kd = 0;
   if (kd < .01 && !fundo && !som) return; if (!pronto()) return; sfx.marReal = 1;
   const surfa = pl.st === 'surfe' && ondas().length, perto = kd ** 1.6; longe.frequency.setTargetAtTime(700 + 8200 * perto, ac.currentTime, .4); const r = (surfa ? .16 : .11) * perto; L.a.toca(r); L.b.toca(r); L.marola.toca(dist < 20 && !fundo ? .17 * clamp(1 - dist / 22, 0, 1) : 0); L.bolhas.toca(fundo ? .085 : 0);
   // uma onda aqui, outra ali: nunca no mesmo tempo nem do mesmo tamanho

@@ -37,7 +37,7 @@ const ITENS = {
 };
 const icone = k => `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${ITENS[k].c}">${ITENS[k].s}</svg>`;
 const sv = () => G.save.kartS || (G.save.kartS = { k: 'gato', copa: 0, fim: 0, podio: 0, v: 0, va: 0, rec: 0 }), foto = k => G.fotoMovel('kart_' + k.id, { g: g => { g.at(0, 0, 0, 0); k.g(g); } }), ORD = ['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto'], Ord = p => ORD[p - 1][0].toUpperCase() + ORD[p - 1].slice(1), num = p => `${p}<sup>o</sup>`; // a letra do título não tem um “º” legível
-function malhaKart(k) { const g = new Geo(true); g.q = 1.25; k.id === 'nariz' ? G.narizGeo(g) : k.g(g); const m = comRodas(g, { width: 1.1, uni: { uBri: { value: .3 } }, suave: true }); m.scale.setScalar(k.id === 'nariz' ? .66 : EK); return m; }
+function malhaKart(k) { const m = comRodas('kart:' + k.id, g => { g.q = 1.25; k.id === 'nariz' ? G.narizGeo(g) : k.g(g); }, { width: 1.1, uni: { uBri: { value: .3 } }, suave: true }); m.scale.setScalar(k.id === 'nariz' ? .66 : EK); return m; }
 let som = 0;
 
 // ---------- menu: qual kart? ----------

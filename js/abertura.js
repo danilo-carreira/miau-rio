@@ -1,6 +1,6 @@
 // O filminho de abertura: um passeio pela cidade no compasso da música. Cada cena é filmada no próprio jogo e tudo pode ser pulado.
 import { T, U, SS, clamp, lerp, rnd, pick } from './ink.js';
-import { H, CITY, NIE, SPOT, ground, root } from './world.js';
+import { adianta, H, CITY, NIE, SPOT, ground, root } from './world.js';
 import { G } from './state.js';
 import { HEROIS, buildHero, makeCat, makeVeh, makeGlider, makeDolphin, makeAirship, makePerson, BARAO, COATS, ESC, VEH } from './chars.js';
 import { pl, poseHero, setPos, setFace } from './player.js';
@@ -85,8 +85,10 @@ let E = null;
 function letreiro(txt, k) { const a = E.w.querySelector('.txt'); if (a) a.remove(); if (!txt) return; const d = el('div', 'txt ' + (k || '')); txt.split('\n').forEach((s, i) => { if (i) d.append(el('br'), ' '); d.append(s); }); E.w.append(d); if (!G.reduce) d.animate([{ scale: .2, opacity: 0 }, { scale: 1.18, opacity: 1, offset: .55 }, { scale: 1 }], { duration: 340, easing: 'ease-out' }); }
 function corta() { E.corte.getAnimations().forEach(a => a.cancel()); if (!G.reduce) E.corte.animate([{ translate: '-6% 0' }, { translate: '130% 0' }], { duration: 300, easing: 'ease-in' }); }
 function limpaCena() { if (!D) return; some(); if (D.fim) D.fim(); for (const m of [X.prancha, X.vara]) if (m.parent !== root) root.add(m); D = null; }
+// por onde anda a câmera em cada cena: enquanto uma passa, o cenário da próxima já vai sendo montado
+const ONDE = [[248, 222], [-10, 174], [56, 88], [-218, 178], [0, -200], [45, 234], [-116, 379], [80, 195], [21, 118], [-7, 107]];
 function abreCena(i) {
-  limpaCena(); n = i; const C = CENAS[i]; D = { fez: new Set(), cla: 0 }; some(); clearDom(); X.g[0] = G.hero; sky.frozen = true; sky.hour = C.h; G.cam.shake = 0; setFace('feliz', .1); corta(); letreiro(C.txt, C.peq ? 'peq' : ''); C.ini(); if (C.vivo) { C.roda(0, 0, .001); placePeds(); } sfx.asa();
+  limpaCena(); if (ONDE[i + 1]) adianta(...ONDE[i + 1], 280); n = i; const C = CENAS[i]; D = { fez: new Set(), cla: 0 }; some(); clearDom(); X.g[0] = G.hero; sky.frozen = true; sky.hour = C.h; G.cam.shake = 0; setFace('feliz', .1); corta(); letreiro(C.txt, C.peq ? 'peq' : ''); C.ini(); if (C.vivo) { C.roda(0, 0, .001); placePeds(); } sfx.asa();
 }
 export function comecaFilme(fim) {
   if (!X) preparaFilme(); feito = fim; on = 1; antes = { p: pl.p.clone(), yaw: pl.yaw, h: sky.hour }; G.mode = 'filme'; ft = 0; t0 = 0; n = -1; ult = performance.now(); const w = el('div'), bt = el('button', 'bt leve'); w.id = 'filme'; bt.type = 'button'; bt.innerHTML = 'Pular<svg viewBox="0 0 24 24"><path d="M4 5l8 7-8 7zM13 5l8 7-8 7z"/></svg>'; bt.onclick = () => { sfx.clique(); acabaFilme(); }; const corte = el('div', 'corte'), cl = el('div', 'clarao'); w.append(cl, corte, bt); document.querySelector('#jogo').append(w); E = { w, corte, cl, tec: e => { if (['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); acabaFilme(); } }, liga: () => { if (!snd.on) { snd.mood = 'abertura'; initAudio(); } } };

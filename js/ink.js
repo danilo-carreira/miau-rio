@@ -488,11 +488,11 @@ function leve(q, n) {
   return q[k] = o;
 }
 // metade do tamanho da forma em cada eixo, e o centro
-function meio(q) { if (q.h) return q.h; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.p.length; i++) { const k = i % 3, v = q.p[i]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } q.c = a.map((v, k) => (v + b[k]) / 2); return q.h = a.map((v, k) => (b[k] - v) / 2); }
+export function meio(q) { if (q.h) return q.h; const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.p.length; i++) { const k = i % 3, v = q.p[i]; if (v < a[k]) a[k] = v; if (v > b[k]) b[k] = v; } q.c = a.map((v, k) => (v + b[k]) / 2); return q.h = a.map((v, k) => (b[k] - v) / 2); }
 // de que tamanho para baixo uma peça some nas malhas 1, 2 e 3: no mundo e em gente e bicho. Peça comprida (poste, tronco) fica; o.fica: nunca some
 const SOME = { mundo: [.11, .26, .46], solto: [.014, .04] };
-function malhas(P, I, J, mundo) { // P: peças [i0, i1, j0, j1, ponto 0, forma, maior, médio]
-  return (mundo ? SOME.mundo : SOME.solto).map(C => { const pega = (L, a, b, linha) => { const o = []; let p = 0; for (const t of P) { const x = t[a], y = t[b]; for (; p < x; p++) o.push(L[p]); p = y; if (x === y && linha || t[7] < C && t[6] < C * 3.4) continue; const q = t[5], n = q.i.length < 40 ? 0 : t[7] < C * 3 ? 3 : t[7] < C * 6 ? 4 : t[7] < C * 11 ? 6 : 9, l = n ? leve(q, n) : q.i, v = t[4]; for (let i = 0; i < l.length; i++) o.push(l[i] + v); } for (; p < L.length; p++) o.push(L[p]); return o; }; const i = pega(I, 0, 1); return [i, J ? pega(J, 2, 3, 1) : i]; });
+export function malhas(P, I, J, mundo, so) { // so: um nível só · P: peças [i0, i1, j0, j1, ponto 0, forma, maior, médio]
+  const faz = C => { const pega = (L, a, b, linha) => { const o = []; let p = 0; for (const t of P) { const x = t[a], y = t[b]; for (; p < x; p++) o.push(L[p]); p = y; if (x === y && linha || t[7] < C && t[6] < C * 3.4) continue; const q = t[5], n = q.i.length < 40 ? 0 : t[7] < C * 3 ? 3 : t[7] < C * 6 ? 4 : t[7] < C * 11 ? 6 : 9, l = n ? leve(q, n) : q.i, v = t[4]; for (let i = 0; i < l.length; i++) o.push(l[i] + v); } for (; p < L.length; p++) o.push(L[p]); return o; }; const i = pega(I, 0, 1); return [i, J ? pega(J, 2, 3, 1) : i]; }, N = mundo ? SOME.mundo : SOME.solto; return so === undefined ? N.map(faz) : faz(N[so]);
 }
 // troca a malha de um objeto (0: inteira, 1 e 2: cada vez mais leves) no corpo e no contorno
 // o que a qualidade da imagem muda. d: a que distância o cenário passa para cada malha mais leve; risco: malha usada no contorno; tinta: até onde vai o contorno do cenário; gente: o mesmo para gente e bicho; somb: malha usada na sombra; risco: malha usada no contorno
@@ -506,8 +506,12 @@ export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h)
 
 const E = new T.Euler(), M4 = new T.Matrix4();
 export const FOLHAS = []; // moitas, cercas vivas e copas do mundo, com o tamanho de verdade, para farfalhar quando alguém entra nelas: [x, y, z, meia largura, meia altura, meia profundidade, giro, é caixa]
+// o que se repete nas receitas fica uma vez só, e a receita guarda o número: formas, cores e jeitos (sem contorno, tipo de pintura, janela, degradê)
+export const FORMAS = [], CORES = [], JEITOS = [{}]; const NF = new Map(), NC = new Map(), NJ = new Map([['', 0]]);
+const numero = (L, M, k, v) => { let i = M.get(k); if (i === undefined) { i = L.length; M.set(k, i); L.push(v); } return i; }, corN = c => { const i = NC.get(c); return i !== undefined ? i : Array.isArray(c) ? numero(CORES, NC, c.join(), c.slice()) : numero(CORES, NC, c, rgb(c)); };
+const jeito = (o, w) => { const k = (o.sl ? 's' : '') + (o.fica ? 'f' : '') + '|' + (o.fx || '') + '|' + (w || '') + '|' + (o.c2 || ''); return numero(JEITOS, NJ, k, { sl: o.sl ? 1 : 0, fica: o.fica ? 1 : 0, fx: o.fx ? [...o.fx] : null, win: w ? [...w] : null, c2: o.c2 ? [...rgb(o.c2)] : null }); };
 export class Geo {
-  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; this.rodas = []; } // rodas: [x, z, altura do eixo, largura] · q: capricho nas curvas
+  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; this.rodas = []; this.X = []; this.Q = []; } // X, Q: a receita do pedaço de cenário (forno.js) · rodas: [x, z, altura do eixo, largura] · q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
   off() { this.base = null; return this; }
   // fx[0] >= 20: pintura pela posição na própria forma, a partir de [fx1, fx2, fx3]; k2, k3: [cor, número] dessa pintura; tinta(x, y, z): cor de cada ponto
@@ -516,6 +520,7 @@ export class Geo {
     if (o.fx && o.fx[0] >= 20) this.gente = 1;   // pintura de gente e bicho pede o material deles
     const v0 = this.P.length / 3, n = q.p.length / 3; E.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ'); const e = M4.makeRotationFromEuler(E).elements;
     const c1 = rgb(color), c2 = o.c2 ? rgb(o.c2) : null, fx = o.fx, b = this.base, pv = o.piv, win = o.win; if (this.mundo && fx && fx[0] === 12) { const h = meio(q), k = b ? b.k : 1, a = h[0] * sx * k, l = h[1] * sy * k, c = h[2] * sz * k, g = (o.ry || 0) + (b ? Math.atan2(b.s, b.c) : 0); if (Math.min(a, c) > .22 && l > .2) FOLHAS.push(b ? [b.x + (x * b.c + z * b.s) * k, b.y + y * k, b.z + (-x * b.s + z * b.c) * k, a, l, c, g, q === P.box() ? 1 : 0] : [x, y, z, a, l, c, g, q === P.box() ? 1 : 0]); } // bandeira e faixa são finas e ficam de fora
+    if (this.mundo && !(o.k2 || o.tinta || o.fx && o.fx[0] >= 20)) return this.guarda(q, x, y, z, sx, sy, sz, color, o);
     let P3 = pv; if (pv && b) P3 = [b.x + (pv[0] * b.c + pv[2] * b.s) * b.k, b.y + pv[1] * b.k, b.z + (-pv[0] * b.s + pv[2] * b.c) * b.k, pv[3]];
     for (let i = 0; i < n; i++) {
       const j = i * 3; let px = q.p[j] * sx, py = q.p[j + 1] * sy, pz = q.p[j + 2] * sz;
@@ -535,6 +540,11 @@ export class Geo {
     if (o.k2) { const K = this.K || (this.K = []), a = rgb(o.k2[0]), b = rgb(o.k3 ? o.k3[0] : '#000'), v = [...a.map(x => x * 255), o.k2[1], ...b.map(x => x * 255), o.k3 ? o.k3[1] : 0].map(Math.round); while (K.length < v0 * 8) K.push(0); for (let i = 0; i < n; i++) K.push(...v); }
     const i0 = this.I.length, j0 = this.J.length, h = meio(q), kb = b ? b.k : 1, d = [h[0] * Math.abs(sx) * kb, h[1] * Math.abs(sy) * kb, h[2] * Math.abs(sz) * kb].sort((a, b) => b - a);
     for (const i of q.i) { this.I.push(i + v0); if (!o.sl) this.J.push(i + v0); } this.R.push([i0, this.I.length, j0, this.J.length, v0, q, o.fica ? 99 : d[0], d[1]]); return this; // J: só o que leva contorno
+  }
+  // cenário: anota a peça em vez de montar
+  guarda(q, x, y, z, sx, sy, sz, color, o) {
+    let ry = o.ry || 0, w = o.win; const b = this.base; if (b) { const X = b.x + (x * b.c + z * b.s) * b.k, k = b.k; z = b.z + (-x * b.s + z * b.c) * k; x = X; y = b.y + y * k; sx *= k; sy *= k; sz *= k; ry += Math.atan2(b.s, b.c); if (w && k !== 1) w = [w[0], w[1] * k, w[2] * k, w[3]]; }
+    this.X.push(x, y, z, sx, sy, sz, o.rx || 0, ry, o.rz || 0); this.Q.push(numero(FORMAS, NF, q, q), corN(color), o.sl || o.fx || w || o.c2 || o.fica ? jeito(o, w) : 0); return this;
   }
   box(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y, z, w, h, d, c, o); }          // centro
   bot(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y + h / 2, z, w, h, d, c, o); }  // apoiado
@@ -589,8 +599,10 @@ export const P_HALF = () => P.half(14);
 // ---------- rodas: giram sozinhas, na conta certa do que o veículo andou ----------
 export const MURCHA = .055, aro = (x, y, z) => ({ piv: [x, y, z, (1 - MURCHA) / y] }), raioDa = y => y / (1 - MURCHA); // o pneu, já amassado, encosta no zero
 const RP = new T.Vector3(), RF = new T.Vector3(), RE = new T.Vector3();
-export function comRodas(g, o) { // g: a forma, feita com Geo(true); o: o material
-  const n = g.rodas.length; if (!n) g.V = null; const M = inkMats({ ...o, roda: n > 0 }), m = g.mesh(M); if (!n) return m; const pe = sombrinha(g.rodas); m.add(pe); const u = M.uni; m.userData.roda = u; let q = -1, ox = 0, oz = 0;
+const IGUAIS = new Map(); // veículos do mesmo tipo e cor dividem a mesma forma: cada um só leva o seu índice, porque um pode estar perto e o outro longe
+const irma = a => { const g = new T.BufferGeometry(); for (const k in a.attributes) g.setAttribute(k, a.attributes[k]); g.setIndex(a.userData.cheio); g.boundingSphere = a.boundingSphere; Object.assign(g.userData, a.userData); g.dispose = () => { }; return g; };
+export function comRodas(chave, desenha, o) { // desenha(g): a forma, com g.rodas preenchido; o: o material
+  let f = IGUAIS.get(chave); if (!f) { const g = new Geo(true); desenha(g); if (!g.rodas.length) g.V = null; const a = g.build(); a.userData.cheio = a.index; IGUAIS.set(chave, f = { a, rodas: g.rodas }); } const n = f.rodas.length, M = inkMats({ ...o, roda: n > 0 }), m = inkMesh(irma(f.a), M); { const l = m.userData.line; if (l.geometry !== m.geometry) l.geometry.dispose = () => { }; } if (!n) return m; const pe = sombrinha(f.rodas); m.add(pe); const u = M.uni; m.userData.roda = u; let q = -1, ox = 0, oz = 0;
   const gira = function () { const t = U.uTime.value; if (q !== t) { m.matrixWorld.decompose(RP, IQ, RE); RF.set(0, 0, 1).applyQuaternion(IQ); const x = RP.x - ox, z = RP.z - oz; ox = RP.x; oz = RP.z; pe.visible = u.uTail.value > .45; if (q >= 0 && x * x + z * z < 9) u.uSwing.value = (u.uSwing.value + (x * RF.x + z * RF.z) / RE.x) % 4000; q = t; } this.material.uniformsNeedUpdate = true; };
   m.onBeforeRender = gira; if (m.userData.line) m.userData.line.onBeforeRender = gira; return m;
 }
