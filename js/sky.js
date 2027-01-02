@@ -14,10 +14,10 @@ const CEUS = {
   nuvens: [{ cl: .85, dk: .12, ch: 0 }, { cl: 1, dk: .24, ch: .2 }, { cl: 1, dk: .34, ch: .42 }], vento: [{ cl: .25 }, { cl: .5 }, { cl: .8, ci: .4 }], chuva: [{ n: 'Garoa', ch: .55, rain: .34, dk: .3 }, {}, { ch: .95, rain: .75, dk: .55 }], arco: [{}, { cl: .5, ch: .2 }],
 };
 // chance do que vem depois de cada tempo: chuva é visita rara
-const NEXT = { sol: { sol: 42, nuvens: 34, vento: 19, chuva: 5 }, nuvens: { sol: 44, vento: 15, neblina: 13, chuva: 21, temporal: 7 }, vento: { sol: 66, nuvens: 34 }, chuva: { arco: 58, nuvens: 30, temporal: 12 }, temporal: { arco: 72, chuva: 28 }, neblina: { sol: 60, nuvens: 40 }, arco: { sol: 76, nuvens: 24 } };
+const NEXT = { sol: { sol: 52, nuvens: 30, vento: 18 }, nuvens: { sol: 62, vento: 18, neblina: 12, chuva: 6, temporal: 2 }, vento: { sol: 70, nuvens: 30 }, chuva: { arco: 64, nuvens: 36 }, temporal: { arco: 100 }, neblina: { sol: 62, nuvens: 38 }, arco: { sol: 82, nuvens: 18 } }; // dá uma chuva por hora de jogo, mais ou menos
 // gatinho que só aparece num tempo raro não fica para sempre esperando: depois de muitas trocas, esse tempo vem
 let espera = 0;
-function proximo(wx) { const f = sky.falta ? sky.falta() : []; if (f.length && ++espera > 9 && !f.includes(wx)) { const k = f[Math.floor(Math.random() * f.length)]; if (k !== 'arco' || !isNight()) { espera = 0; return k === 'arco' ? 'chuva' : k; } } const o = Object.entries(NEXT[wx]); let r = Math.random() * o.reduce((a, b) => a + b[1], 0); for (const [k, w] of o) if ((r -= w) <= 0) return k; return 'sol'; }
+function proximo(wx) { const f = sky.falta ? sky.falta() : []; if (f.length && ++espera > 24 && !f.includes(wx)) { const k = f[Math.floor(Math.random() * f.length)]; if (k !== 'arco' || !isNight()) { espera = 0; return k; } } const o = Object.entries(NEXT[wx]); let r = Math.random() * o.reduce((a, b) => a + b[1], 0); for (const [k, w] of o) if ((r -= w) <= 0) return k; return 'sol'; }
 export const sky = { hour: 8.6, wx: 'sol', left: 75, cur: { ...WX.sol }, alvo: { ...WX.sol, cl: .3 }, nome: 'Sol', night: 0, day: 1, speed: 24 / 420, frozen: false, onThunder: null, onChange: null, fundo: 0, casa: 0, magico: 0, susto: 0, prende: 0 };
 const tA = C('#fff'), tB = C('#fff'), gr = C('#8b95ad'), gd = C('#3c4266');
 let dome, nuv, raio, rain, sun, thunder = 6, deriva = 0, pronto = 0, brilho = 0, cad = -1, cadT = 9;

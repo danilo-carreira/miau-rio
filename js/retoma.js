@@ -45,7 +45,7 @@ const ENTRA = {
 export function retoma() {
   const o = G.save.onde; if (!o || !o.p || ![...o.p, ...o.s].every(Number.isFinite)) return false;
   if ((o.n = (o.n || 0) + 1) > 3) { G.save.onde = null; store(); return false; } store(); // três voltas seguidas sem ficar nem 4 segundos: algo prende ali, melhor recomeçar em casa
-  const m = o.m, jogo = m && m.length > 1; sky.hour = o.h; sky.wx = o.w; firme = o.s;
+  const m = o.m, jogo = m && m.length > 1; sky.hour = o.h; sky.wx = /chuva|temporal/.test(o.w) ? 'nuvens' : o.w; /* quem volta não pega a mesma chuva de novo */ firme = o.s;
   if (jogo && M[m[1]]) { const n = npcs.find(q => q.id === m[0]); if (n) { poe(o.s); ir({ h: n.id, k: m[1], rn: n.rn }); return true; } } // brincadeira: volta para quem comanda, com o convite aberto
   if (o.e) { poe(o.s); ENTRA[o.e] && ENTRA[o.e](o); return true; }
   if (VOLTA[o.st] && o.livre) VOLTA[o.st](o.p); else poe(PE.includes(o.st) ? o.p : o.s);
