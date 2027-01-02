@@ -1,0 +1,66 @@
+Miau, Rio! - de onde vêm os sons gravados
+
+Todos os sons abaixo foram colocados em domínio público (CC0) por quem gravou. Obrigado!
+Aqui eles foram recortados, tiveram o volume igualado e foram compactados. Os motores foram remontados, explosão por explosão, para acompanhar o acelerador.
+
+Passos, pancadas, página virando: Kenney (kenney.nl), pacotes "Impact Sounds" e "RPG Audio"
+Água, sino da bicicleta, rugidos, uivo, arroto e bichinhos: rubberduck (opengameart.org), pacotes "40 CC0 water / splash / slime SFX", "100 CC0 SFX", "100 CC0 SFX #2", "80 CC0 creature SFX", "80 CC0 creature SFX #2" e "80 CC0 RPG SFX"
+Mugido de dinossauro: coleção "beast_or_animal", do acervo CC0 de github.com/lavenderdotpet/cc0-public-domain-sounds
+
+Chuva: vibe_crc, Walter_Odington, nialldoran, jongrubbs, gynation, bsyapril88 (freesound.org)
+Mar: vhlam, monotraum, Ryding, Carlvus (freesound.org)
+
+Miados, buzinas, espirros, motores, trem, hélice, trovões, fogos, portas, risada, ronco, pássaros, grilos, sapos, galos, cachorros e vento:
+- Helicopter Fly By — altfuture (freesound.org 175000)
+- 02 Cat Miauing — aminut (freesound.org 177614)
+- Lightening.wav — chrscrwfrd18 (freesound.org 156999)
+- Thunder.wav — chrscrwfrd18 (freesound.org 156993)
+- VHCL_S_Airplane_Prop_001.wav — conleec (freesound.org 193767)
+- 20120720Thunder.wav — daveincamas (freesound.org 161519)
+- Fireworks July 4, 2012 — daveincamas (freesound.org 160614)
+- Female Sneeze — domvoice (freesound.org 150231)
+- binaural-birds-06-05-2013.flac — dwareing (freesound.org 187769)
+- Chickens.wav — ecfike (freesound.org 183487)
+- Mark sneezing.wav — Electron John (freesound.org 82538)
+- wind3.wav — eliasheuninck (freesound.org 29532)
+- Snoring — Erik Pritzens (freesound.org 151557)
+- Diesel-drive.wav — fastson (freesound.org 243783)
+- Cackling Laugh.mp3 — fattirewhitey (freesound.org 259514)
+- On a train in Argentina, between two wagons. Metal pieces are squeaking — felix.blume (freesound.org 165845)
+- On a train in Argentina, between two wagons. Door is knocking — felix.blume (freesound.org 165933)
+- honk2.mp3 — genel (freesound.org 178402)
+- horn.wav — guitarguy1985 (freesound.org 54086)
+- barrage_of_crickets_chirping.wav — ianjuby (freesound.org 134802)
+- dogbark.wav — ipears1 (freesound.org 118072)
+- Cat wants something — Jeanine2012 (freesound.org 149940)
+- bird chirps.wav — keweldog (freesound.org 181132)
+- bird chirps4.wav — keweldog (freesound.org 182795)
+- 20120202 Bangkok Thunderstorm — kijjaz (freesound.org 144891)
+- winter wind 01a.aiff — klangfabrik (freesound.org 117504)
+- door hinge squeak creak o,c.aiff — kyles (freesound.org 51805)
+- LBS_FX DOG Small Alert Bark001.wav — LittleBigSounds (freesound.org 163459)
+- Motorbike Idling.wav — lmbubec (freesound.org 119455)
+- Renault 19 underhood acceleration — lovretta (freesound.org 141240)
+- file0306_pond_frog_bird_3.wav — maphill (freesound.org 187201)
+- CricketFX.wav — Mark_Ian (freesound.org 162786)
+- rose_bark.wav — nfrae (freesound.org 100032)
+- Sneeze AC 1.wav — oldedgar (freesound.org 130979)
+- Cat Wants Food — Oneirophile (freesound.org 120160)
+- Cat meowing x5 — peridactyloptrix (freesound.org 214759)
+- Cat meow — philsapphire (freesound.org 256452)
+- engine2_idle_loop2.wav — ReadeOnly (freesound.org 186936)
+- engine_idle_loop.wav — ReadeOnly (freesound.org 186935)
+- engine2_up.wav — ReadeOnly (freesound.org 186962)
+- sneeze.wav — sagetyrtle (freesound.org 54505)
+- Fireworks - explode and fizz.wav — soundmary (freesound.org 117615)
+- Sneeze.wav — tekgnosis (freesound.org 144692)
+- snoring 04.01.11.wav — toiletrolltube (freesound.org 183882)
+- cat meow II — tuberatanka (freesound.org 110010)
+- cat meow — tuberatanka (freesound.org 110011)
+- Song thrush (pevchiy drozd) — urupin (freesound.org 122616)
+- rooster cock-a-doodle-doo — videog (freesound.org 149189)
+
+As gravações do freesound.org foram encontradas pelo ESC-50, conjunto organizado por Karol J. Piczak
+(github.com/karolpiczak/ESC-50, CC BY-NC 3.0; a parte ESC-10, CC BY 3.0). Foram usadas só as que o autor deixou em CC0.
+
+Música, magia, apito, tambor, coruja e os sons de desenho animado são criados pelo próprio jogo.

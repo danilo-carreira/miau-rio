@@ -13,4 +13,6 @@ export function le(q, H) { // lê um rascunho de malha: só triângulo deitado, 
     for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) { const x = i + .5, z = j + .5; if (((bx - ax) * (z - az) - (bz - az) * (x - ax)) * s < -.001 || ((cx - bx) * (z - bz) - (cz - bz) * (x - bx)) * s < -.001 || ((ax - cx) * (z - cz) - (az - cz) * (x - cx)) * s < -.001) continue; const T = Math.floor(i / L) * 1000 + Math.floor(j / L); let m = tiles.get(T); if (!m) tiles.set(T, m = { k: new Uint8Array(L * L), y: new Float32Array(L * L).fill(-99) }); const n = (j & L - 1) * L + (i & L - 1); if (y >= m.y[n]) { m.y[n] = y; m.k[n] = k; } } }
 }
 export const pintado = (x, z) => { const i = Math.floor(x), j = Math.floor(z), m = tiles.get(Math.floor(i / L) * 1000 + Math.floor(j / L)); return m ? COD[m.k[(j & L - 1) * L + (i & L - 1)]] : ''; };
+// quanto a tinta do chão (asfalto, calçada) fica acima do relevo: quem pisa sobe esse tiquinho, para não afundar nela
+export const sobre = (x, z, y) => { const a = alturaPintada(x, z); return a > y - .005 && a < y + .09 ? a - y : 0; };
 export const alturaPintada = (x, z) => { const i = Math.floor(x), j = Math.floor(z), m = tiles.get(Math.floor(i / L) * 1000 + Math.floor(j / L)); return m ? m.y[(j & L - 1) * L + (i & L - 1)] : -99; };

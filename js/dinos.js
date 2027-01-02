@@ -129,7 +129,7 @@ function rexMontado(dt) {
 
 // ---------- o vulcão que joga para o céu ----------
 export function lanca() {
-  if (G.drive || G.mission) return; if (pl.veh) dismount(0); let t = 0; const yaw = Math.atan2(134, -248), y0 = 26; setPos(VULCAO.x, y0, VULCAO.z, yaw); G.cam.yaw = yaw + PI; G.cam.pitch = .5; G.cam.touch = 3; pl.on = false; G.pose = 'viva'; setFace('uau', 2.4); sfx.trovao(); sfx.apito(); G.cam.shake = 1.4; pow('BLUUURP!', pl.p, { dy: 3, s: 86, c: '#ff8a3c' });
+  if (G.drive || G.mission) return; if (pl.veh) dismount(0); let t = 0; const yaw = Math.atan2(134, -248), y0 = 26; setPos(VULCAO.x, y0, VULCAO.z, yaw); G.cam.yaw = yaw + PI; G.cam.pitch = .5; G.cam.touch = 3; pl.on = false; G.pose = 'viva'; setFace('uau', 2.4); sfx.arroto(); sfx.apito(); G.cam.shake = 1.4; pow('BLUUURP!', pl.p, { dy: 3, s: 86, c: '#ff8a3c' });
   G.drive = dt => { t += dt; const k = Math.min(1, t / 2.3); pl.p.set(VULCAO.x + Math.sin(yaw) * 26 * k * k, y0 + 104 * (1 - (1 - k) ** 2.4), VULCAO.z + Math.cos(yaw) * 26 * k * k); pl.yaw = yaw; if (Math.random() < dt * 60) spawn(pick([SH.estrela, SH.fumaca, SH.coracao]), pl.p.x + rnd(-1.5, 1.5), pl.p.y - 1.5, pl.p.z + rnd(-1.5, 1.5), { vy: -6, g: 0, s: .6, l: .9, c: pick(['#ff9d2e', '#ffe25c', '#ff7bb0']) }); if (k >= 1) { stopDrive(); G.pose = null; pl.yaw = yaw; startGlider(); if (G.marca('dif', 'lancado')) { G.ganha(30, 'Lançado pelo vulcão!'); store(); } G.ui.caption('Asa-delta aberta! Dá para planar até a cidade inteira.'); } return 14; };
 }
 

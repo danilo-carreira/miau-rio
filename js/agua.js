@@ -2,7 +2,7 @@
 // Enquanto as gravações não chegam, valem os sons feitos na hora, de audio.js.
 import { clamp, damp, rnd, pick } from './ink.js';
 import { raiz, sfx } from './audio.js';
-import { Faixa, abreSons, lado } from './faixa.js';
+import { Faixa, Leito, abreSons, lado } from './faixa.js';
 import { G } from './state.js';
 import { H, mar, regionAt } from './world.js';
 import { naOnda, ondas } from './ondas.js';
@@ -27,8 +27,7 @@ sfx.respingo = (k = .5, p = 0) => { if (pronto()) solta(PE, .22 * k, rnd(.85, 1.
 // onda que quebra. k: perto (1) ou longe (0); g: tamanho dela em metros
 sfx.onda = (k = 1, jogo, g = 2) => { if (!pronto()) { velhaOnda(k, jogo); return; } const t = clamp(1.06 - g * .09, .62, 1.05), f = 900 + 9000 * k * k, v = k * clamp(.30 + g * .09, .3, .75); if (g > 1.6) solta(['q1', 'q2'], v, t * rnd(.94, 1.04), rnd(-.35, .35), 0, f); solta(['q3', 'q4', 'q2'], v * .7, t * rnd(.9, 1.06), rnd(-.6, .6), g > 1.6 ? rnd(.25, .6) : 0, f); };
 // água correndo: no casco, na prancha, na mão. Fecha sozinho quando param de chamar
-class Corre { constructor() { this.f = ac.createBiquadFilter(); this.f.type = 'lowpass'; this.f.Q.value = 0; this.g = ac.createGain(); this.g.gain.value = 0; this.x = new Faixa(ac, som.corre, 0, this.f, [.9, 1.15]); this.f.connect(this.g); this.g.connect(sai); } toca(f, vol) { const t = ac.currentTime, g = this.g.gain; this.f.frequency.setTargetAtTime(f, t, .06); g.cancelScheduledValues(t); g.setTargetAtTime(vol, t, .05); g.setTargetAtTime(0, t + .24, .1); this.x.toca(1, .1); } }
-let corre = null, dono = null; sfx.corre = (f, vol) => { if (!pronto()) return false; if (!corre || dono !== L) { corre = new Corre(); dono = L; } corre.toca(f, vol); return true; };
+let corre = null, dono = null; sfx.corre = (f, vol) => { if (!pronto()) return false; if (!corre || dono !== L) { corre = new Leito(ac, som.corre, sai, [.9, 1.15]); dono = L; } corre.toca(f, vol); return true; };
 // a que distância está o mar? procura em volta, de vez em quando (lagoa e lago não têm onda)
 let dist = 999, lad = 0, olha = 0; function procura() {
   const p = pl.p; if (/^Lago|^Reino|^Castelo/.test(regionAt(p.x, p.z))) { dist = 999; return; } let m = 999, a0 = 0; for (const r of [3, 9, 18, 28, 40, 54, 70, 90]) { for (let i = 0; i < 12; i++) { const a = i * .5236, x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r; if (H(x, z) < -.5 && Math.hypot((x + 142) / 40, (z + 8) / 32) > 1.05 && Math.hypot(x + 150, z + 210) > 24) { m = r; a0 = a; break; } } if (m < 999) break; } if (H(p.x, p.z) < -.5 && m === 3) m = 0; dist = m; lad = Math.sin(a0 - G.cam.yaw - Math.PI) * -1;

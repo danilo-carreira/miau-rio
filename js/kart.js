@@ -1,5 +1,5 @@
 // Corrida de Kart: escolha do kart (cada um com o seu poder), largada, seis na pista, caixas-surpresa, volante que ajuda na curva, posição, voltas e pódio.
-import { T, Geo, inkMats, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
+import { T, Geo, comRodas, aro, raioDa, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
 import { CITY, KART, H, ground } from './world.js';
 import { ponto, PADS, FILAS, PODIO, BOX, VAGA, LADO } from './kartodromo.js';
 import { G, store } from './state.js';
@@ -16,7 +16,7 @@ import { NPCS } from './content.js';
 const { P, n: N, hw, S, C, em } = KART, PI = Math.PI, VOLTAS = 3, EK = 1.02, Q = PI / 2, LUZ = { fx: [13] };
 
 // ---------- os karts: v velocidade, a arrancada, c curva, p peso (de 1 a 5) ----------
-const roda = (g, x, y, z, r, w, c) => { g.cyl(x, y, z, r, w, '#2b2a38', { rz: Q, seg: 16 }); g.cyl(x + Math.sign(x) * w * .1, y, z, r * .58, w * .96, c, { rz: Q, seg: 10 }); g.sph(x + Math.sign(x) * w * .56, y, z, .05, r * .2, r * .2, '#fffdf6', { seg: 6 }); };
+const roda = (g, x, y, z, r, w, c) => { const p = aro(x, y, z), l = Math.sign(x); g.rodas.push([x, z, y, w]); r = raioDa(y); g.cyl(x, y, z, r, w, '#2b2a38', { ...p, rz: Q, seg: 20 }); g.cyl(x + l * w * .1, y, z, r * .58, w * .96, c, { ...p, rz: Q, seg: 12 }); g.sph(x + l * w * .56, y, z, .05, r * .2, r * .2, '#fffdf6', { ...p, seg: 6 }); for (const a of [0, 1.047, 2.094]) g.box(x + l * w * .1, y, z, w * .98, r * .94, r * .09, '#fffdf6', { ...p, rx: a, sl: 1 }); };
 function base(g, c, c2, r = '#ffd447') { // o que todo kart tem: assoalho, rodas, banco, volante e escapamentos
   g.box(0, .25, 0, 1.06, .16, 2.05, c2); g.sph(0, .36, .95, .56, .2, .5, c, { seg: 14 }); for (const s of [-1, 1]) { g.sph(s * .58, .36, -.02, .2, .2, .62, c, { seg: 11 }); roda(g, s * .78, .33, -.78, .33, .34, r); roda(g, s * .72, .26, .82, .26, .26, r); g.bar([s * .34, .3, .82], [s * .62, .27, .82], .05, '#8a93ad', { seg: 5 }); g.bar([s * .3, .44, -1.02], [s * .3, .62, -1.3], .075, '#c9d2e4', { seg: 8 }); g.cyl(s * .3, .635, -1.32, .1, .05, '#2b2a38', { rx: -.9, seg: 9 }); } g.box(0, .44, -.98, .72, .34, .36, '#3a3950'); g.box(0, .4, -.28, .62, .14, .62, '#33304a'); g.box(0, .68, -.6, .62, .56, .13, '#33304a', { rx: -.18 }); g.bar([0, .42, .62], [0, .74, .42], .035, '#8a93ad'); g.tor(0, .76, .4, .16, .03, '#2b2a38', { rx: -.62, seg: 14 });
 }
@@ -37,7 +37,7 @@ const ITENS = {
 };
 const icone = k => `<svg viewBox="0 0 24 24" aria-hidden="true" style="color:${ITENS[k].c}">${ITENS[k].s}</svg>`;
 const sv = () => G.save.kartS || (G.save.kartS = { k: 'gato', copa: 0, fim: 0, podio: 0, v: 0, va: 0, rec: 0 }), foto = k => G.fotoMovel('kart_' + k.id, { g: g => { g.at(0, 0, 0, 0); k.g(g); } }), ORD = ['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto'], Ord = p => ORD[p - 1][0].toUpperCase() + ORD[p - 1].slice(1), num = p => `${p}<sup>o</sup>`; // a letra do título não tem um “º” legível
-function malhaKart(k) { const g = new Geo(); g.q = 1.25; k.id === 'nariz' ? G.narizGeo(g) : k.g(g); const m = g.mesh(inkMats({ width: 1.1, uni: { uBri: { value: .3 } }, suave: true })); m.scale.setScalar(k.id === 'nariz' ? .66 : EK); return m; }
+function malhaKart(k) { const g = new Geo(true); g.q = 1.25; k.id === 'nariz' ? G.narizGeo(g) : k.g(g); const m = comRodas(g, { width: 1.1, uni: { uBri: { value: .3 } }, suave: true }); m.scale.setScalar(k.id === 'nariz' ? .66 : EK); return m; }
 let som = 0;
 
 // ---------- menu: qual kart? ----------
@@ -129,7 +129,7 @@ function jogador(dt) {
 // acha o pedaço da pista mais perto, sem pular para o outro lado do circuito
 function localiza(r, x, z) { let i0 = Math.floor(r.tot), b = i0, bd = 1e9; for (let i = i0 - 5; i <= i0 + 6; i++) { const q = P[em(i)], d = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (d < bd) { bd = d; b = i; } } let u = b, m = 1e9; for (const i of [b - 1, b]) { const A = P[em(i)], B = P[em(i + 1)], c = B[0] - A[0], d = B[1] - A[1], t = clamp(((x - A[0]) * c + (z - A[1]) * d) / (c * c + d * d), 0, 1), e = (x - A[0] - c * t) ** 2 + (z - A[1] - d * t) ** 2; if (e < m) { m = e; u = i + t; } } r.tot = u; const q = ponto(u, 0); r.lat = (x - q[0]) * -Math.cos(q[3]) + (z - q[2]) * Math.sin(q[3]); }
 function cai(r, dt, x, z) { // chão, rampa e pulo
-  const g = ground(x, z, r.y + .15, .75).y, a = r.y; if (r.on) { if (g < r.y - .3) { r.on = 0; r.ar = 0; r.vy = clamp(r.vyS || 0, 0, 9.5); if (r.vy > 2.2 && r.eu) { sfx.asa(); setFace('feliz', 1); } } else { r.y = damp(r.y, g, g > r.y ? 26 : 16, dt); r.vyS = damp(r.vyS || 0, (r.y - a) / Math.max(dt, .001), 20, dt); } } if (!r.on) { r.ar = (r.ar || 0) + dt; r.vy -= 21 * dt; r.y += r.vy * dt; if (r.y <= g && r.vy <= 0) { r.y = g; r.on = 1; const alto = r.ar > .4; if (alto) { burst(SH.fumaca, { x, y: g, z }, 6, { y: .05, up: 1.6, s: .26 }); if (r.eu) sfx.puf(); } if (r.man) { r.man = 0; r.bo = Math.max(r.bo, .8); r.bf = Math.max(1.3, r.bo > 0 ? r.bf : 0); if (r.eu) sfx.jato(); } if (r.salto) { r.salto = 0; r.bo = 1.2; r.bf = 1.4; if (r.eu) { sfx.jato(); G.cam.shake = .5; } } r.ar = 0; r.vy = 0; r.vyS = 0; } }
+  if (r.m.userData.roda) r.m.userData.roda.uTail.value = damp(r.m.userData.roda.uTail.value, r.on ? 1 : 0, 9, dt); const g = ground(x, z, r.y + .15, .75).y, a = r.y; if (r.on) { if (g < r.y - .3) { r.on = 0; r.ar = 0; r.vy = clamp(r.vyS || 0, 0, 9.5); if (r.vy > 2.2 && r.eu) { sfx.asa(); setFace('feliz', 1); } } else { r.y = damp(r.y, g, g > r.y ? 26 : 16, dt); r.vyS = damp(r.vyS || 0, (r.y - a) / Math.max(dt, .001), 20, dt); } } if (!r.on) { r.ar = (r.ar || 0) + dt; r.vy -= 21 * dt; r.y += r.vy * dt; if (r.y <= g && r.vy <= 0) { r.y = g; r.on = 1; const alto = r.ar > .4; if (alto) { burst(SH.fumaca, { x, y: g, z }, 6, { y: .05, up: 1.6, s: .26 }); if (r.eu) sfx.puf(); } if (r.man) { r.man = 0; r.bo = Math.max(r.bo, .8); r.bf = Math.max(1.3, r.bo > 0 ? r.bf : 0); if (r.eu) sfx.jato(); } if (r.salto) { r.salto = 0; r.bo = 1.2; r.bf = 1.4; if (r.eu) { sfx.jato(); G.cam.shake = .5; } } r.ar = 0; r.vy = 0; r.vyS = 0; } }
 }
 function voa(r, dt) { r.voo -= dt; r.v = damp(r.v, 41, 3, dt); r.tot += r.v * dt / S; r.lat = damp(r.lat, 0, 2.4, dt); const q = ponto(r.tot, r.lat); r.y = damp(r.y, r.voo > .5 ? q[1] + 3.6 : q[1] + .1, r.voo > .5 ? 3 : 6, dt); r.yaw = r.dir = q[3]; r.on = 0; r.vy = 0; r.ar = 0; if (r.eu) { pl.p.x = q[0]; pl.p.z = q[2]; } if (Math.random() < dt * 30) spawn(SH.estrela, q[0] + rnd(-1, 1), r.y + rnd(0, 1), q[2] + rnd(-1, 1), { c: pick(CONF), s: .28, g: 1, l: .6 }); if (r.voo <= 0) { r.bo = .8; r.bf = 1.25; } }
 function poe(r) { // desenha quem joga

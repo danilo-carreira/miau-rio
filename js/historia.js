@@ -3,7 +3,7 @@ import { T, U, clamp, lerp, damp, angDiff, rnd, pick } from './ink.js';
 import { robozinho } from './turma.js';
 import { H, PAV, SPOT, push, blocked, cylS, boxS, root, recorta } from './world.js';
 import { G, store } from './state.js';
-import { makePerson, makeCat, makeAirship, buildHero, BARAO, COATS } from './chars.js';
+import { makePerson, makeCat, wheel, makeVeh, makeAirship, buildHero, BARAO, COATS } from './chars.js';
 import { spawn, burst, pow, speak, confetti, SH, CONF } from './fx.js';
 import { sky, updateSky } from './sky.js';
 import { pl, mount, dismount, setFace, setPos } from './player.js';
@@ -165,13 +165,13 @@ CAP.push({ n: 'O Bigode de Ouro', min: 1, dono: 'jurema', quem: 'Dona Jurema', o
 // ---------- capítulo 2: o Narizmóvel ----------
 export function narizGeo(g) {
   g.box(0, .55, -.1, 1.7, .5, 3.4, '#7a4fc4'); g.sph(0, .72, 1.1, .82, .34, .8, '#7a4fc4', { seg: 12 }); g.sph(0, .72, -1.5, .8, .3, .6, '#7a4fc4', { seg: 12 }); g.box(0, .8, -.3, 1.25, .2, 1.3, '#ffd447'); g.box(0, 1.08, -.95, 1.25, .6, .2, '#ffd447'); g.box(0, 1.12, .5, 1.4, .5, .06, '#bfe9f5', { rx: -.4 }); g.tor(0, 1.02, .28, .16, .03, '#2b2a38', { rx: -.6, seg: 12 });
-  g.sph(0, .82, 1.95, .44, .46, .5, '#fbb9a0', { seg: 14 }); for (const s of [-1, 1]) { g.sph(s * .26, .66, 2.05, .24, .2, .26, '#fbb9a0', { seg: 10 }); g.sph(s * .2, .56, 2.26, .09, .07, .05, '#5b2a42', { seg: 7 }); g.sph(s * .52, 1.05, 1.5, .16, .2, .1, '#fff6c9', { seg: 8, fx: [4] }); for (const z of [1.05, -1.25]) { g.cyl(s * .86, .36, z, .37, .26, '#2b2a38', { rz: 1.57, seg: 16 }); g.cyl(s * .88, .36, z, .17, .28, '#ffd447', { rz: 1.57, seg: 10 }); } g.bar([s * .1, .58, 2.12], [s * .75, .5, 1.95], .07, '#8a5bd0', { seg: 6 }); }
+  g.sph(0, .82, 1.95, .44, .46, .5, '#fbb9a0', { seg: 14 }); for (const s of [-1, 1]) { g.sph(s * .26, .66, 2.05, .24, .2, .26, '#fbb9a0', { seg: 10 }); g.sph(s * .2, .56, 2.26, .09, .07, .05, '#5b2a42', { seg: 7 }); g.sph(s * .52, 1.05, 1.5, .16, .2, .1, '#fff6c9', { seg: 8, fx: [4] }); for (const z of [1.05, -1.25]) wheel(g, s * .86, .36, z, .36, .26, '#ffd447'); g.bar([s * .1, .58, 2.12], [s * .75, .5, 1.95], .07, '#8a5bd0', { seg: 6 }); }
   g.cyl(-.6, 1.35, -1.55, .12, .8, '#cfd6e6', { seg: 8 }); g.cyl(-.6, 1.8, -1.55, .3, .06, '#2b2440', { seg: 12 }); g.cyl(-.6, 2, -1.55, .2, .36, '#2b2440', { seg: 12 });
 }
 const perseguicao = prox => {
   const W = [[0, 100], [-40, 102], [-80, 100], [-122, 104], [-118, 113], [-75, 115.5], [-30, 113], [10, 113], [60, 112], [92, 108], [80, 101], [40, 102]], QUEIXA = ['Ei! Eu acabei de lavar!', 'Meu para-choque de nariz!', 'Mais rápido, Lencinho!', 'Ai, minha cartola!'], L = []; let car, man, v, i = 0, x = 26, z = 102, y = 1, yaw = -Math.PI / 2, sp = 0, h = 0, inv = 0, cd = 3, esc = 0, lon = 0;
   return { get text() { return pl.veh ? 'Encoste no Narizmóvel!' : 'Suba num veículo e vá atrás!'; }, max: 4, get n() { return h; }, la: [48, 96, 26, 'Volte para a praia da Gigi'], start() {
-    car = part(narizGeo); man = makePerson({ ...BARAO, senta: 1 }, 1); man.position.set(0, .42, -.45); car.add(man); G.world.add(car); if (pl.veh) dismount(0); v = poeVeiculo('buggy', 40, 101, yaw); mount(v); G.cam.yaw = pl.yaw + Math.PI; G.cam.pitch = .25; G.ui.count(); G.freeze = 2.4; snd.mood = 'acao'; },
+    car = makeVeh('nariz'); car.scale.setScalar(1); man = makePerson({ ...BARAO, senta: 1 }, 1); man.position.set(0, .42, -.45); car.add(man); G.world.add(car); if (pl.veh) dismount(0); v = poeVeiculo('buggy', 40, 101, yaw); mount(v); G.cam.yaw = pl.yaw + Math.PI; G.cam.pitch = .25; G.ui.count(); G.freeze = 2.4; snd.mood = 'acao'; },
     upd(dt) {
       const d = near(x, z); inv -= dt; cd -= dt; if (G.freeze <= 0) {
         const p = W[i]; if (Math.hypot(p[0] - x, p[1] - z) < 5) i = (i + 1) % W.length; yaw += clamp(angDiff(yaw, Math.atan2(p[0] - x, p[1] - z)), -1, 1) * dt * 3.2; sp = damp(sp, inv > 0 ? 28 : d < 9 ? 19.5 : d < 20 ? 17.5 : d < 40 ? 12 : 4, 2, dt); const q = { x: x + Math.sin(yaw) * sp * dt, z: z + Math.cos(yaw) * sp * dt }; push(q, 1, y + .1, 1.5); x = q.x; z = q.z; }

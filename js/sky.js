@@ -24,7 +24,7 @@ let dome, nuv, raio, rain, sun, thunder = 6, deriva = 0, pronto = 0, brilho = 0,
 export let light;
 
 export function buildSky(scene) {
-  sun = light = new T.DirectionalLight(0xffffff, 1); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); const c = light.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 5; c.far = 170; light.shadow.bias = -.0015; light.shadow.normalBias = .06; scene.add(light, light.target);
+  sun = light = new T.DirectionalLight(0xffffff, 1); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); const c = light.shadow.camera; c.left = c.bottom = -38; c.right = c.top = 38; c.near = 5; c.far = 170; light.shadow.bias = -.0003; light.shadow.normalBias = .056; scene.add(light, light.target);
   dome = new T.Mesh(new T.SphereGeometry(900, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { ...U, uTop: { value: C('#39f') }, uMid: { value: C('#8cf') }, uHor: { value: C('#cef') }, uSunP: { value: new T.Vector3() }, uMoonP: { value: new T.Vector3() }, uBow: { value: 0 }, uCl: { value: 0 }, uCh: { value: 0 }, uFase: { value: 0 }, uCadA: { value: new T.Vector3() }, uCadB: { value: new T.Vector3() }, uCadT: { value: -1 }, uRaio: { value: new T.Vector4(0, 1, 0, 0) }, uRidge: { value: C('#7aa') } },
     vertexShader: 'varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*vec4(mat3(modelViewMatrix)*position,1.); gl_Position.z=gl_Position.w*.99999; }',
     fragmentShader: `varying vec3 v; uniform vec3 uTop,uMid,uHor,uSunP,uMoonP,uRidge,uCadA,uCadB; uniform vec4 uRaio; uniform float uBow,uCl,uCh,uFase,uCadT,uNight,uTime,uDot; ${GLSL_FIN}

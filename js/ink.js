@@ -36,6 +36,9 @@ attribute vec4 aFx; uniform float uTime; uniform float uWind; uniform vec4 uTq[3
 #ifdef LIMB
 attribute vec4 aPiv; uniform float uSwing; uniform float uTail;
 #endif
+#ifdef RODA
+attribute vec4 aPiv; uniform float uSwing, uTail, uBal;   // aPiv: o eixo da roda e 1/raio
+#endif
 #ifdef DOBRA
 uniform float uDob, uDobY;
 #endif
@@ -48,6 +51,12 @@ void limb(inout vec3 p, inout vec3 n){
 #endif
 #ifdef DOBRA
   { float w = smoothstep(uDobY + .055, uDobY - .055, p.y)*uDob, c = cos(w), s = sin(w); vec2 e = vec2(p.y - uDobY, p.z); p.y = uDobY + c*e.x - s*e.y; p.z = s*e.x + c*e.y; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z); }   // joelho e cotovelo de quem brinca
+#endif
+#ifdef RODA
+  if(aPiv.w > .01){ float r = uSwing*aPiv.w, c = cos(r), s = sin(r), R = 1./aPiv.w, y0 = aPiv.y - R*(1. - .055*uTail), h = R*.45;
+    p -= aPiv.xyz; p = vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z) + aPiv.xyz; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z);
+    float k = clamp((y0 + h - p.y)/h, 0., 1.)*min(uTail, 1.6); p.x += (p.x - aPiv.x)*.30*k*k; p.z += (p.z - aPiv.z)*.07*k; p.y = max(p.y, y0); }   // o peso achata o pneu embaixo e ele engorda para os lados
+  else p.y += uBal;   // só a carroceria balança; a roda não sai do chão
 #endif
 #ifdef LIMB
   p.y *= 1. + .007*sin(uTime*2.2 + modelMatrix[3].x*.4);   // respira
@@ -420,9 +429,9 @@ void main(){ vec3 c = fin(uInk, vD*1.15);
 }`;
 const INK = { value: new T.Color(.09, .07, .13) }, INKC = { value: new T.Color(.215, .105, .085) }; // cenário: quase preto; gente e bichos: marrom
 
-export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, mola = false, uni = {} } = {}) {
-  const defines = {}; if (mola) defines.MOLA = 1; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
-  const own = { uSwing: { value: 0 }, uTail: { value: 0 }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
+export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, mola = false, roda = false, uni = {} } = {}) {
+  const defines = {}; if (roda) defines.RODA = 1; if (mola) defines.MOLA = 1; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
+  const own = { uSwing: { value: 0 }, uTail: { value: roda ? 1 : 0 }, uBal: { value: 0 }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
   const main = new T.ShaderMaterial({ uniforms: { ...lights(), ...U, ...own }, vertexShader: VS, fragmentShader: FS, defines, vertexColors: true, lights: true, transparent: ghost });
   const line = new T.ShaderMaterial({ uniforms: { ...U, ...own, uInk: suave ? INKC : INK, uW: { value: width } }, vertexShader: VO, fragmentShader: FO, defines, side: T.BackSide, transparent: ghost });
   return { main, line, uni: own };
@@ -498,7 +507,7 @@ export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h)
 const E = new T.Euler(), M4 = new T.Matrix4();
 export const FOLHAS = []; // moitas, cercas vivas e copas do mundo, com o tamanho de verdade, para farfalhar quando alguém entra nelas: [x, y, z, meia largura, meia altura, meia profundidade, giro, é caixa]
 export class Geo {
-  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; } // q: capricho nas curvas
+  constructor(limb = false) { this.P = []; this.N = []; this.S = []; this.C = []; this.F = []; this.V = limb ? [] : null; this.I = []; this.J = []; this.K = null; this.R = []; this.base = null; this.q = 1; this.rodas = []; } // rodas: [x, z, altura do eixo, largura] · q: capricho nas curvas
   at(x, y, z, ry = 0, s = 1) { this.base = { x, y, z, c: Math.cos(ry), s: Math.sin(ry), k: s }; return this; }
   off() { this.base = null; return this; }
   // fx[0] >= 20: pintura pela posição na própria forma, a partir de [fx1, fx2, fx3]; k2, k3: [cor, número] dessa pintura; tinta(x, y, z): cor de cada ponto
@@ -577,4 +586,20 @@ export function inkMesh(g, mats = WORLD, { line = true, cast = true, receive = t
   return m;
 }
 export const P_HALF = () => P.half(14);
+// ---------- rodas: giram sozinhas, na conta certa do que o veículo andou ----------
+export const MURCHA = .055, aro = (x, y, z) => ({ piv: [x, y, z, (1 - MURCHA) / y] }), raioDa = y => y / (1 - MURCHA); // o pneu, já amassado, encosta no zero
+const RP = new T.Vector3(), RF = new T.Vector3(), RE = new T.Vector3();
+export function comRodas(g, o) { // g: a forma, feita com Geo(true); o: o material
+  const n = g.rodas.length; if (!n) g.V = null; const M = inkMats({ ...o, roda: n > 0 }), m = g.mesh(M); if (!n) return m; const pe = sombrinha(g.rodas); m.add(pe); const u = M.uni; m.userData.roda = u; let q = -1, ox = 0, oz = 0;
+  const gira = function () { const t = U.uTime.value; if (q !== t) { m.matrixWorld.decompose(RP, IQ, RE); RF.set(0, 0, 1).applyQuaternion(IQ); const x = RP.x - ox, z = RP.z - oz; ox = RP.x; oz = RP.z; pe.visible = u.uTail.value > .45; if (q >= 0 && x * x + z * z < 9) u.uSwing.value = (u.uSwing.value + (x * RF.x + z * RF.z) / RE.x) % 4000; q = t; } this.material.uniformsNeedUpdate = true; };
+  m.onBeforeRender = gira; if (m.userData.line) m.userData.line.onBeforeRender = gira; return m;
+}
+const IQ = new T.Quaternion();
+// o escurinho onde cada pneu encosta no chão: a sombra do sol não alcança ali, e na sombra dos prédios não haveria nada
+let matPe = null; function sombrinha(L) {
+  const P = [], Q = [], I = []; L.forEach(([x, z, r, w], i) => { const a = w * .5 + .07 + r * .10, b = r * .78; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x + u * a, .012, z + v * b); Q.push(u, v); } I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(Q, 2)); g.setIndex(I);
+  matPe = matPe || new T.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: 'varying vec2 v; varying float d; void main(){ v = uv; vec4 m = modelViewMatrix*vec4(position, 1.); d = -m.z; gl_Position = projectionMatrix*m; }', fragmentShader: 'varying vec2 v; varying float d; void main(){ float r = length(v), a = .58*pow(clamp(1. - r, 0., 1.), .8)*(1. - smoothstep(26., 42., d)); if(a < .01) discard; gl_FragColor = vec4(.10, .10, .22, a); }' });
+  const m = new T.Mesh(g, matPe); m.renderOrder = 1; return m;
+}
 export { T };

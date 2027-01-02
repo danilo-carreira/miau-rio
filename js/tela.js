@@ -34,7 +34,7 @@ export function escolhe(q) { fixo = q < 0 ? 0 : 2; antes = null; piso = so30 = s
 export const nitidez = () => Math.min(devicePixelRatio || 1, N[tela.q].pr);
 export function muda(q, calado) {
   tela.q = G.nivelQ = q; const o = N[q]; Object.assign(VISTA, o); U.uFino.value = q > 1 ? 0 : 1;
-  const s = light && light.shadow; if (s && s.mapSize.x !== o.sm) { if (s.map) { s.map.dispose(); s.map = null; } s.mapSize.setScalar(o.sm); } if (s && s.camera.right !== o.sc) { const c = s.camera; c.left = c.bottom = -o.sc; c.right = c.top = o.sc; c.updateProjectionMatrix(); }
+  const s = light && light.shadow; if (s && s.mapSize.x !== o.sm) { if (s.map) { s.map.dispose(); s.map = null; } s.mapSize.setScalar(o.sm); } if (s && s.camera.right !== o.sc) { const c = s.camera; c.left = c.bottom = -o.sc; c.right = c.top = o.sc; c.updateProjectionMatrix(); } if (s) { const t = 2 * o.sc / o.sm; s.bias = -t * 1.3 / 165; s.normalBias = .028 + t * .75; } /* folga do tamanho do ponto da sombra: menos que isso faz listra, mais que isso descola a sombra do pé */
   espera = 1.5; t = nf = ruins = bom = 0; if (!calado) guarda(); aplica && aplica();
 }
 // com a personagem parada, a sombra só é refeita de vez em quando; andando, a cada quadro, senão ela ficaria para trás dos pés
