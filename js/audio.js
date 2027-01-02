@@ -97,7 +97,7 @@ function tick() {
   }
 }
 let bird = 3;
-export function ambient(dt, seaD, rain, night) { if (!ac) return; const t = ac.currentTime; seaG.gain.setTargetAtTime(clamp(1 - seaD / 75, 0, 1) * (.075 + .035 * Math.sin(G.t * .7)), t, .3); bird -= dt; if (night < 0) return; if (bird < 0) { // night -1: sem bichos (debaixo d'água ou em casa)
+export function ambient(dt, seaD, rain, night) { if (!ac) return; const t = ac.currentTime; seaG.gain.setTargetAtTime(sfx.marReal ? 0 : clamp(1 - seaD / 75, 0, 1) * (.075 + .035 * Math.sin(G.t * .7)), t, .3); bird -= dt; if (night < 0) return; if (bird < 0) { // night -1: sem bichos (debaixo d'água ou em casa)
     bird = rnd(1.5, 6); if (night > .6) { for (let i = 0; i < 4; i++) tone(4300, 4300, t + i * .06, .035, 'sine', .018); } else if (rain < .2) { const f = rnd(2100, 3300); for (let i = 0; i < 3; i++) tone(f, f * rnd(1.1, 1.4), t + i * .12, .09, 'sine', .022); } } }
 // leitura em voz alta (opcional)
 let tts = null; export async function initVoice() { try { if (window.claude && window.claude.use) tts = await window.claude.use('tts'); } catch (e) { } }

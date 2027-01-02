@@ -56,7 +56,7 @@ function chao(piso, v, dt, k = 1) { // o barulho das rodas muda com a velocidade
   const [f, q, g, ir] = LISO[piso] || LISO.asfalto, x = clamp(v / 24, 0, 1.3); if (v < .6) return; sopro('chao').toca(f * (.7 + .7 * x), q, g * k * Math.pow(x, 1.25) * Math.max(.1, 1 + ir * vs.passo(dt) + ir * .7 * vr.v), .035); if ((piso === 'terra' || piso === 'pedra') && Math.random() < dt * v * 1.5) estalo(rnd(900, 3200), rnd(.012, .035), rnd(.006, .030) * k, { q: 2.5, p: rnd(-.4, .4) });
 }
 const vento = (v, dt, k = 1) => { const x = clamp((v - 9) / 20, 0, 1.4); if (x > 0) sopro('vento').toca(330 + 420 * x + 120 * vv.v, .5, .050 * k * x * x * clamp(.72 + .55 * vv.passo(dt) + .25 * vg.v, .15, 1.5), .12); };
-const agua = (v, dt, k = 1) => { const x = clamp(v / 19, 0, 1.3); if (v > .5) sopro('agua').toca(430 + 900 * x + 260 * vr.v, .42, .070 * k * Math.pow(x, 1.1) * clamp(.66 + .75 * vr.passo(dt) + .45 * vs.v, .06, 1.9), .04); };
+const agua = (v, dt, k = 1) => { const x = clamp(v / 19, 0, 1.3); if (v <= .5) return; const m = clamp(.66 + .75 * vr.passo(dt) + .45 * vs.v, .06, 1.9) * Math.pow(x, 1.1) * k; if (!sfx.corre(900 + 5200 * x * x + 900 * vr.v, .17 * m)) sopro('agua').toca(430 + 900 * x + 260 * vr.v, .42, .070 * m, .04); };
 const cada = (passo, v, dt) => { E.d += v * dt; if (E.d < passo) return false; E.d = Math.min(E.d - passo, passo); return true; };
 
 function veiculo(dt) {

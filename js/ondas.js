@@ -62,7 +62,9 @@ export class Onda {
 
 // ---------- as praias que têm surfe ----------
 export const PICOS = [{ n: 'Miaucabana', x0: -52, x1: 37, id: 'copa' }, { n: 'Recreio', x0: -1478, x1: -1380, id: 'recreio' }];
-let P = null, vivas = [], prox = 1, sw = null, serie = 0; export const pico = () => P, ondas = () => vivas;
+let P = null, vivas = [], prox = 1, sw = null, serie = 0, quer = 0; export const pico = () => P, ondas = () => vivas, querem = () => quer;
+// quem está na prancha escolhe o tamanho: a próxima onda que ainda não quebrou já vem assim. Sem escolha (0), o mar manda de tudo um pouco
+export function tamanho(h) { quer = h || 0; if (!quer || !P) return; for (const o of vivas) if (!o.quebra) o.pede = 0; const o = vivas.filter(o => !o.quebra && o.z > P.zs + 56).sort((a, b) => a.z - b.z)[0]; if (o) { o.H = quer; o.pede = 1; } else nasce(); prox = 9; }
 OND.f = (x, z) => { if (!P || x < P.x0 - 2 || x > P.x1 + 2) return 0; let y = 0; for (const o of vivas) { const q = o.acha(x, z); if (q && q.y > y) y = q.y; } return y; };
 export const naOnda = (x, z) => { let m = null; if (P) for (const o of vivas) { const q = o.acha(x, z); if (q && (!m || q.y > m.y)) m = q; } return m; };
 function lencol() { // a água que sobe na areia quando a espuma chega, e volta deixando o chão molhado
@@ -76,12 +78,12 @@ function lencol() { // a água que sobe na areia quando a espuma chega, e volta 
 function abrePico(p) {
   P = p; vivas.forEach(o => o.fim()); vivas = []; prox = .1; U.uPico.value.set(0, 0, 0, 0); if (!p) { sw && (sw.visible = false); return; }
   p.zs ??= shoreZ((p.x0 + p.x1) / 2); U.uPico.value.set(p.x0 - 4, p.x1 + 4, p.zs + 82, 1); if (!sw) lencol(); const q = sw.geometry.attributes, A = q.position.array; for (let i = 0; i < q.aP.count; i++) { const x = lerp(p.x0, p.x1, q.aP.array[i * 2]), z = p.zs + 2.5 - q.aP.array[i * 2 + 1] * 12; A[i * 3] = x; A[i * 3 + 1] = Math.max(.015, H(x, z) + .035); A[i * 3 + 2] = z; } q.position.needsUpdate = true; const u = sw.material.uniforms; u.uQ.value.set(p.x0, p.x1, 0, 0); u.uZs.value = p.zs; u.uS.value.forEach(s => s.z = -99); sw.visible = true;
-  for (const z of [46, 14]) nasce(p.zs + z);
+  for (const z of pl.st === 'surfe' ? [14] : [46, 14]) nasce(p.zs + z); /* quem volta de uma onda acha a água calma em volta */ if (pl.st === 'surfe') prox = 1.2;
 }
-function nasce(z = P.zs + 68) { const f = 1 + .3 * U.uWet.value, g = serie++ % 3 === 2 ? 1 : 0, w = P.x1 - P.x0; vivas.push(new Onda({ n: 72, x0: P.x0, x1: P.x1, e: [P.x0, P.x0 + 15, P.x1 - 20, P.x1 - 1], esc: .62, zs: P.zs, z, zn: z, H: (rnd(2, 2.45) + g * .45) * f, h: .1, xc: P.x0 - 9, quebra: 0, vp: w / 9.4, dir: 1 })); }
+function nasce(z = P.zs + 68) { const f = 1 + .25 * U.uWet.value, r = Math.random(), w = P.x1 - P.x0; serie++; const h = quer || (r < .34 ? rnd(1.05, 1.4) : r < .78 ? rnd(2, 2.5) : rnd(3.2, 3.8)) * f; vivas.push(new Onda({ n: 72, x0: P.x0, x1: P.x1, e: [P.x0, P.x0 + 15, P.x1 - 20, P.x1 - 1], esc: .62, zs: P.zs, z, zn: z, H: h, pede: quer ? 1 : 0, h: .1, xc: P.x0 - 9, quebra: 0, vp: w / 9.4, dir: 1 })); }
 G.reabrePico = () => abrePico(P); G.fechaPico = () => abrePico(null); const VAI = { on: 0 }; export const pausaOndas = k => { VAI.on = k; vivas.forEach(o => o.m.visible = !k); if (sw) sw.visible = !k && !!P; };
 export function anda(o, dt) { // vem do fundo, cresce quando sente o raso, quebra de um lado para o outro e chega na areia só com espuma
-  const d = o.z - o.zs, c = lerp(3.5, 6.2, SS(8, 52, d)); o.vz = -c; o.z -= c * dt; const cres = SS(68, 40, d), fim = SS(24, 1, d); o.h = o.H * lerp(.06, 1, cres) * lerp(1, .8, SS(16, 6, d)); o.dec = lerp(1, .34, fim); o.nasce = SS(66, 58, d); if (d < 43) { if (!o.quebra) { o.quebra = 1; const l = Math.hypot(clamp(pl.p.x, o.x0, o.x1) - pl.p.x, o.z - pl.p.z); if (l < 85) G.sfx.onda(clamp(1 - l / 95, .1, 1)); } o.xc += o.vp * dt * (d < 16 ? 1.8 : 1); } o.poe();
+  const d = o.z - o.zs, c = lerp(3.5, 6.2, SS(8, 52, d)); o.vz = -c; o.z -= c * dt; const cres = SS(68, 40, d), fim = SS(24, 1, d); o.h = o.H * lerp(.06, 1, cres) * lerp(1, .8, SS(16, 6, d)); o.dec = lerp(1, .34, fim); o.nasce = SS(66, 58, d); if (d < lerp(28, 50, clamp((o.H - 1) / 2.8, 0, 1))) { /* onda maior sente o fundo antes e quebra mais longe da areia */ if (!o.quebra) { o.quebra = 1; const l = Math.hypot(clamp(pl.p.x, o.x0, o.x1) - pl.p.x, o.z - pl.p.z); if (l < 85) G.sfx.onda(clamp(1 - l / 95, .1, 1), 0, o.H); } o.xc += o.vp * dt * (d < 16 ? 1.8 : 1); } o.poe();
 }
 export function updateOndas(dt) {
   const p = pl.p, c = G.camera.position; U.uMar.value += ((.17 + .15 * U.uWet.value + .05 * (sky.cur.wind || 0)) - U.uMar.value) * Math.min(1, dt); if (VAI.on) return;
