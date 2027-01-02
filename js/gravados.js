@@ -6,14 +6,14 @@ import { Faixa, abreSons, lado } from './faixa.js';
 import { G } from './state.js';
 import { regionAt } from './world.js';
 import { sky } from './sky.js';
-const pl = G.pl, TRAZ = { perto: () => import('./perto_som.js'), natureza: () => import('./natureza_som.js'), susto: () => import('./susto_som.js'), festa: () => import('./festa_som.js'), motor: () => import('./motor_som.js') }, C = {}; let ac = null, sai = null;
+const pl = G.pl, TRAZ = { perto: () => import('./perto_som.js'), natureza: () => import('./natureza_som.js'), susto: () => import('./susto_som.js'), festa: () => import('./festa_som.js'), motor: () => import('./motor_som.js') }, C = {}; let ac = null, sai = null, rua = null;
 // devolve as gravações da caixa, ou nada enquanto ela não chega
 export function caixa(n) {
-  const r = raiz(); if (!r || r.ac.state !== 'running') return null; if (ac !== r.ac) { ac = r.ac; sai = r.fx; for (const k in C) delete C[k]; } const c = C[n] || (C[n] = { s: null, pede: 0, falhas: 0 });
+  const r = raiz(); if (!r || r.ac.state !== 'running') return null; if (ac !== r.ac) { ac = r.ac; sai = r.fx; rua = r.vei; for (const k in C) delete C[k]; } const c = C[n] || (C[n] = { s: null, pede: 0, falhas: 0 });
   if (!c.s && !c.pede && c.falhas < 3) { c.pede = 1; TRAZ[n]().then(async M => { const s = await abreSons(ac, M.SOM); s.volta = M.VOLTA; c.s = s; }).catch(() => { c.falhas++; setTimeout(() => { c.pede = 0; }, 4000); }); } return c.s;
 }
 const ult = {}; // não repete a mesma gravação duas vezes seguidas
-function solta(s, L, vol, tom = 1, p = 0, t = 0, corta = 0) { let n = L; if (Array.isArray(L)) { do n = pick(L); while (L.length > 1 && n === ult[L[0]]); ult[L[0]] = n; } const b = ac.createBufferSource(), g = ac.createGain(), q = lado(ac, clamp(p, -1, 1)); b.buffer = s[n]; b.playbackRate.value = tom; g.gain.value = vol; let f = b; if (corta) { f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corta; f.Q.value = 0; b.connect(f); } f.connect(g); g.connect(q); q.connect(sai); b.start(ac.currentTime + .004 + t); }
+function solta(s, L, vol, tom = 1, p = 0, t = 0, corta = 0, out = sai) { let n = L; if (Array.isArray(L)) { do n = pick(L); while (L.length > 1 && n === ult[L[0]]); ult[L[0]] = n; } const b = ac.createBufferSource(), g = ac.createGain(), q = lado(ac, clamp(p, -1, 1)); b.buffer = s[n]; b.playbackRate.value = tom; g.gain.value = vol; let f = b; if (corta) { f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = corta; f.Q.value = 0; b.connect(f); } f.connect(g); g.connect(q); q.connect(out); b.start(ac.currentTime + .004 + t); }
 const serie = (n, k) => Array.from({ length: k }, (_, i) => n + (i + 1)), MIA = serie('mia', 9), RUG = serie('rug', 3);
 // troca o som feito na hora pela gravação: f devolve falso enquanto ela não chegou
 const troca = (n, f) => { const velho = sfx[n]; sfx[n] = (...a) => { if (!f(...a)) velho(...a); }; };
@@ -32,7 +32,7 @@ troca('vira', () => { const s = caixa('perto'); if (!s) return false; solta(s, [
 troca('atchim', () => { const s = caixa('perto'); if (!s) return false; solta(s, serie('esp', 5), .40, rnd(.82, 1.02)); return true; });
 // bi-bi: o carro pequeno tem a buzina fina, o grande tem a grossa
 const BUZ = { moto: 1.26, kart: 1.2, buggy: 1.1, jetski: 1.16, onibus: .76, caminhao: .74, trem: .55, carro: 1 }; let b0 = 0;
-troca('bibi', k => { const s = caixa('perto'); if (!s) return false; if (k === 'bike' || k === 'patinete') { for (const t of [0, .17]) solta(s, 'trim', .22, 1.12, 0, t); return true; } const n = (b0 ^= 1) ? 'bib1' : 'bib2', r = (BUZ[k] || rnd(.92, 1.1)), d = (n === 'bib1' ? .36 : .46) / r; solta(s, n, .28, r); solta(s, n, .28, r, 0, d * .92); return true; });
+troca('bibi', k => { const s = caixa('perto'); if (!s) return false; if (k === 'bike' || k === 'patinete') { for (const t of [0, .17]) solta(s, 'trim', .22, 1.12, 0, t, 0, rua); return true; } const n = (b0 ^= 1) ? 'bib1' : 'bib2', r = (BUZ[k] || rnd(.92, 1.1)), d = (n === 'bib1' ? .36 : .46) / r; solta(s, n, .28, r, 0, 0, 0, rua); solta(s, n, .28, r, 0, d * .92, 0, rua); return true; });
 troca('ronco', (k = 1) => { const s = caixa('susto'); if (!s) return false; solta(s, ['ron1', 'ron2'], .27 * k, rnd(.62, .74)); return true; });
 troca('range', (k = 1) => { const s = caixa('susto'); if (!s) return false; solta(s, ['ran1', 'ran2'], .18 * k, rnd(.86, 1.05)); return true; });
 troca('risada', (k = 1) => { const s = caixa('susto'); if (!s) return false; solta(s, ['ris1', 'ris2'], .25 * k, rnd(.96, 1.1)); return true; });

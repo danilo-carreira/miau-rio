@@ -1,18 +1,20 @@
 // Som todo sintetizado: música brasileira de bolso, miados, trovão, mar e chuva.
 import { G } from './state.js';
 import { clamp, rnd, pick } from './ink.js';
-let ac, master, mus, fx, noiseBuf, seaG, step = 0, next = 0, mel = 4; export const snd = { mood: 'dia', on: false }; let dim = 1;
+let ac, master, mus, fx, vei, noiseBuf, seaG, step = 0, next = 0, mel = 4; export const snd = { mood: 'dia', on: false }; let dim = 1;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 export function initAudio() {
   if (ac) { if (ac.state !== 'running') ac.resume().catch(() => { }); return; }
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = window.__ac || new A(); if (ac.state !== 'running') ac.resume().catch(() => { }); } catch (e) { return; }
-  master = ac.createGain(); master.gain.value = .85; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); mus = ac.createGain(); mus.gain.value = forte(); mus.connect(master); fx = ac.createGain(); fx.gain.value = .8; fx.connect(master);
+  master = ac.createGain(); master.gain.value = .85; const cp = ac.createDynamicsCompressor(); master.connect(cp); cp.connect(ac.destination); mus = ac.createGain(); mus.gain.value = forte(); mus.connect(master); fx = ac.createGain(); fx.gain.value = .8 * nivelDe('efe'); fx.connect(master); vei = ac.createGain(); vei.gain.value = .8 * nivelDe('vei'); vei.connect(master);
   noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(master); s.start(); return g; };
+  const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b); b.connect(g); g.connect(fx); s.start(); return g; };
   seaG = loop('lowpass', 480, .4); snd.on = true; next = ac.currentTime + .1; setInterval(tick, 60);
 }
 // volume da música: 0 desligada, 1 baixinha (o normal), 2 mais alta
 export const forte = () => [0, .17, .34][G.save.mus] * dim || 0; export const gancho = { passeio: null, cala: null }; // musica.js se pendura aqui
+// volume dos veículos (vei) e do resto (efe): 0 desligado, 1 baixinho, 2 normal, 3 mais alto
+const nivelDe = q => [0, .42, 1, 1.75][G.save[q] ?? 2]; export function setVolume(q, n) { G.save[q] = n; const g = q === 'vei' ? vei : fx; if (g) { g.gain.cancelScheduledValues(ac.currentTime); g.gain.setTargetAtTime(.8 * nivelDe(q), ac.currentTime, .06); } }
 export function setMusic(n) { G.save.mus = n; if (mus) { mus.gain.cancelScheduledValues(ac.currentTime); mus.gain.setTargetAtTime(forte(), ac.currentTime, .15); } }
 // região que perdeu o som: a música fica bem baixinha
 export function abafa(k) { dim = k; if (mus && G.save.mus) mus.gain.setTargetAtTime(forte(), ac.currentTime, .6); }
@@ -28,7 +30,7 @@ export const sfx = {
   bibi() { const t = now(); for (const k of [0, .17]) { tone(392, 392, t + k, .12, 'square', .07); tone(494, 494, t + k, .12, 'square', .07); } }, nota(i) { const t = now(), f = [262, 330, 392, 523, 659, 784][Math.max(0, i) % 6] || 262; tone(f, f, t, .75, 'triangle', .3); tone(f * 2, f * 2, t, .5, 'sine', .12); tone(f * 3, f * 3, t, .3, 'sine', .05); }, ronco(k = 1) { const t = now(); noise(t, .95, 240, 1.2, .5 * k, 'lowpass', fx, 90); tone(88, 58, t, .95, 'sawtooth', .16 * k); tone(620, 1100, t + 1.05, .55, 'sine', .035 * k); }, trovao(k = 1) { const t = now(); noise(t, 2.2, 260, .5, .75 * k, 'lowpass', fx, 60); noise(t + .15, 1.4, 160, .5, .5 * k, 'lowpass', fx, 50); }, bolha() { tone(500, 1500, now(), .1, 'sine', .2); }, atchim() { const t = now(); tone(300, 520, t, .35, 'sawtooth', .07); noise(t + .4, .4, 1800, .6, .5, 'bandpass', fx, 500); }, ops() { tone(330, 190, now(), .28, 'triangle', .18); }, alien() { const t = now(); for (let i = 0; i < 6; i++) tone(500 + (i % 2) * 260, 420 + (i % 2) * 300, t + i * .1, .12, 'sine', .11); }, fogo() { const t = now(); tone(400, 1500, t, .45, 'sine', .05); noise(t + .45, .6, 900, .5, .35, 'lowpass', fx, 200); }, ronron() { for (let i = 0; i < 8; i++) noise(now() + i * .07, .05, 130, 2, .3, 'lowpass'); }, coruja(k = 1) { const t = now(); tone(410, 372, t, .28, 'sine', .11 * k, fx, .05); tone(430, 350, t + .42, .75, 'sine', .13 * k, fx, .08); }, uivo(k = 1) { const t = now(); tone(300, 560, t, .9, 'sine', .09 * k, fx, .3); tone(560, 330, t + .85, 1.5, 'sine', .09 * k, fx, .05); }, range(k = 1) { const t = now(); tone(140, 95, t, .5, 'sawtooth', .05 * k, fx, .08); tone(260, 190, t + .08, .42, 'square', .018 * k, fx, .1); }, risada(k = 1) { const t = now(); for (let i = 0; i < 6; i++) { const f = 720 - i * 34 + (i % 2) * 90; tone(f, f * .72, t + i * .13, .12, 'square', .055 * k); tone(f * 1.5, f * 1.1, t + i * .13, .1, 'sawtooth', .025 * k); } }, magia() { const t = now(); for (let i = 0; i < 9; i++) { const f = 700 * 2 ** ([0, 4, 7, 11, 12, 16, 19, 23, 24][i] / 12); tone(f, f * 1.01, t + i * .045, .4, 'sine', .07); } }, surdo() { tone(120, 62, now(), .28, 'sine', .4); }, apito() { const t = now(); tone(2100, 2160, t, .14, 'square', .05); tone(2100, 2160, t + .19, .3, 'square', .05); },
 };
 // motores, chão, vento, hélice e chuva moram em sons.js
-export const raiz = () => ac && { ac, fx, mus, ruido: noiseBuf };
+export const raiz = () => ac && { ac, fx, vei, mus, ruido: noiseBuf };
 sfx.onda = (k = 1, jogo) => { const t = now(); if (!jogo) noise(t, 1.1, 90, .5, .22 * k, 'lowpass', fx, 520); noise(t + (jogo ? 0 : .5), jogo ? 1.7 : 2.6, jogo ? 700 : 480, .4, (jogo ? .16 : .3) * k, 'lowpass', fx, jogo ? 900 : 1700); noise(t + (jogo ? 0 : .9), jogo ? 1.6 : 2.4, 2400, .5, .10 * k, 'bandpass', fx, 700); };
 // os sons do Livro 2: cada um é o som de verdade e também entra na música quando volta para a cidade
 const chua = (t, g, out = fx) => { noise(t, 1.5, 420, .5, g * .5, 'lowpass', out, 1500); noise(t + .9, 1.7, 1700, .5, g, 'bandpass', out, 380); }, pio = (t, f, g, out = fx) => { tone(f, f * 1.35, t, .09, 'sine', g, out); tone(f * 1.35, f * 1.1, t + .1, .07, 'sine', g * .8, out); tone(f * 1.5, f * 1.2, t + .19, .13, 'sine', g, out); };

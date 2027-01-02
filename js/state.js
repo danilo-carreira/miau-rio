@@ -1,7 +1,7 @@
 // Estado do jogo e progresso salvo.
 import { T } from './ink.js';
 const KEY = 'miau-rio-1';
-export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'gatinha', mochila: 'rosa' }, visual: 2, own: ['paete', 'creme', 'unicornio', 'gatinha', 'rosa'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], hist: 0, et: 0, histAv: -1, ronc: { et: 0, ok: 0, trufas: [] }, gruta: { et: 0, ok: 0 }, reino: { cor: [0, 0, 0, 0, 0], ok: 0, amigo: 0 }, bruxa: { sel: [0, 0, 0, 0, 0], r: [0, 0, 0, 0, 0], ok: 0, foi: 0 }, vulc: { et: 0, ped: [], ok: 0, amb: [], dentro: 0, sala: 0 }, sons: { ok: [], et: {}, lig: [] }, onde: null, t: 0 });
+export const blank = () => ({ v: 1, name: '', nomes: {}, cats: [], fish: 0, look: { h: 'menina', orelha: 'paete', casaco: 'gatinha', mochila: 'rosa' }, visual: 2, own: ['paete', 'creme', 'unicornio', 'gatinha', 'rosa'], guarda: {}, friends: 0, home: 0, miss: 0, ev: 0, barao: 0, tut: 0, fim: 0, voz: 0, mus: 1, vei: 2, efe: 2, medals: {}, xp: 0, lv: 1, fez: {}, des: [], vis: [], pet: {}, casa: { tem: [], ac: [], parede: 'rosa', piso: 'madeira' }, disco: '', marcas: {}, cont: {}, arte: 0, plat: [], hist: 0, et: 0, histAv: -1, ronc: { et: 0, ok: 0, trufas: [] }, gruta: { et: 0, ok: 0 }, reino: { cor: [0, 0, 0, 0, 0], ok: 0, amigo: 0 }, bruxa: { sel: [0, 0, 0, 0, 0], r: [0, 0, 0, 0, 0], ok: 0, foi: 0 }, vulc: { et: 0, ped: [], ok: 0, amb: [], dentro: 0, sala: 0 }, sons: { ok: [], et: {}, lig: [] }, onde: null, t: 0 });
 export const G = {
   t: 0, dt: 0, mode: 'capa', freeze: 0, save: blank(),
   pl: { p: new T.Vector3(15, 1.4, 10), v: new T.Vector3(), yaw: Math.PI, on: true, st: 'livre', air: 0, flap: 1, sp: 0, veh: null, ride: null, inv: 0, squash: 0, step: 0 },
@@ -31,4 +31,4 @@ export async function cloud(onNewer) {
     const s = JSON.parse(snap.data().json); if (s && s.v === 1 && (s.cats.length > G.save.cats.length || (s.cats.length === G.save.cats.length && s.t > G.save.t))) { G.save = traz(s); try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch (e) { } onNewer && onNewer(); } else if (G.save.t) store();
   } catch (e) { }
 }
-export function wipe() { const { voz, mus, look, name, nomes } = G.save; nomes[look.h || 'menina'] = name; G.save = { ...blank(), nomes, name: nomes.menina || '', voz, mus }; store(); }
+export function wipe() { const { voz, mus, vei, efe, look, name, nomes } = G.save; nomes[look.h || 'menina'] = name; G.save = { ...blank(), nomes, name: nomes.menina || '', voz, mus, vei, efe }; store(); }
