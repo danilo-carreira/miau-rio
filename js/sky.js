@@ -1,5 +1,5 @@
 // Céu, relógio e clima.
-import { T, U, lerp, clamp, SS, rnd, seeded, GLSL_FIN, GLSL_TETO } from './ink.js';
+import { T, U, VISTA, lerp, clamp, SS, rnd, seeded, GLSL_FIN, GLSL_TETO } from './ink.js';
 const C = h => new T.Color(h);
 //        hora  luz        sombra     céu alto   meio       horizonte
 const K = [[0, '#7f8fe0', '#3e4590', '#10153f', '#1f2867', '#36438f'], [4.6, '#7f8fe0', '#3e4590', '#141a4a', '#28306e', '#3f4b94'], [5.5, '#d6b0c8', '#5f5ba4', '#33448f', '#a878b4', '#ff9f8c'], [6.3, '#ffcfa8', '#7a75b4', '#4a78cc', '#f0aebc', '#ffc08c'], [7.6, '#fff2d8', '#8f97cc', '#3b9bea', '#86cbf5', '#d4efff'], [12, '#ffffff', '#98a5d6', '#1f86e8', '#5cb8f7', '#c4ecff'], [16, '#fff4d6', '#949bcc', '#2f90e6', '#78c4f3', '#d2ecfd'], [17.6, '#ffcf8a', '#8a72b4', '#4676d2', '#f3b0a4', '#ffc670'], [18.6, '#ff9c80', '#6a559c', '#433c92', '#c9619c', '#ff8660'], [19.4, '#a48ed8', '#4d4790', '#232660', '#5a4796', '#a4629e'], [20.2, '#8792e0', '#42478f', '#161b4e', '#2a2f74', '#454896'], [24, '#7f8fe0', '#3e4590', '#10153f', '#1f2867', '#36438f']].map(k => [k[0], ...k.slice(1).map(C)]);
@@ -144,7 +144,7 @@ export function updateSky(dt, pl, cam) {
   const n = clamp(sky.night, 0, 1), g = tA.copy(gr).lerp(gd, n);
   U.uLit.value.copy(a[1]).lerp(b[1], t).lerp(g, q.dk * .55); U.uShade.value.copy(a[2]).lerp(b[2], t).lerp(g, q.dk * .3);
   const u = dome.material.uniforms; u.uTop.value.copy(a[3]).lerp(b[3], t).lerp(tB.copy(g).multiplyScalar(.8), Math.min(1, q.dk * 1.3)); u.uMid.value.copy(a[4]).lerp(b[4], t).lerp(tB.copy(g).multiplyScalar(.95), Math.min(1, q.dk * 1.25)); u.uHor.value.copy(a[5]).lerp(b[5], t).lerp(tB.copy(g).multiplyScalar(1.12), q.dk * .85 + q.fog * .25);
-  U.uFog.value.copy(u.uHor.value); { const la_ = cam && cam.position ? SS(26, 92, cam.position.y) * (1 - q.fog) : 0; U.uFogR.value.set(lerp(85, 14, q.fog * .8) + la_ * 70, lerp(250, 78, q.fog * .8) + la_ * 95); } /* do alto da montanha a vista vai mais longe */ u.uRidge.value.copy(u.uHor.value).lerp(tB.set(n > .5 ? '#20285e' : '#5b9aa0'), .5);
+  U.uFog.value.copy(u.uHor.value); { const la_ = cam && cam.position ? SS(26, 92, cam.position.y) * (1 - q.fog) : 0; const lg = VISTA.longe * (1 - q.fog); U.uFogR.value.set(lerp(85, 14, q.fog * .8) + la_ * 70 + lg * .3, lerp(250, 78, q.fog * .8) + la_ * 95 + lg * .8); } /* do alto da montanha a vista vai mais longe */ u.uRidge.value.copy(u.uHor.value).lerp(tB.set(n > .5 ? '#20285e' : '#5b9aa0'), .5);
   const sa = (h - 6) / 12 * Math.PI, el = Math.sin(sa); u.uSunP.value.set(-Math.cos(sa) * -.75, el * .8, .55).normalize(); const ma = ((h + 6) % 24) / 12 * Math.PI - .0; u.uMoonP.value.set(Math.cos(ma) * -.6, Math.max(.25, Math.sin(ma) * .7), -.75).normalize();
   sky.lua = u.uMoonP.value; const src = h > 5.6 && h < 18.8 ? u.uSunP.value : u.uMoonP.value; U.uSun.value.set(src.x, Math.max(src.y, .38), src.z).normalize();
   u.uBow.value = lerp(u.uBow.value, sky.wx === 'arco' && n < .3 ? 1 : 0, 1 - Math.exp(-dt)); u.uCl.value = q.cl; U.uWind.value = q.wind; U.uWet.value = clamp(U.uWet.value + (q.rain > .2 ? dt * .12 : -dt * .04), 0, 1);

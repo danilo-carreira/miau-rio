@@ -7,6 +7,7 @@ import { VEH } from './chars.js';
 import { caixa } from './gravados.js';
 import { Leito } from './faixa.js';
 import { cars } from './life.js';
+import { CARROS, pedal } from './carro.js';
 const pl = G.pl, PI = Math.PI, SR = 22050; let ac = null, saida = null, ruido = null;
 function pronto() { const r = raiz(); if (!r) return false; if (ac !== r.ac) { ac = r.ac; ruido = r.ruido; saida = ac.createGain(); saida.gain.value = .5; saida.connect(r.vei); vozes.clear(); } return ac.state === 'running'; }
 // passeio ao acaso: um número que vagueia em volta de zero, sem nunca se repetir. É o que tira a cara de som gravado
@@ -62,17 +63,17 @@ const agua = (v, dt, k = 1) => { const x = clamp(v / 19, 0, 1.3); if (v <= .5) r
 const cada = (passo, v, dt) => { E.d += v * dt; if (E.d < passo) return false; E.d = Math.min(E.d - passo, passo); return true; };
 
 function veiculo(dt) {
-  const k = pl.veh.k, V = VEH[k], I = G.input, gas = Math.min(1, Math.hypot(I.x, I.y)), v = Math.abs(pl.sp || 0), id = 'v' + k, noAr = V.water ? !!pl.voa : !pl.on; if (E.id !== id) Object.assign(E, { id, mar: 0, troca: 0, giro: 0, carga: 0, v, vs: v, bal: 0, y: pl.p.y, sub: 0, ar: 0, dip: 0, d: 0 });
+  const k = pl.veh.k, V = VEH[k], I = G.input, gas = CARROS[k] ? pedal() : Math.min(1, Math.hypot(I.x, I.y)), v = Math.abs(pl.sp || 0), id = 'v' + k, noAr = V.water ? !!pl.voa : !pl.on; if (E.id !== id) Object.assign(E, { id, mar: 0, troca: 0, giro: 0, carga: 0, v, vs: v, bal: 0, y: pl.p.y, sub: 0, ar: 0, dip: 0, d: 0 });
   const a = (v - E.v) / Math.max(dt, .004); E.ac = damp(E.ac, a, 8, dt); E.v = v; E.sub = damp(E.sub, clamp((pl.p.y - E.y) / Math.max(dt, .004) / Math.max(v, 3), -.6, .6), 5, dt); E.bal = damp(E.bal || 0, clamp((pl.p.y - E.y) / Math.max(dt, .004) * .06, -.25, .25), 9, dt); E.y = pl.p.y; if (noAr) E.ar += dt; else { if (E.ar > .16) { E.dip = Math.min(.42, .16 + E.ar * .3); if (V.water) { estalo(520, .34, clamp(E.ar * .20, .05, .15), { q: .5, tipo: 'lowpass', f1: 180 }); estalo(1900, .5, clamp(E.ar * .09, .02, .07), { q: .4, f1: 700, t: .04 }); } else estalo(170, .13, clamp(E.ar * .22, .05, .16), { tipo: 'lowpass' }); } E.ar = 0; } E.dip = Math.max(0, E.dip - dt);
   const o = TIPO[DE[k]]; vg.passo(dt); if (o) {
-    const turbo = G.pow.turbo > 0 ? .10 : 0; E.vs = v > (E.vs || 0) ? Math.min(v, (E.vs || 0) + Math.max(.42 * (v - E.vs), V.v * .09) * dt) : damp(E.vs, v, 3.2, dt); /* o ouvido acompanha a subida marcha por marcha */ const rep = clamp((v - E.vs) / V.v * 3, 0, 1); let g = cambio(E, o, E.vs / V.v, gas, dt), c = E.troca > 0 ? .06 : gas * clamp(.36 + rep * .6 + .10 * vv.v + Math.min(.16, Math.abs(pl.giro || 0) * .12), .15, 1) + clamp(E.sub * 1.7, -.3, .55) * (gas > .1 ? 1 : .3); if (E.mar > 2 || !o.m) g += vv.passo(dt) * .035 - Math.min(.06, Math.abs(pl.giro || 0) * .05); if (k === 'jetski') g = .16 * gas + v / V.v * (.66 + .06 * vv.v) - clamp(E.bal, -.1, .1); if (pl.re > 0) { g = .35; c = .5; }
+    const turbo = G.pow.turbo > 0 ? .10 : 0; E.vs = v > (E.vs || 0) ? Math.min(v, (E.vs || 0) + Math.max(.42 * (v - E.vs), V.v * .09) * dt) : damp(E.vs, v, 3.2, dt); /* o ouvido acompanha a subida marcha por marcha */ const rep = clamp((v - E.vs) / V.v * 3, 0, 1); let g = cambio(E, o, E.vs / V.v, gas, dt), c = E.troca > 0 ? .06 : gas * clamp(.36 + rep * .6 + .10 * vv.v + Math.min(.16, Math.abs(pl.giro || 0) * .12), .15, 1) + clamp(E.sub * 1.7, -.3, .55) * (gas > .1 ? 1 : .3); if (E.mar > 2 || !o.m) g += vv.passo(dt) * .035 - Math.min(.06, Math.abs(pl.giro || 0) * .05); if (k === 'jetski') g = .16 * gas + v / V.v * (.66 + .06 * vv.v) - clamp(E.bal, -.1, .1); if (pl.re > 0) { g = .35; c = .5; } else if (CARROS[k] && pl.sp < -.3) { g = .14 + .03 * v; c = .22 + .3 * gas; }
     if (noAr) { g = Math.min(1.34, g + .26 + .26 * gas); c = Math.max(c, .55 * gas); } /* sem chão ou sem água, o motor dispara */ if (E.dip > 0) { g *= 1 - E.dip * .9; c *= .6; }
     E.giro = damp(E.giro, clamp(g + turbo, 0, 1.34), noAr ? 12 : E.troca > 0 ? 15 : 7, dt); const antes = E.carga; E.carga = damp(E.carga, clamp(c, 0, 1), c < E.carga ? 12 : 8, dt); E.alto = Math.max(E.carga, E.alto - dt * 1.6);
     const par = Math.max(0, 1 - E.giro), f = E.giro + vg.v * (.007 + .016 * par) + vs.passo(dt) * .006 * (1 + 2 * par); motor('eu').toca(DE[k], clamp(f, 0, 1.36), E.carga, (.26 + .22 * E.giro + .56 * E.carga) * (1 + .14 * vg.v + .08 * vs.v));
     if (o.pipoca && antes > .18 && E.carga < .14 && E.alto > .5 && E.giro > .42 && G.t > E.pop) { E.pop = G.t + 1.2; for (let i = 0, n = 1 + Math.floor(rnd(0, 3)); i < n; i++) estalo(rnd(240, 420), .05, rnd(.05, .12), { q: .8, t: .05 + i * rnd(.07, .15) }); } // tirou o pé: o escape estala
   }
   if (V.water) { if (!noAr) { agua(v, dt, (k === 'cisne' ? .7 : .8) * clamp(1 - E.bal * 5, .25, 1.9)); /* subindo na onda o casco quase solta; descendo, ele corta a água */ if (v > 6 && Math.random() < dt * v * (.10 + Math.max(0, -E.bal) * 1.6)) estalo(rnd(260, 520), rnd(.07, .16), rnd(.02, .075) * clamp(v / 15, .3, 1.2), { tipo: 'lowpass', q: .8, p: rnd(-.3, .3) }); /* marolinha batendo no casco */ } if (k === 'cisne' && v > .6 && cada(1.5, v, dt)) estalo(620, .34, .034, { q: .5, f1: 300, p: pl.pedal = -(pl.pedal || .25) }); }
-  else if (o) { if (!noAr) chao(pl.piso, v, dt, k === 'moto' || k === 'kart' ? .8 : 1); }
+  else if (o) { if (pl.canta > .2 && LISO[pl.piso] && !noAr) sopro('canta').toca(880 + 130 * vr.passo(dt) + 60 * vs.v + 8 * v, 4.5, .020 * (pl.canta - .2) * clamp(1 + .5 * vv.v, .4, 1.5), .05); /* pneu cantando baixinho */ if (!noAr) chao(pl.piso, v, dt, k === 'moto' || k === 'kart' ? .8 : 1); }
   else if (!noAr) bichoOuPedal(k, v, gas, dt);
   vento(v, dt, V.pose === 'pe' || k === 'moto' || k === 'bike' ? 1.1 : .8);
 }

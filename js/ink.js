@@ -37,7 +37,7 @@ attribute vec4 aFx; uniform float uTime; uniform float uWind; uniform vec4 uTq[3
 attribute vec4 aPiv; uniform float uSwing; uniform float uTail;
 #endif
 #ifdef RODA
-attribute vec4 aPiv; uniform float uSwing, uTail, uBal;   // aPiv: o eixo da roda e 1/raio
+attribute vec4 aPiv; uniform float uSwing, uTail, uBal, uVira; uniform vec2 uInc;   // uVira: as rodas da frente viram; uInc: a carroceria empina e pende; aPiv: o eixo da roda e 1/raio
 #endif
 #ifdef DOBRA
 uniform float uDob, uDobY;
@@ -55,8 +55,9 @@ void limb(inout vec3 p, inout vec3 n){
 #ifdef RODA
   if(aPiv.w > .01){ float r = uSwing*aPiv.w, c = cos(r), s = sin(r), R = 1./aPiv.w, y0 = aPiv.y - R*(1. - .055*uTail), h = R*.45;
     p -= aPiv.xyz; p = vec3(p.x, c*p.y - s*p.z, s*p.y + c*p.z) + aPiv.xyz; n = vec3(n.x, c*n.y - s*n.z, s*n.y + c*n.z);
-    float k = clamp((y0 + h - p.y)/h, 0., 1.)*min(uTail, 1.6); p.x += (p.x - aPiv.x)*.30*k*k; p.z += (p.z - aPiv.z)*.07*k; p.y = max(p.y, y0); }   // o peso achata o pneu embaixo e ele engorda para os lados
-  else p.y += uBal;   // só a carroceria balança; a roda não sai do chão
+    float k = clamp((y0 + h - p.y)/h, 0., 1.)*min(uTail, 1.6); p.x += (p.x - aPiv.x)*.30*k*k; p.z += (p.z - aPiv.z)*.07*k; p.y = max(p.y, y0);
+    if(aPiv.z > .05 && uVira != 0.){ float cv = cos(uVira), sv = sin(uVira); vec2 e = p.xz - aPiv.xz; p.xz = aPiv.xz + vec2(cv*e.x + sv*e.y, cv*e.y - sv*e.x); n.xz = vec2(cv*n.x + sv*n.z, cv*n.z - sv*n.x); } }   // o peso achata o pneu embaixo e ele engorda para os lados
+  else p.y += uBal + p.z*uInc.x + p.x*uInc.y;   // só a carroceria balança; a roda não sai do chão
 #endif
 #ifdef LIMB
   p.y *= 1. + .007*sin(uTime*2.2 + modelMatrix[3].x*.4);   // respira
@@ -366,7 +367,11 @@ void main(){
   // retícula: bolinhas de sombra na meia-luz
   vec2 gp = mat2(.707,-.707,.707,.707)*gl_FragCoord.xy/uDot; float dd = length(fract(gp)-.5);
   float rad = flat_ + liso > .5 ? 0. : .46*(1.-smoothstep(.06,.55,ndl));
-  float dots = smoothstep(rad+.08, rad-.08, dd)*step(.02,rad);
+  float dots = smoothstep(rad+.08, rad-.08, dd)*step(.02,rad), curva = 1.;
+  #ifndef SUAVE
+    // numa parede reta a luz é igual na face toda: as bolinhas saíam todas do mesmo tamanho, encostadas, e viravam um xadrez. Ali entra a mesma sombra, lisa; as bolinhas ficam no que é redondo, onde crescem aos poucos
+    curva = smoothstep(.015, .06, length(fwidth(vN))/max(length(fwidth(vW)), 1e-5)); dots = mix(min(3.1416*rad*rad, 1.), dots, curva);
+  #endif
   vec3 V = normalize(cameraPosition - vW); float solo = 1. - flat_, borda = 1. - max(dot(N, V), 0.);
   #ifdef SUAVE
     float fd = .13, fk = .02;                      // gente e bichos: retícula discreta, volume em degradê
@@ -377,7 +382,7 @@ void main(){
   #endif
   b *= mix(1., .93 + .09*N.y, solo);               // o céu clareia o que olha para cima
   vec3 o = mix(b, mix(a, b, dots*fd), l);
-  float dk = (1.-l)*smoothstep(.30,.16,dd); o *= 1. - fk*dk*(1.-liso);
+  float dk = (1.-l)*smoothstep(.30,.16,dd); o *= 1. - fk*dk*(1.-liso)*mix(.35, 1., curva);
   o += lit*smoothstep(.62,.95,borda)*solo*(.05+.13*l)*near_;                       // fio de luz na beirada
   vec3 cb = lit;
   #ifdef SUAVE
@@ -431,7 +436,7 @@ const INK = { value: new T.Color(.09, .07, .13) }, INKC = { value: new T.Color(.
 
 export function inkMats({ limb = false, ghost = false, width = 1, suave = false, dobra = false, mola = false, roda = false, uni = {} } = {}) {
   const defines = {}; if (roda) defines.RODA = 1; if (mola) defines.MOLA = 1; if (dobra) defines.DOBRA = 1; if (suave) defines.SUAVE = 1; if (limb) defines.LIMB = 1; if (ghost) defines.GHOST = 1;
-  const own = { uSwing: { value: 0 }, uTail: { value: roda ? 1 : 0 }, uBal: { value: 0 }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
+  const own = { uSwing: { value: 0 }, uTail: { value: roda ? 1 : 0 }, uBal: { value: 0 }, uVira: { value: 0 }, uInc: { value: new T.Vector2() }, uAlpha: { value: ghost ? .62 : 1 }, uBri: { value: 0 }, ...uni };
   const main = new T.ShaderMaterial({ uniforms: { ...lights(), ...U, ...own }, vertexShader: VS, fragmentShader: FS, defines, vertexColors: true, lights: true, transparent: ghost });
   const line = new T.ShaderMaterial({ uniforms: { ...U, ...own, uInk: suave ? INKC : INK, uW: { value: width } }, vertexShader: VO, fragmentShader: FO, defines, side: T.BackSide, transparent: ghost });
   return { main, line, uni: own };
@@ -496,7 +501,7 @@ export function malhas(P, I, J, mundo, so) { // so: um nível só · P: peças [
 }
 // troca a malha de um objeto (0: inteira, 1 e 2: cada vez mais leves) no corpo e no contorno
 // o que a qualidade da imagem muda. d: a que distância o cenário passa para cada malha mais leve; risco: malha usada no contorno; tinta: até onde vai o contorno do cenário; gente: o mesmo para gente e bicho; somb: malha usada na sombra; risco: malha usada no contorno
-export const VISTA = { d: [112, 240, 400], tinta: 1e9, gente: 1.5, somb: 0, risco: 0 };
+export const VISTA = { d: [112, 240, 400], tinta: 1e9, gente: 1.5, somb: 0, risco: 0, longe: 0 };
 function antesSombra() { const L = this.geometry.userData.niveis, n = Math.max(Math.min(VISTA.somb, L.length - 1), this.userData.niv || 0); this.geometry.index = L[n][0]; }
 function depoisSombra() { this.geometry.index = this.geometry.userData.niveis[this.userData.niv || 0][0]; }
 export function nivel(m, n) { const ch = n * 9 + VISTA.risco; if (m.userData.nch === ch) return; const L = m.geometry.userData.niveis; if (!L) return; m.userData.nch = ch; n = m.userData.niv = Math.min(n, L.length - 1); m.geometry.index = L[n][0]; const l = m.userData.line; if (l) l.geometry.index = L[Math.min(L.length - 1, Math.max(n, VISTA.risco))][1]; }
@@ -507,6 +512,7 @@ export function rgb(h) { if (Array.isArray(h)) return h; let c = rgbCache.get(h)
 const E = new T.Euler(), M4 = new T.Matrix4();
 export const FOLHAS = []; // moitas, cercas vivas e copas do mundo, com o tamanho de verdade, para farfalhar quando alguém entra nelas: [x, y, z, meia largura, meia altura, meia profundidade, giro, é caixa]
 // o que se repete nas receitas fica uma vez só, e a receita guarda o número: formas, cores e jeitos (sem contorno, tipo de pintura, janela, degradê)
+const reta = q => { if (q.reta === undefined) { let t = 0; const h = meio(q); if (q.p.length !== 72) for (let j = 1; j < q.p.length; j += 3) if (Math.abs(q.n[j]) > .99 && Math.abs(Math.abs(q.p[j] - q.c[1]) - h[1]) < 1e-4) t++; q.reta = q.p.length === 72 || t > 6; } return q.reta; }; // tem face plana?
 export const FORMAS = [], CORES = [], JEITOS = [{}]; const NF = new Map(), NC = new Map(), NJ = new Map([['', 0]]);
 const numero = (L, M, k, v) => { let i = M.get(k); if (i === undefined) { i = L.length; M.set(k, i); L.push(v); } return i; }, corN = c => { const i = NC.get(c); return i !== undefined ? i : Array.isArray(c) ? numero(CORES, NC, c.join(), c.slice()) : numero(CORES, NC, c, rgb(c)); };
 const jeito = (o, w) => { const k = (o.sl ? 's' : '') + (o.fica ? 'f' : '') + '|' + (o.fx || '') + '|' + (w || '') + '|' + (o.c2 || ''); return numero(JEITOS, NJ, k, { sl: o.sl ? 1 : 0, fica: o.fica ? 1 : 0, fx: o.fx ? [...o.fx] : null, win: w ? [...w] : null, c2: o.c2 ? [...rgb(o.c2)] : null }); };
@@ -544,6 +550,8 @@ export class Geo {
   // cenário: anota a peça em vez de montar
   guarda(q, x, y, z, sx, sy, sz, color, o) {
     let ry = o.ry || 0, w = o.win; const b = this.base; if (b) { const X = b.x + (x * b.c + z * b.s) * b.k, k = b.k; z = b.z + (-x * b.s + z * b.c) * k; x = X; y = b.y + y * k; sx *= k; sy *= k; sz *= k; ry += Math.atan2(b.s, b.c); if (w && k !== 1) w = [w[0], w[1] * k, w[2] * k, w[3]]; }
+    // duas peças na mesma altura ficam piscando, uma por cima da outra. Por isso cada caixa ou tampa cresce uns milímetros: a menor (o detalhe) mais que a maior (a base), e entre iguais decide a ordem
+    if (reta(q)) { const h = meio(q), a = h[0] * Math.abs(sx), b_ = h[1] * Math.abs(sy), c = h[2] * Math.abs(sz), l2 = v => Math.log2(v * 2 + 1), e = .0105 * (1 - clamp((l2(a) + l2(b_) + l2(c)) / 15, 0, 1)) + this.Q.length / 3 * .618 % 1 * .0026; if (a > e) sx *= 1 + e / a; if (b_ > e) sy *= 1 + e / b_; if (c > e) sz *= 1 + e / c; }
     this.X.push(x, y, z, sx, sy, sz, o.rx || 0, ry, o.rz || 0); this.Q.push(numero(FORMAS, NF, q, q), corN(color), o.sl || o.fx || w || o.c2 || o.fica ? jeito(o, w) : 0); return this;
   }
   box(x, y, z, w, h, d, c, o) { return this.add(P.box(), x, y, z, w, h, d, c, o); }          // centro
